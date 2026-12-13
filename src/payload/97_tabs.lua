@@ -1,0 +1,1404 @@
+-- 97_tabs: all tab content and watchers (one source function)
+function Z.fold(f,c)
+local I=Z._folds [f]
+if I==nil then
+local E,Y=pcall(
+function()
+return dd:Section({Title =f;
+[("Icon")]=c;
+[("Opened")]=true})
+end)I=(E and Y)or false Z._folds [f]=I
+end
+return I or dd
+end dd:SetToggleKey(Enum.KeyCode [C.MenuBind ]or Enum.KeyCode .RightControl )task.spawn (
+function()
+local f,c
+while task.wait (2)do
+local I,E=pcall(
+function()
+return dd.Size 
+end)
+if I and typeof(E)==("UDim2")then
+local I,Y=math.floor (E.X .Offset +.5),math.floor (E.Y .Offset +.5)
+if I==f and(Y==c and((I~=C.MenuW or Y~=C.MenuH )))then C.MenuW ,C.MenuH =I,Y s()task.delay (1.2,s)
+end f,c=I,Y
+end
+end
+end)do((
+function()
+local f=Z.mkTab (dd,{Title =("Home"),Icon =("snowflake")})
+local c=f:Section({Title =("Free version"),Box =true,BoxBorder =true,Opened =true})c:Paragraph({Title =("This is the FREE version of kaw0ru");
+[("Desc")]=("Included in this version:\
+- Combat: Auto Attack (radius, match weapon speed), Auto Cast Q, Anti Knockback\
+- Movement: Fly, Speed\
+- Other: Infinite Jump, Noclip, Auto Loot, loot stats\
+- Collect: Auto Collect with item filter\
+- Heroes: Archmage Vex and Captain Blackpowder auto kill\
+- Dungeon Pumpkin (Halloween): Pumpkin dungeon auto farm\
+- Dungeon Dark: Dark Dungeon auto farm (auto repeat, Effigy)\
+- Settings: menu key, notifications, keybind widget, save / reset config\
+Boss Farm, World Farm, Fishing, Auto Heal, Staff Watch and Server Search are available in the full version.")})
+local I=("Unknown")pcall(
+function()
+if identifyexecutor then
+local f,c=identifyexecutor()I=tostring(f)..((c and((" ")..tostring(c))or ("")))
+end
+end)
+local E=("rbxthumb://type=AvatarHeadShot&id=")..(tostring(l.UserId )..("&w=150&h=150"))
+local Y=f:Section({Title =("Profile");
+[("Box")]=true,BoxBorder =true,Opened =true})
+local F=string.rep (("•"),7)
+local b=false
+local
+function d()
+local
+function f(f)
+local c=utf8.offset (f,2)
+return c and f:sub(1,c-1)or f
+end
+if b then
+return l.DisplayName ,string.format (("@%s  |  ID %d\
+Account age: %d days\
+Executor: %s"),l.Name ,l.UserId ,l.AccountAge ,I)
+end
+return f(l.DisplayName )..F,string.format (("@%s  |  ID %s\
+Account age: %d days\
+Executor: %s"),f(l.Name )..F,F,l.AccountAge ,I)
+end
+local o=Y:Paragraph({Title =(d()),Desc =select(2,d());
+[("Image")]=("rbxasset://textures/ui/GuiImagePlaceholder.png");
+[("ImageSize")]=56})Y:Toggle({Title =("Show nickname, ID and avatar");
+[("Value")]=false,Callback =
+function(f)b=f
+local c,I=d()pcall(
+function()o:SetTitle(c)o:SetDesc(I)o:SetImage(f and E or ("rbxasset://textures/ui/GuiImagePlaceholder.png"),56)
+end)
+end})
+local V=f:Section({Title =("Privacy");
+[("Box")]=true,BoxBorder =true;
+[("Opened")]=true})V:Toggle({Title =("Hide my nickname above my head (only on my screen)"),Value =C.HideNick ,Callback =
+function(f)C.HideNick =f s()
+end})
+local X={}
+local D=false task.spawn (
+function()
+while task.wait (.7)do pcall(
+function()
+local f=l.Character 
+local c=f and f:FindFirstChildOfClass(("Humanoid"))
+if C.HideNick and f then
+if c and c.DisplayDistanceType ~=Enum.HumanoidDisplayDistanceType .None then c.DisplayDistanceType =Enum.HumanoidDisplayDistanceType .None D=true
+end
+for f,c in ipairs(f:GetDescendants())do
+if c:IsA(("BillboardGui"))and c.Enabled then
+for f,I in ipairs(c:GetDescendants())do
+if I:IsA(("TextLabel"))or I:IsA(("TextButton"))then
+local f=I.Text 
+if f~=("")and((f:find(l.Name ,1,true)or f:find(l.DisplayName ,1,true)))then c.Enabled =false X[#X+1]=c break
+end
+end
+end
+end
+end
+else
+if D and c then c.DisplayDistanceType =Enum.HumanoidDisplayDistanceType .Viewer 
+end D=false
+for f=#X,1,-1 do
+local c=X[f]
+if c and c.Parent then c.Enabled =true
+end X[f]=nil
+end
+end
+end)
+end
+end)
+end))()
+end task.wait ()do((
+function()
+local f=Z.mkTab (dd,{Title =("Combat"),Icon =("swords")})
+local I=f:Section({Title =("Auto Attack System");
+[("Box")]=true;
+[("BoxBorder")]=true;
+[("Opened")]=true})
+local E=I:Group({})t.AutoAttackEnabled =E:Toggle({Title =("Enable Auto Attack"),Value =C.AutoAttackEnabled ,Callback =
+function(f)L(f)
+end})E:Space()Z.Kb (E,{Title =("Auto Attack Key"),Value =C.AutoAttackBind ;
+[("Callback")]=
+function(f)C.AutoAttackBind =f s()
+end})I:Slider({Title =("Attack Radius");
+[("Step")]=1,Value ={Min =3,Max =60;
+[("Default")]=C.AutoAttackRadius },Callback =
+function(f)C.AutoAttackRadius =f s()
+end})do
+local f=I:Group({})t.AutoAttackSync =f:Toggle({Title =("Match weapon speed");
+[("Desc")]=("Hit rate follows the equipped weapon (combo steps). Off = old fixed rate."),Value =C.AutoAttackSync ~=false,Callback =
+function(f)C.AutoAttackSync =f s()
+end})
+end I:Slider({Title =("Hit speed (Match weapon speed)"),Desc =("1.0 = full weapon speed. Lower = longer pause between hits (0.5 = twice as slow). Use it if the server rejects hits.");
+[("Step")]=.1,Value ={Min =.1;
+[("Max")]=1;
+[("Default")]=math.clamp (tonumber(C.AutoAttackSyncSpeed )or 1,.1,1)};
+[("Callback")]=
+function(f)C.AutoAttackSyncSpeed =f s()
+end})
+local Y=f:Section({Title =("Auto Cast"),Box =true,BoxBorder =true;
+[("Opened")]=true})
+local d=Y:Group({})t.AutoCastEnabled =d:Toggle({Title =("Auto Cast Q (ability)"),Value =C.AutoCastEnabled ;
+[("Callback")]=
+function(f)C.AutoCastEnabled =f s()
+end})d:Space()Z.Kb (d,{Title =("Auto Cast Key");
+[("Value")]=C.AutoCastBind ;
+[("Callback")]=
+function(f)C.AutoCastBind =f s()
+end})Y:Slider({Title =("Cast Radius"),Step =1;
+[("Value")]={Min =5;
+[("Max")]=80;
+[("Default")]=C.AutoCastRadius };
+[("Callback")]=
+function(f)C.AutoCastRadius =f s()
+end})do
+local f={}
+for c,I in ipairs({("Chicken");
+("Sheep");
+("Cow"),("Pig");
+("Wolf"),("Bear"),("Bat"),("Skeleton"),("Snail"),("Silverfish");
+("Gargoyle");
+("Frog");
+("Tiger");
+("Crocodile"),("Cobra"),("Gorilla");
+("Moth");
+("Phantom Dog");
+("Chupacabra"),("Specter");
+("Haunted Tree");
+("Coral Turtle"),("Divecrab"),("Bloomlotl"),("Octopus"),("Reef Lobster"),("Coral Knight"),("Crow");
+("Mimic"),("Wraith");
+("King Chicken"),("Spider"),("Triple Head Cobra"),("Cursed Owl");
+("Skullcrab"),("Pumpkin Golem");
+("Headless Horseman");
+("Living Pumpkin"),("Vex (Archmage)"),("Captain Blackpowder");
+("Abyssor (Kraken)");
+("Other enemies")})do f[#f+1]=I
+end
+local c={}
+if type(C.CastPick )==("table")then
+for f,I in ipairs(f)do
+if C.CastPick [I]==true then c[#c+1]=I
+end
+end
+end Y:Dropdown({Title =("Cast only on (none selected = everything)"),Desc =("Mobs, bosses, heroes. Pick any number");
+[("Values")]=f;
+[("Value")]=(#c>0)and c or nil;
+[("Multi")]=true,AllowNone =true;
+[("Callback")]=
+function(f)
+local c={}
+if type(f)==("table")then
+for f,I in pairs(f)do
+if type(I)==("table")then I=I.Title or I.Name or I.Value 
+end
+if I~=nil then c[tostring(I)]=true
+end
+end
+end C.CastPick =c s()
+end})
+end task.spawn (
+function()
+local f=0 pcall(
+function()
+local c=((F:WaitForChild(("Ability_Engine"),30)):WaitForChild(("Remotes"),30)):WaitForChild(("AbilityCastResult"),30)c.OnClientEvent :Connect(
+function(c,I,E,Y,F)
+local b=tonumber(F)or 0
+if E==true or b>0 then f=(os.clock ()+b)+.15
+else f=os.clock ()+1
+end
+end)
+end)
+local I=game:GetService(("VirtualInputManager"))
+local E={("dummy"),("mannequin"),("stand");
+("ghost"),("training"),("punchingbag"),("scarecrow");
+("statue")}
+local
+function Y(f)
+local c=f
+for f=1,4,1 do
+if not c or c==workspace then break
+end
+local I=string.lower (c.Name )
+for f,c in ipairs(E)do
+if string.find (I,c,1,true)then
+return true
+end
+end c=c.Parent 
+end
+return false
+end
+local
+function d(f)
+return f==true or(type(f)==("number")and f~=0)or(type(f)==("string")and(f~=("")and(string.lower (f)~=("false")and string.lower (f)~=("none"))))
+end
+local
+function o(f)
+local c,I=pcall(
+function()
+return f:GetAttributes()
+end)
+if c and type(I)==("table")then
+for f,c in pairs(I)do
+local I=string.lower (tostring(f))
+if((string.find (I,("mount"),1,true)or string.find (I,("riding"),1,true)or string.find (I,("ridden"),1,true)))and d(c)then
+return true
+end
+end
+end
+return false
+end
+local
+function V()
+local f=l.Character 
+local c=f and f:FindFirstChildOfClass(("Humanoid"))
+if not((f and c))then
+return false
+end
+if c.Sit or c.SeatPart then
+return true
+end
+if o(f)or o(l)then
+return true
+end
+for f,c in ipairs(f:GetChildren())do
+if not c:IsA(("Accessory"))and(not c:IsA(("Tool"))and(not c:IsA(("BasePart"))and not c:IsA(("Humanoid"))))then
+local f=string.lower (c.Name )
+if string.find (f,("mount"),1,true)or string.find (f,("saddle"),1,true)or string.find (f,("steed"),1,true)then
+return true
+end
+end
+end
+return false
+end
+local
+function X(f)
+if Z.abFight then
+return true
+end
+local I=l.Character 
+local E=I and I:FindFirstChild(("HumanoidRootPart"))
+if not E then
+return false
+end
+local Y=E.Position 
+local
+function F(f)
+return(Vector3.new (f.X -Y.X ,0,f.Z -Y.Z )).Magnitude 
+end
+for c,I in ipairs(b:GetTagged(("Mob")))do
+local E=I.PrimaryPart 
+local Y=E and E.Position 
+if not Y and I:IsA(("Model"))then Y=(I:GetPivot()).Position 
+end
+if Y and(I.Parent and(((I:GetAttribute(("Health"))or 0))>0 and(not I:GetAttribute(("_Dying"))and(F(Y)<=f and((not Z.CastFilter or Z.CastFilter (I)))))))then
+return true
+end
+end
+for E,Y in ipairs(b:GetTagged(("Combatant")))do
+if Y:IsA(("Humanoid"))and Y.Health >0 then
+local E=Y.Parent 
+if E and(E~=I and not c:GetPlayerFromCharacter(E))then
+local c=E:FindFirstChild(("HumanoidRootPart"))or E.PrimaryPart 
+if c and(F(c.Position )<=f and((not Z.CastFilter or Z.CastFilter (E))))then
+return true
+end
+end
+end
+end
+return false
+end
+local D,M=0,false pcall(
+function()(game:GetService(("UserInputService"))).InputBegan :Connect(
+function(f)
+if f.KeyCode ==Enum.KeyCode .Q then D=os.clock ()
+end
+end)
+end)
+while task.wait (.25)do
+if C.AutoCastEnabled and os.clock ()>=f then pcall(
+function()
+local c=l:GetAttribute(("EquippedAbility"))
+if type(c)~=("string")then
+return
+end
+if not X(tonumber(C.AutoCastRadius )or 40)then
+return
+end f=os.clock ()+1
+local E=os.clock ()
+local
+function Y()pcall(
+function()I:SendKeyEvent(true,Enum.KeyCode .Q ,false,game)
+end)task.wait (.06)pcall(
+function()I:SendKeyEvent(false,Enum.KeyCode .Q ,false,game)
+end)
+end
+local
+function F()
+if type(keypress)==("function")and type(keyrelease)==("function")then
+local f=pcall(
+function()keypress(81)task.wait (.06)keyrelease(81)
+end)
+if not f then pcall(keyrelease,81)
+end
+end
+end
+if M then F()
+else Y()
+end task.wait (.1)
+if D<E then M=not M
+if M then F()
+else Y()
+end
+end
+end)
+end
+end
+end)
+local o=f:Section({Title =("Anti Knockback");
+[("Box")]=true,BoxBorder =true,Opened =true})t.AntiKnockbackEnabled =o:Toggle({Title =("Enable Anti Knockback"),Value =C.AntiKnockbackEnabled ,Callback =
+function(f)i(f)
+end})o:Slider({Title =("Stiffness (Density)"),Step =10,Value ={Min =10,Max =1000,Default =C.AntiKnockbackDensity },Callback =
+function(f)C.AntiKnockbackDensity =f s()T()
+end})
+end))()
+end task.wait ()do((
+function()
+local f=Z.mkTab (dd,{Title =("Movement"),Icon =("mountain-snow")})
+local c=f:Section({Title =("Fly System");
+[("Box")]=true;
+[("BoxBorder")]=true,Opened =true})
+local I=c:Group({})t.FlyEnabled =I:Toggle({Title =("Enable Fly");
+[("Value")]=C.FlyEnabled ;
+[("Callback")]=
+function(f)G(f)
+end})I:Space()Z.Kb (I,{Title =("Fly Key");
+[("Value")]=C.FlyBind ,Callback =
+function(f)C.FlyBind =f s()
+end})c:Slider({Title =("Fly Speed"),Step =5,Value ={Min =5,Max =40,Default =C.FlySpeed };
+[("Callback")]=
+function(f)C.FlySpeed =f s()
+end})c:Slider({Title =("Vertical Speed");
+[("Desc")]=("Up/down speed (Q/E and buttons)"),Step =1,Value ={Min =1;
+[("Max")]=11;
+[("Default")]=math.clamp (tonumber(C.FlyVert )or 6,1,11)},Callback =
+function(f)C.FlyVert =f s()
+end})t.FlyBtns =c:Toggle({Title =("Up/Down buttons (mobile)");
+[("Desc")]=("On-screen ▲ ▼ while flying, instead of Q/E");
+[("Value")]=C.FlyBtns ,Callback =
+function(f)C.FlyBtns =f s()
+if x.active then x.mkButtons ()
+end
+end})
+local E=f:Section({Title =("Speed System"),Box =true,BoxBorder =true,Opened =true})
+local Y=E:Group({})t.SpeedEnabled =Y:Toggle({Title =("Enable Speed");
+[("Value")]=C.SpeedEnabled ,Callback =
+function(f)W(f)
+end})Y:Space()Z.Kb (Y,{Title =("Speed Key"),Value =C.SpeedBind ,Callback =
+function(f)C.SpeedBind =f s()
+end})E:Slider({Title =("Walk Speed");
+[("Step")]=2,Value ={Min =16;
+[("Max")]=70;
+[("Default")]=C.WalkSpeed };
+[("Callback")]=
+function(f)C.WalkSpeed =f s()
+if C.SpeedEnabled then
+local c=l.Character 
+local I=c and c:FindFirstChildOfClass(("Humanoid"))
+if I then I.WalkSpeed =f
+end
+end
+end})
+end))()
+end task.wait ()do((
+function()
+local f=Z.mkTab (dd,{Title =("Other");
+[("Icon")]=("gift")})
+local c=f:Section({Title =("Misc Features"),Box =true;
+[("BoxBorder")]=true;
+[("Opened")]=true})
+local I=c:Group({})t.InfJumpEnabled =I:Toggle({Title =("Enable Infinite Jump"),Value =C.InfJumpEnabled ,Callback =
+function(f)Q(f)
+end})I:Space()Z.Kb (I,{Title =("Inf Jump Key"),Value =C.InfJumpBind ,Callback =
+function(f)C.InfJumpBind =f s()
+end})
+local E=c:Group({})t.NoclipEnabled =E:Toggle({Title =("Enable Noclip"),Value =C.NoclipEnabled ;
+[("Callback")]=
+function(f)N(f)
+end})E:Space()Z.Kb (E,{Title =("Noclip Key");
+[("Value")]=C.NoclipBind ;
+[("Callback")]=
+function(f)C.NoclipBind =f s()
+end})t.AutoLootEnabled =c:Toggle({Title =("Auto Loot");
+[("Desc")]=("Skip the reward screen"),Value =C.AutoLootEnabled ;
+[("Callback")]=
+function(f)C.AutoLootEnabled =f s()
+end})c:Button({Title =("Reset Loot Stats"),Icon =("rotate-ccw");
+[("Justify")]=("Center");
+[("Callback")]=
+function()(getgenv()).kw_loot ={coins =0;
+[("xp")]=0,items ={}}
+end})
+local b=f:Section({Title =("Loot farmed");
+[("Box")]=true,BoxBorder =true;
+[("Opened")]=true})t.LootStatsPar =b:Paragraph({Title =("Total"),Desc =("Nothing yet")})
+local d=1
+local
+function o(f,c)
+local I=t.LootStatsPar 
+if c~=d then
+local E,Y=pcall(
+function()
+return b:Paragraph({Title =("Total"),Desc =f})
+end)
+if E and Y then
+if I then pcall(
+function()I:Destroy()
+end)
+end t.LootStatsPar =Y d=c
+return
+end
+end
+if I then pcall(
+function()I:SetDesc(f)
+end)
+end
+end task.spawn (
+function()
+local f=V..("/lootstats.json")
+local c=getgenv()
+if type(c.kw_loot )~=("table")then c.kw_loot ={coins =0,xp =0;
+[("items")]={}}pcall(
+function()
+if isfile(f)then
+local I=Y:JSONDecode(readfile(f))
+if type(I)==("table")and type(I.items )==("table")then c.kw_loot ={coins =tonumber(I.coins )or 0;
+[("xp")]=tonumber(I.xp )or 0;
+[("items")]=I.items }
+end
+end
+end)
+end
+local I pcall(
+function()I=require(((F:WaitForChild(("Inventory_Engine"),30)):WaitForChild(("Modules"),30)):WaitForChild(("ItemRegistry"),30))
+end)
+local
+function E(f)
+local c,E=pcall(
+function()
+return I and(I[f]and I[f].Display )
+end)
+if c and(type(E)==("string")and E~=(""))then
+return E
+end
+return tostring(f)
+end
+local
+function b(f)
+local c=(((tostring(math.floor (tonumber(f)or 0))):reverse()):gsub(("(%d%d%d)"),("%1,"))):reverse()
+return(c:gsub(("^,"),("")))
+end
+local l=true
+local d,X={},{}
+local
+function D(f,c,I)
+local E=f[c]
+if E and(os.clock ()-E.t <120 and E.n >0)then
+local f=math.min (E.n ,I)E.n =E.n -f
+return f
+end
+return 0
+end
+local
+function M(f,c,I)
+local E=f[c]
+if not E or os.clock ()-E.t >=120 then E={n =0,t =0}f[c]=E
+end E.n =E.n +I E.t =os.clock ()
+end
+local
+function p(f,I)
+local E=c.kw_loot E.items [f]=((tonumber(E.items [f])or 0))+I l=true
+end pcall(
+function()
+local f=((F:WaitForChild(("Reward_Engine"),30)):WaitForChild(("Remotes"),30)):WaitForChild(("ShowRewardPopup"),30)f.OnClientEvent :Connect(
+function(f)
+if type(f)~=("table")then
+return
+end
+for f,I in ipairs(f)do
+if type(I)==("table")then
+local f=c.kw_loot 
+local E=tonumber(I.Amount )or 1
+if I.Kind ==("Coins")then f.coins =((tonumber(f.coins )or 0))+E l=true
+elseif I.Kind ==("XP")then f.xp =((tonumber(f.xp )or 0))+math.max (E,tonumber(I.Boosted )or 0)l=true
+elseif((I.Kind ==("Item")or I.Kind ==("Weapon")))and I.Id then
+local f=tostring(I.Id )
+local c=E-D(X,f,E)
+if c>0 then p(f,c)M(d,f,c)
+end
+end
+end
+end
+end)
+end)pcall(
+function()
+local f=((F:WaitForChild(("UI_Engine"),30)):WaitForChild(("Remotes"),30)):WaitForChild(("NewItemPickup"),30)f.OnClientEvent :Connect(
+function(f)
+if type(f)~=("table")then
+return
+end
+if f.id then f={f}
+end
+for f,c in ipairs(f)do
+if type(c)==("table")and c.id then
+local f=tostring(c.id )
+local I=tonumber(c.count )or 1
+local E=I-D(d,f,I)
+if E>0 then p(f,E)M(X,f,E)
+end
+end
+end
+end)
+end)
+local s,a=nil,0
+while task.wait (1)do
+local I=c.kw_loot 
+if I~=s then s=I l=true
+end
+if l then l=false
+local c={}
+if((tonumber(I.coins )or 0))>0 then c[#c+1]=("Coins: ")..b(I.coins )
+end
+if((tonumber(I.xp )or 0))>0 then c[#c+1]=("XP: ")..b(I.xp )
+end
+local F={}
+for f,c in pairs(I.items )do F[#F+1]={E(f);
+tonumber(c)or 0}
+end table.sort (F,
+function(f,c)
+if f[2]~=c[2]then
+return f[2]>c[2]
+end
+return f[1]<c[1]
+end)
+for f=1,math.min (#F,25),1 do c[#c+1]=F[f][1]..((" x")..b(F[f][2]))
+end
+if#F>25 then c[#c+1]=("... +")..((#F-25)..(" more"))
+end
+local d=#c>0 and table.concat (c,("\
+"))or ("Nothing yet")o(d,math.max (#c,1))
+if os.clock ()-a>5 then a=os.clock ()pcall(
+function()
+if not isfolder(V)then makefolder(V)
+end writefile(f,Y:JSONEncode(I))
+end)
+else l=true
+end
+end
+end
+end)task.spawn (
+function()
+local f,c=pcall(
+function()
+local f=F:WaitForChild(("Reward_Engine"),30)
+local c=f and f:WaitForChild(("Modules"),30)
+local I=c and c:WaitForChild(("RewardScreen"),30)
+return I and require(I)
+end)
+local I=getgenv()
+if I.kw_rewardHook then
+return
+end
+if not f or type(c)~=("table")or type(c.Show )~=("function")then I.kw_rewardHook =true task.spawn (
+function()
+local f=l:WaitForChild(("PlayerGui"),30)
+local c=f and f:WaitForChild(("RewardScreen"),30)
+if not((c and c:IsA(("ScreenGui"))))then
+return
+end
+local I=game:GetService(("VirtualInputManager"))
+local E={{.5;
+.5};
+{.5;
+.92},{.08,.92},{.92,.08}}
+local Y,F=0,0
+while task.wait (.1)do
+if C.AutoLootEnabled and c.Enabled then
+if os.clock ()-F>.3 then F=os.clock ()Y=Y%#E+1 pcall(
+function()
+local f=workspace.CurrentCamera .ViewportSize 
+local c,F=f.X *E[Y][1],f.Y *E[Y][2]I:SendMouseButtonEvent(c,F,0,true,game,0)I:SendMouseButtonEvent(c,F,0,false,game,0)
+end)
+end
+else F=0
+end
+end
+end)
+return
+end I.kw_rewardHook =true
+local E=c.Show 
+local
+function Y(f,c,I)
+if C.AutoLootEnabled and(type(I)==("table")and I.pages )then task.delay (.25,
+function()
+if type(f)==("table")then
+for f,I in ipairs(f)do
+if typeof(I)==("Instance")and I:IsA(("GuiObject"))then
+local f=false
+if c then f=pcall(c,I)
+end
+if not f then pcall(
+function()I:Destroy()
+end)
+end
+end
+end
+end
+end)
+return true
+end
+return false
+end
+local b=false
+if type(hookfunction)==("function")then pcall(
+function()
+local f f=hookfunction(E,
+function(c,I,E)
+if Y(c,I,E)then
+return
+end
+return f(c,I,E)
+end)b=type(f)==("function")
+end)
+end
+if not b then pcall(
+function()c.Show =
+function(f,c,I)
+if Y(f,c,I)then
+return
+end
+return E(f,c,I)
+end
+end)
+end
+end)
+end))()
+end task.wait ()do((
+function()
+local f=Z.mkTab (dd,{Title =("Inventory"),Icon =("backpack")})
+local c={Common ={("Leather Helmet"),("Leather Leggings");
+("Leather Boots");
+("Leather ChestPlate"),("Basic Katana"),("Basic Dagger");
+("Basic Axe");
+("Basic Great Axe"),("Basic Great Sword");
+("Basic Hammer"),("Basic Scythe"),("Basic Spear"),("Basic Twinblade Axe");
+("Primal Axe")},Rare ={("Iron Helmet"),("Iron Leggings"),("Iron Boots");
+("Iron ChestPlate"),("Gold Helmet");
+("Gold Leggings");
+("Gold Boots"),("Gold ChestPlate"),("Emerald Helmet");
+("Emerald ChestPlate");
+("Emerald Leggings"),("Emerald Boots");
+("Ruby Helmet"),("Ruby ChestPlate"),("Ruby Leggings"),("Ruby Boots");
+("Diamond Helmet"),("Diamond ChestPlate");
+("Diamond Leggings"),("Diamond Boots"),("Diamond Sword"),("Emerald Hammer"),("Ruby Sword"),("Ruby Spear");
+("Ruby Twinblade Axe"),("Rune Sword"),("Quartz Hammer"),("Hunter Spear")},Epic ={("Rune Helmet"),("Rune Leggings");
+("Rune Boots");
+("Rune ChestPlate"),("Jungle Helmet"),("Jungle ChestPlate"),("Jungle Leggings");
+("Jungle Boots"),("Dark Helmet");
+("Dark ChestPlate"),("Dark Leggings");
+("Dark Boots"),("Sea Helmet");
+("Sea ChestPlate"),("Sea Leggings");
+("Sea Boots");
+("Jungle Great Sword"),("Jungle Hammer");
+("Dark Dagger");
+("Dark Axe");
+("Sea Spear");
+("Sea Twinblade Axe");
+("Phantom Katana"),("Rune Greatsword"),("Venom Dagger");
+("Potion Spear")};
+[("Legendary")]={("Spider ChestPlate"),("Spider Helmet");
+("Spider Leggings");
+("Spider Boots"),("Cobra Helmet"),("Cobra ChestPlate");
+("Cobra Leggings"),("Cobra Boots");
+("Soul Helmet");
+("Soul ChestPlate"),("Soul Leggings"),("Soul Boots"),("Cursed Helmet");
+("Cursed ChestPlate"),("Cursed Leggings"),("Cursed Boots");
+("Crab Helmet"),("Crab ChestPlate"),("Crab Leggings");
+("Crab Boots");
+("Cobra Spear");
+("Cursed Sword"),("Cursed Greataxe");
+("Crab Katana");
+("Crab Spear"),("Amethyst Sword"),("Spider Dagger"),("Coral Axe"),("Royal Axe")},Godly ={("Chicken Crown");
+("Vampire Bat Helmet");
+("Vampire Bat ChestPlate"),("Vampire Bat Leggings"),("Vampire Bat Boots");
+("Cobra Twinblade Axe");
+("Crab Hammer"),("Bat Greataxe");
+("Anchor Blade");
+("Coffin Blade");
+("Soul Scythe")}}
+local I={("Common"),("Rare");
+("Epic"),("Legendary");
+("Godly")}
+local E={}
+for f,I in ipairs(I)do
+for f,c in ipairs(c[I])do E[c]=true
+end
+end
+local Y={}
+if type(C.AutoSellItems )==("table")then
+for f,c in pairs(C.AutoSellItems )do c=tostring(c)
+if E[c]then Y[c]=true
+end
+end
+end
+local
+function F()
+local f={}
+for c in pairs(Y)do f[#f+1]=c
+end table.sort (f)C.AutoSellItems =f
+end F()
+local b=f:Section({Title =("Auto Sell");
+[("Box")]=true;
+[("BoxBorder")]=true,Opened =true})b:Paragraph({Title =("How it works");
+[("Desc")]=("Sells the weapons/armor you tick below (never equipped, hotbar, locked or favorited). Starts when you have N or more of them, or when free slots run low. Sells where you stand and never moves the character. If the server refuses, it retries in 60 s. Lists contain only items that drop from mobs and bosses.")})t.AutoSellOn =b:Toggle({Title =("Auto Sell"),Value =C.AutoSellOn ==true,Callback =
+function(f)C.AutoSellOn =f s()
+if Z.SellInit then Z.SellInit (f)
+end
+end})
+for f,I in ipairs(I)do
+local l,d=c[I],{}
+for f,c in ipairs(l)do
+if Y[c]then d[#d+1]=c
+end
+end
+if#l>0 then b:Dropdown({Title =I..((" (")..(#l..(")"))),Values =l,Value =d;
+[("Multi")]=true,AllowNone =true;
+[("Callback")]=
+function(f)
+for f,c in ipairs(l)do Y[c]=nil
+end
+if type(f)==("table")then
+for f,c in pairs(f)do
+if type(c)==("table")then c=c.Title or c.Name or c.Value 
+end c=tostring(c)
+if E[c]then Y[c]=true
+end
+end
+end F()s()
+end})
+end
+end b:Slider({Title =("Sell when items to sell >="),Step =1;
+[("Value")]={Min =1;
+[("Max")]=50;
+[("Default")]=math.clamp (tonumber(C.AutoSellMin )or 5,1,50)};
+[("Callback")]=
+function(f)C.AutoSellMin =f s()
+end})b:Slider({Title =("Sell when free slots <=");
+[("Step")]=1;
+[("Value")]={Min =0,Max =20;
+[("Default")]=math.clamp (tonumber(C.AutoSellFree )or 3,0,20)};
+[("Callback")]=
+function(f)C.AutoSellFree =f s()
+end})b:Button({Title =("Sell now"),Icon =("coins");
+[("Justify")]=("Center"),Callback =
+function()
+if Z.SellNow then Z.SellNow ()
+end
+end})
+end))()
+end task.wait ()do((
+function()
+local f=Z.mkTab (dd,{Title =("Collect"),Icon =("candy-cane")})
+local c=f:Section({Title =("Auto Collect");
+[("Box")]=true,BoxBorder =true,Opened =true})
+local I=c:Group({})t.AutoCollectEnabled =I:Toggle({Title =("Enable Auto Collect"),Value =C.AutoCollectEnabled ,Callback =
+function(f)R(f)
+end})I:Space()Z.Kb (I,{Title =("Auto Collect Key");
+[("Value")]=C.AutoCollectBind ;
+[("Callback")]=
+function(f)C.AutoCollectBind =f s()
+end})c:Toggle({Title =("Collect all items"),Desc =("Ignores the filter");
+[("Value")]=C.CollectAll ,Callback =
+function(f)C.CollectAll =f s()
+end})c:Slider({Title =("Pickup Radius"),Step =1,Value ={Min =2;
+[("Max")]=50,Default =C.CollectRadius };
+[("Callback")]=
+function(f)C.CollectRadius =f s()
+end})do
+local f=c:Group({})f:Toggle({Title =("Extended range");
+[("Desc")]=("Beyond prompt range (test)");
+[("Value")]=C.CollectIgnoreRange ;
+[("Callback")]=
+function(f)C.CollectIgnoreRange =f s()
+end})f:Space()f:Toggle({Title =("Walk to drops (optional)"),Value =C.CollectWalk ;
+[("Callback")]=
+function(f)C.CollectWalk =f s()
+end})
+end c:Slider({Title =("Walk Radius"),Step =5,Value ={Min =10,Max =120;
+[("Default")]=C.CollectWalkRadius };
+[("Callback")]=
+function(f)C.CollectWalkRadius =f s()
+end})
+local E=f:Section({Title =("Dungeon room sweep");
+[("Box")]=true,BoxBorder =true,Opened =false})E:Toggle({Title =("Collect drops before leaving a room"),Value =C.SweepEnabled ;
+[("Callback")]=
+function(f)C.SweepEnabled =f s()
+end})E:Slider({Title =("Search radius"),Step =5;
+[("Value")]={Min =10;
+[("Max")]=200,Default =C.SweepRadius },Callback =
+function(f)C.SweepRadius =f s()
+end})E:Slider({Title =("Wait for drops to land (sec)");
+[("Step")]=1;
+[("Value")]={Min =0,Max =8;
+[("Default")]=C.SweepGrace },Callback =
+function(f)C.SweepGrace =f s()
+end})E:Slider({Title =("Max sweep time per room (sec)");
+[("Step")]=5,Value ={Min =5,Max =90;
+[("Default")]=C.SweepMaxTime },Callback =
+function(f)C.SweepMaxTime =f s()
+end})
+local Y=f:Section({Title =("Item Filter"),Box =true;
+[("BoxBorder")]=true;
+[("Opened")]=false})Y:Dropdown({Title =("Whole categories");
+[("Values")]={("Material");
+("Consumable"),("Armor");
+("Weapon")},Value =(#C.CollectKinds >0)and C.CollectKinds or nil;
+[("Multi")]=true,AllowNone =true;
+[("Callback")]=
+function(f)
+local c={}
+if type(f)==("table")then
+for f,I in pairs(f)do
+if type(I)==("table")then I=I.Title or I.Name or I.Value 
+end
+if I~=nil then table.insert (c,tostring(I))
+end
+end
+end C.CollectKinds =c s()
+end})
+local
+function F(c,I)
+local E,Y={},{}
+for f,I in ipairs(H)do
+if I.kind ==c then table.insert (E,I.name )Y[I.id ]=true
+end
+end
+local F=f:Section({Title =("%s (%d)"):format(I,#E),Box =true,BoxBorder =true;
+[("Opened")]=false})
+local b={}
+for f,c in ipairs(C.CollectItems )do
+if Y[c]then table.insert (b,g(c))
+end
+end F:Dropdown({Title =I;
+[("Values")]=E;
+[("Value")]=(#b>0)and b or nil;
+[("Multi")]=true;
+[("AllowNone")]=true;
+[("Callback")]=
+function(f)
+local c={}
+for f,I in ipairs(C.CollectItems )do
+if not Y[I]then table.insert (c,I)
+end
+end
+for f,I in ipairs(h(f))do table.insert (c,I)
+end C.CollectItems =c s()
+end})
+end F(("Material"),("Materials"))F(("Consumable"),("Consumables"))
+for f,c in ipairs(H)do
+if c.kind ==("Chest")then F(("Chest"),("Chests"))break
+end
+end do
+local c={{t =("Sword"),title =("Swords")},{t =("GreatSword"),title =("Great Swords")};
+{t =("Katana"),title =("Katanas")},{t =("Dagger");
+[("title")]=("Daggers")};
+{t =("Axe");
+[("title")]=("Axes")};
+{t =("GreatAxe"),title =("Great Axes")},{t =("TwinbladeAxe");
+[("title")]=("Twinblade Axes")},{t =("Hammer");
+[("title")]=("Hammers")};
+{t =("Scythe"),title =("Scythes")};
+{t =("Spear");
+[("title")]=("Spears")},{t =("Bow"),title =("Bows")}}
+local I=0
+for f,c in ipairs(H)do
+if c.kind ==("Weapon")then I=I+1
+end
+end
+local E=f:Section({Title =("Weapons (%d)"):format(I);
+[("Box")]=true;
+[("BoxBorder")]=true;
+[("Opened")]=false})
+local Y=true
+for f,c in ipairs(c)do
+local I,F={},{}
+for f,E in ipairs(H)do
+if E.kind ==("Weapon")and E.wtype ==c.t then table.insert (I,E.name )F[E.id ]=true
+end
+end
+if#I>0 then Y=false
+local f={}
+for c,I in ipairs(C.CollectItems )do
+if F[I]then table.insert (f,g(I))
+end
+end E:Dropdown({Title =("%s (%d)"):format(c.title ,#I),Values =I,Value =(#f>0)and f or nil,Multi =true,AllowNone =true,Callback =
+function(f)
+local c={}
+for f,I in ipairs(C.CollectItems )do
+if not F[I]then table.insert (c,I)
+end
+end
+for f,I in ipairs(h(f))do table.insert (c,I)
+end C.CollectItems =c s()
+end})
+end
+end
+end do
+local c={}
+for f,I in ipairs(q)do table.insert (c,z[I])
+end
+local I=f:Section({Title =("Armor (%d sets)"):format(#c);
+[("Box")]=true;
+[("BoxBorder")]=true;
+[("Opened")]=false})
+local E={}
+for f,c in ipairs(C.CollectArmorSets )do
+if z[c]then table.insert (E,z[c])
+end
+end I:Dropdown({Title =("Armor sets");
+[("Values")]=c,Value =(#E>0)and E or nil,Multi =true;
+[("AllowNone")]=true;
+[("Callback")]=
+function(f)
+local c={}
+if type(f)==("table")then
+for f,I in pairs(f)do
+if type(I)==("table")then I=I.Title or I.Name or I.Value 
+end
+local E=I~=nil and y[tostring(I)]
+if E then table.insert (c,E)
+end
+end
+end C.CollectArmorSets =c s()
+end})I:Dropdown({Title =("Pieces (empty = all)"),Values ={("Helmet"),("ChestPlate");
+("Leggings"),("Boots")},Value =(#C.CollectArmorPieces >0)and C.CollectArmorPieces or nil;
+[("Multi")]=true,AllowNone =true,Callback =
+function(f)
+local c={}
+if type(f)==("table")then
+for f,I in pairs(f)do
+if type(I)==("table")then I=I.Title or I.Name or I.Value 
+end
+if I~=nil then table.insert (c,tostring(I))
+end
+end
+end C.CollectArmorPieces =c s()
+end})
+end
+end))()
+end task.wait ()do((
+function()
+local f=Z.mkTab (
+function()
+return Z.fold (("Halloween"),("ghost"))
+end,{Title =("Dungeon Pumpkin"),Icon =("skull")})
+local c=f:Section({Title =("Dungeon Auto Farm"),Box =true,BoxBorder =true;
+[("Opened")]=true})c:Paragraph({Title =("Before you start");
+[("Desc")]=("Enter the first room yourself; the farm starts inside.")})
+local I=c:Group({})t.DFEnabled =I:Toggle({Title =("Enable Dungeon Farm"),Value =C.DFEnabled ;
+[("Callback")]=
+function(f)bd(f)
+end})I:Space()Z.Kb (I,{Title =("Dungeon Farm Key"),Value =C.DFBind ,Callback =
+function(f)C.DFBind =f s()
+end})
+local E=f:Section({Title =("Heights"),Box =true,BoxBorder =true;
+[("Opened")]=false})do
+local f=E:Group({})f:Toggle({Title =("Separate heights for bosses");
+[("Value")]=C.DFBossHeights ;
+[("Callback")]=
+function(f)C.DFBossHeights =f s()
+end})f:Space()f:Toggle({Title =("Relative height");
+[("Desc")]=("Measured from the enemy, not the floor"),Value =C.DFRelTarget ;
+[("Callback")]=
+function(f)C.DFRelTarget =f s()
+end})
+end
+local Y={}
+local F={{key =("DFHeight1"),title =("Default / between waves")};
+{key =("DFHeightCrow");
+[("title")]=("Zombie Crow")};
+{key =("DFHeightBat"),title =("Vampire Bat")};
+{key =("DFHeightMimic"),title =("Mimic Chest")};
+{key =("DFHeightWraith"),title =("Wraith (ghost)")}}
+local b,l={},{}
+for f,c in ipairs(F)do b[c.title ]=c.key table.insert (l,c.title )Y[c.key ]=E:Slider({Title =c.title ,Step =1,Value ={Min =-10,Max =20,Default =r(C[c.key ])},Callback =
+function(f)C[c.key ]=f s()
+end})
+end
+local d=f:Section({Title =("Boss heights"),Box =true;
+[("BoxBorder")]=true;
+[("Opened")]=false})
+local o={{key =("DFHeight2"),title =("Boss 1 · Pumpkin Golem")},{key =("DFHeight3");
+[("title")]=("Boss 2 · Headless Horseman")},{key =("DFHeight4");
+[("title")]=("Boss 3 · Living Pumpkin")}}
+for f,c in ipairs(o)do d:Slider({Title =c.title ;
+[("Step")]=1;
+[("Value")]={Min =-10;
+[("Max")]=20,Default =r(C[c.key ])};
+[("Callback")]=
+function(f)C[c.key ]=f s()
+end})
+end
+local V=f:Section({Title =("Target priority (1 = first)");
+[("Box")]=true,BoxBorder =true,Opened =false})
+local X={{key =("DFPrioCrow");
+[("title")]=("Zombie Crow")},{key =("DFPrioBat"),title =("Vampire Bat")};
+{key =("DFPrioMimic");
+[("title")]=("Mimic Chest")},{key =("DFPrioWraith"),title =("Wraith (ghost)")}}
+for f,c in ipairs(X)do V:Slider({Title =c.title ;
+[("Step")]=1;
+[("Value")]={Min =1,Max =4,Default =math.clamp (tonumber(C[c.key ])or f,1,4)},Callback =
+function(f)C[c.key ]=f s()
+end})
+end
+local D=f:Section({Title =("Options"),Box =true,BoxBorder =true;
+[("Opened")]=true})do
+local f=D:Group({})f:Toggle({Title =("Lie flat"),Desc =("Body horizontal, weapon down"),Value =C.DFProne ,Callback =
+function(f)C.DFProne =f s()
+end})f:Space()f:Toggle({Title =("Face the enemy"),Value =C.DFFace ;
+[("Callback")]=
+function(f)C.DFFace =f s()
+end})
+end do
+local f=D:Group({})f:Toggle({Title =("Noclip while farming"),Value =C.DFNoclip ,Callback =
+function(f)C.DFNoclip =f s()
+end})f:Space()f:Toggle({Title =("Unstick"),Desc =("Dive if no damage for 7 s"),Value =C.DFUnstick ,Callback =
+function(f)C.DFUnstick =f s()
+end})
+end do
+local f=D:Group({})f:Toggle({Title =("Auto repeat dungeon");
+[("Value")]=C.DFAutoRepeat ,Callback =
+function(f)C.DFAutoRepeat =f s()
+end})f:Space()f:Toggle({Title =("Also repeat after defeat"),Value =C.DFRetryDefeat ;
+[("Callback")]=
+function(f)C.DFRetryDefeat =f s()
+end})
+end
+end))()
+end task.wait ()do((
+function()
+local f=Z.mkTab (
+function()
+return Z.fold (("Farm"),("swords"))
+end,{Title =("Dungeon Dark"),Icon =("ghost")})
+local c=f:Section({Title =("Dark Dungeon Auto Farm"),Box =true,BoxBorder =true,Opened =true})c:Paragraph({Title =("Before you start");
+[("Desc")]=("Enter the first room yourself; the farm starts inside.")})
+local I=c:Group({})t.DKEnabled =I:Toggle({Title =("Enable Dark Dungeon Farm"),Value =C.DKEnabled ;
+[("Callback")]=
+function(f)Yd(f)
+end})I:Space()Z.Kb (I,{Title =("Dark Dungeon Farm Key");
+[("Value")]=C.DKBind ,Callback =
+function(f)C.DKBind =f s()
+end})c:Slider({Title =("Fly speed");
+[("Desc")]=("Whole dungeon");
+[("Step")]=1;
+[("Value")]={Min =5,Max =40,Default =math.clamp (tonumber(C.DKSpeed )or 35,5,40)};
+[("Callback")]=
+function(f)C.DKSpeed =f s()
+end})
+local
+function E(c,I)
+local E=f:Section({Title =c;
+[("Box")]=true;
+[("BoxBorder")]=true;
+[("Opened")]=true})E:Slider({Title =("Height");
+[("Step")]=1;
+[("Value")]={Min =-10;
+[("Max")]=20,Default =Fd(C[I])};
+[("Callback")]=
+function(f)C[I]=f s()
+end})
+end E(("Shadow Dog"),("DKHeightDog"))E(("Jumping Spider"),("DKHeightSpider"))E(("Hellhound"),("DKHeightHound"))E(("Boss · Voodoo Doll"),("DKHeightBoss"))
+local Y=f:Section({Title =("Voodoo Effigy (death doll)"),Box =true,BoxBorder =true,Opened =false})Y:Toggle({Title =("Auto break my Effigy"),Value =C.DKEffigy ;
+[("Callback")]=
+function(f)C.DKEffigy =f s()
+end})Y:Slider({Title =("Height above Effigy");
+[("Step")]=1,Value ={Min =-10;
+[("Max")]=20;
+[("Default")]=Fd(C.DKHeightEffigy )};
+[("Callback")]=
+function(f)C.DKHeightEffigy =f s()
+end})
+local F=f:Section({Title =("Options"),Box =true;
+[("BoxBorder")]=true,Opened =true})do
+local f=F:Group({})f:Toggle({Title =("Relative height"),Desc =("Measured from the enemy, not the floor"),Value =C.DKRelTarget ,Callback =
+function(f)C.DKRelTarget =f s()
+end})f:Space()f:Toggle({Title =("Lie flat");
+[("Desc")]=("Body horizontal, weapon down");
+[("Value")]=C.DKProne ;
+[("Callback")]=
+function(f)C.DKProne =f s()
+end})
+end do
+local f=F:Group({})f:Toggle({Title =("Face the enemy"),Value =C.DKFace ,Callback =
+function(f)C.DKFace =f s()
+end})f:Space()f:Toggle({Title =("Noclip while farming"),Value =C.DKNoclip ,Callback =
+function(f)C.DKNoclip =f s()
+end})
+end do
+local f=F:Group({})f:Toggle({Title =("Auto advance"),Desc =("Fly through the opened door");
+[("Value")]=C.DKAutoAdvance ,Callback =
+function(f)C.DKAutoAdvance =f s()
+end})f:Space()f:Toggle({Title =("Auto repeat dungeon"),Value =C.DKAutoRepeat ,Callback =
+function(f)C.DKAutoRepeat =f s()
+end})
+end F:Toggle({Title =("Also repeat after defeat"),Value =C.DKRetryDefeat ;
+[("Callback")]=
+function(f)C.DKRetryDefeat =f s()
+end})
+end))()
+end task.wait ()do((
+function()
+local f=Z.mkTab (
+function()
+return Z.fold (("Farm"),("swords"))
+end,{Title =("Heroes");
+[("Icon")]=("wand")})
+local c=f:Section({Title =("Archmage Vex Auto Kill"),Box =true;
+[("BoxBorder")]=true,Opened =true})
+local I=c:Group({})t.VXEnabled =I:Toggle({Title =("Enable Vex Farm"),Value =C.VXEnabled ,Callback =
+function(f)cd(f)
+end})I:Space()Z.Kb (I,{Title =("Vex Farm Key"),Value =C.VXBind ;
+[("Callback")]=
+function(f)C.VXBind =f s()
+end})c:Toggle({Title =("Auto repeat"),Desc =("Place Rift Key when Vex is gone");
+[("Value")]=C.VXAutoRift ;
+[("Callback")]=
+function(f)C.VXAutoRift =f s()
+end})c:Slider({Title =("Height above Vex");
+[("Step")]=1,Value ={Min =0,Max =10;
+[("Default")]=Id(C.VXHeight )};
+[("Callback")]=
+function(f)C.VXHeight =f s()
+end})c:Slider({Title =("Fly speed"),Step =1;
+[("Value")]={Min =5,Max =20;
+[("Default")]=math.clamp (tonumber(C.VXSpeed )or 20,5,20)};
+[("Callback")]=
+function(f)C.VXSpeed =f s()
+end})do
+local f=c:Group({})f:Toggle({Title =("Starfall escape");
+[("Desc")]=("Fly to a safe zone if the channel isn't broken in time"),Value =C.VXSafe ,Callback =
+function(f)C.VXSafe =f s()
+end})f:Space()f:Toggle({Title =("Lie flat"),Desc =("Body horizontal, weapon down");
+[("Value")]=C.VXProne ,Callback =
+function(f)C.VXProne =f s()
+end})
+end c:Toggle({Title =("Face the boss");
+[("Value")]=C.VXFace ;
+[("Callback")]=
+function(f)C.VXFace =f s()
+end})
+local E=f:Section({Title =("Captain Blackpowder Auto Kill"),Box =true;
+[("BoxBorder")]=true;
+[("Opened")]=true})E:Paragraph({Title =("Before you start");
+[("Desc")]=("Start the fight yourself (quest, level 300+). Once the Captain is on the ship the script flies above him. Use Auto Heal with Castle only turned off.")})
+local Y=E:Group({})t.CPEnabled =Y:Toggle({Title =("Enable Captain Auto Kill"),Value =C.CPEnabled ,Callback =
+function(f)Ed(f)
+end})Y:Space()Z.Kb (Y,{Title =("Captain Auto Kill Key");
+[("Value")]=C.CPBind ,Callback =
+function(f)C.CPBind =f s()
+end})E:Slider({Title =("Fly speed"),Step =1;
+[("Value")]={Min =5;
+[("Max")]=30;
+[("Default")]=math.clamp (tonumber(C.CPSpeed )or 20,5,30)},Callback =
+function(f)C.CPSpeed =f s()
+end})E:Slider({Title =("Height above the Captain");
+[("Step")]=1;
+[("Value")]={Min =0;
+[("Max")]=10,Default =math.clamp (tonumber(C.CPHeight )or 8,0,10)},Callback =
+function(f)C.CPHeight =f s()
+end})do
+local f=E:Group({})f:Toggle({Title =("Lie flat"),Desc =("Body horizontal, weapon down");
+[("Value")]=C.CPProne ;
+[("Callback")]=
+function(f)C.CPProne =f s()
+end})f:Space()f:Toggle({Title =("Face the boss");
+[("Value")]=C.CPFace ,Callback =
+function(f)C.CPFace =f s()
+end})
+end
+end))()
+end task.wait ()do((
+function()
+local c=Z.mkTab (dd,{Title =("Settings"),Icon =("settings")})
+local I=c:Section({Title =("Menu");
+[("Box")]=true,BoxBorder =true;
+[("Opened")]=true})Z.Kb (I,{Title =("Menu Toggle Key"),Value =C.MenuBind ,Callback =
+function(f)C.MenuBind =f s()pcall(
+function()dd:SetToggleKey(Enum.KeyCode [f]or Enum.KeyCode .RightControl )
+end)
+end})
+local E=I:Group({})t.NotifyEnabled =E:Toggle({Title =("Notifications"),Value =C.NotifyEnabled ~=false,Callback =
+function(f)C.NotifyEnabled =f s()
+end})
+if not Z.Mobile then E:Space()t.KeyWidget =E:Toggle({Title =("Keybind widget"),Desc =("drag to move");
+[("Value")]=C.KeyWidget ~=false;
+[("Callback")]=
+function(f)C.KeyWidget =f s()
+local c=t.KW 
+if c and c.refresh then pcall(c.refresh )
+end
+end})
+end do
+local f=c:Section({Title =("Winter");
+[("Box")]=true,BoxBorder =true;
+[("Opened")]=true})
+local I={Frost =("Frost"),Polar =("Polar night");
+[("Cozy")]=("Cozy")}
+local E={Frost =("Frost");
+[("Polar night")]=("Polar");
+[("Cozy")]=("Cozy")}t.WinOn =f:Toggle({Title =("Winter style");
+[("Desc")]=("Snow, frost rim, frosted buttons and a winter color theme");
+[("Value")]=C.WinOn ~=false;
+[("Callback")]=
+function(f)C.WinOn =f s()
+if Z.GentianInit then pcall(Z.GentianInit ,f)
+end
+end})f:Dropdown({Title =("Theme");
+[("Values")]={("Frost");
+("Polar night");
+("Cozy")},Value =I[C.WinTheme ]or ("Polar night");
+[("Callback")]=
+function(f)
+if type(f)==("table")then f=f.Title or f.Name or f.Value 
+end C.WinTheme =E[tostring(f)]or ("Polar")s()
+if C.WinOn ~=false and Z.GentianInit then pcall(Z.GentianInit ,true)
+end
+end})f:Toggle({Title =("Cursor snow");
+[("Desc")]=("Snow sparkles follow the mouse or finger inside the menu, burst on click or tap"),Value =C.WinFx ~=false,Callback =
+function(f)C.WinFx =f s()
+if C.WinOn ~=false and Z.GentianInit then pcall(Z.GentianInit ,true)
+end
+end})f:Slider({Title =("Snow amount");
+[("Step")]=1,Value ={Min =0,Max =40,Default =math.clamp (tonumber(C.WinSnow )or 18,0,40)};
+[("Callback")]=
+function(f)C.WinSnow =f s()
+if C.WinOn ~=false and Z.GentianInit then pcall(Z.GentianInit ,true)
+end
+end})
+end
+local Y=c:Section({Title =("ESP"),Box =true,BoxBorder =true,Opened =true})Y:Paragraph({Title =("Portal ESP");
+[("Desc")]=("Outlines the Vex and Abyssor portals through walls. Only portals closer than the distance below are outlined.")})t.EspPortals =Y:Toggle({Title =("Portal ESP"),Value =C.EspPortals ;
+[("Callback")]=
+function(f)Z.PortalEsp (f)
+end})
+local F=Y:Group({})F:Toggle({Title =("Vex portal");
+[("Desc")]=("green outline by default");
+[("Value")]=C.EspVex ~=false;
+[("Callback")]=
+function(f)C.EspVex =f s()
+end})F:Space()F:Toggle({Title =("Abyssor portal");
+[("Desc")]=("blue outline by default");
+[("Value")]=C.EspKraken ~=false,Callback =
+function(f)C.EspKraken =f s()
+end})Y:Slider({Title =("Max distance (studs)");
+[("Step")]=50;
+[("Value")]={Min =100,Max =5000;
+[("Default")]=math.clamp (tonumber(C.EspDist )or 1000,100,5000)};
+[("Callback")]=
+function(f)C.EspDist =f s()
+end})t.EspArrows =Y:Toggle({Title =("Portal arrows"),Desc =("Arrows around the crosshair point to the Vex and Abyssor portals, with the distance"),Value =C.EspArrows ,Callback =
+function(f)Z.PortalArrows (f)
+end})Y:Slider({Title =("Arrow ring radius (px)"),Step =10,Value ={Min =40;
+[("Max")]=300,Default =math.clamp (tonumber(C.EspArrowR )or 90,40,300)},Callback =
+function(f)C.EspArrowR =f s()
+end})Y:Slider({Title =("Arrow max distance (studs)");
+[("Desc")]=("Arrows show the portal direction from far away, independent of Max distance above");
+[("Step")]=500;
+[("Value")]={Min =500,Max =20000,Default =math.clamp (tonumber(C.EspArrowD )or 15000,500,20000)};
+[("Callback")]=
+function(f)C.EspArrowD =f s()
+end})
+local b={EspVexCol =("36E07A");
+[("EspKrakenCol")]=("2F8CFF")}
+local
+function l(f,c)
+local I=((tostring(f or (""))):gsub(("[^%x]"),("")))
+if#I~=6 then I=c
+end
+return I
+end
+local
+function d(f)
+return Color3.fromRGB (tonumber(f:sub(1,2),16),tonumber(f:sub(3,4),16),tonumber(f:sub(5,6),16))
+end
+local
+function o(f)
+return string.format (("%02X%02X%02X"),math.floor (f.R *255+.5),math.floor (f.G *255+.5),math.floor (f.B *255+.5))
+end
+local
+function V(f,c,I)
+local E=pcall(
+function()t[("Col_")..I]=f:Colorpicker({Title =c,Default =d(l(C[I],b[I]));
+[("Callback")]=
+function(f)
+if typeof(f)==("Color3")then C[I]=o(f)s()
+end
+end})
+end)
+if not E then f:Input({Title =c..(" (hex RRGGBB)"),Value =l(C[I],b[I]),Placeholder =("RRGGBB"),Callback =
+function(f)
+local c=(tostring(f or (""))):gsub(("[^%x]"),(""))
+if#c==6 then C[I]=c:upper()s()
+end
+end})
+end
+end V(Y,("Vex portal outline color"),("EspVexCol"))V(Y,("Abyssor portal outline color"),("EspKrakenCol"))Y:Button({Title =("Reset ESP colors");
+[("Icon")]=("rotate-ccw"),Justify =("Center");
+[("Callback")]=
+function()
+for f,c in pairs(b)do C[f]=c
+local I=t[("Col_")..f]
+if I then pcall(
+function()
+if I.Set then I:Set(d(c))
+elseif I.Update then I:Update(d(c))
+end
+end)
+end
+end s()f:Notify({Title =("ESP");
+[("Content")]=("Colors reset.");
+[("Duration")]=2})
+end})
+local X=c:Section({Title =("Config");
+[("Box")]=true,BoxBorder =true;
+[("Opened")]=true})
+local M=X:Group({})M:Button({Title =("Save Config"),Icon =("save"),Justify =("Center"),Callback =
+function()s()f:Notify({Title =("Config");
+[("Content")]=("Saved.");
+[("Duration")]=2})
+end})M:Space()M:Button({Title =("Reset Defaults"),Icon =("rotate-ccw");
+[("Justify")]=("Center");
+[("Callback")]=
+function()
+for f,c in pairs(D)do(getgenv())[f]=c
+end s()j(("FlyEnabled"),false)j(("SpeedEnabled"),false)j(("AutoAttackEnabled"),false)j(("AutoCollectEnabled"),false)j(("InfJumpEnabled"),false)j(("NoclipEnabled"),false)j(("AutoLootEnabled"),false)j(("AutoCastEnabled"),false)j(("AntiKnockbackEnabled"),false)j(("CPEnabled"),false)j(("DFEnabled"),false)j(("DKEnabled"),false)
+if Z.PortalEsp then pcall(Z.PortalEsp ,false)
+end
+if Z.PortalArrows then pcall(Z.PortalArrows ,false)
+end j(("NotifyEnabled"),true)j(("AutoAttackSync"),true)C.AutoSellOn =false j(("AutoSellOn"),false)
+if Z.SellInit then pcall(Z.SellInit ,false)
+end j(("KeyWidget"),true)do
+local f=t.KW 
+if f and f.reset then pcall(f.reset )
+end
+end G(false)W(false)L(false)R(false)Q(false)N(false)i(false)Ed(false)bd(false)Yd(false)
+if Z.GentianInit then pcall(Z.GentianInit ,true)
+end j(("WinOn"),true)f:Notify({Title =("Config"),Content =("Reset to defaults."),Duration =3})
+end})
+end))()
+end

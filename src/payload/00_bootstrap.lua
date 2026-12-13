@@ -1,0 +1,41 @@
+-- 00_bootstrap.lua
+-- Dependency bootstrap: fetch + compile WindUI through a small helper so the
+-- payload does not hard-code its loader. `f` stays in scope for later modules.
+local function kaworuEnv()
+  if type(getgenv) == "function" then
+    local ok, env = pcall(getgenv)
+    if ok and type(env) == "table" then
+      return env
+    end
+  end
+  return _G
+end
+
+local function kaworuRequire(url)
+  local ok, src = pcall(function()
+    return game:HttpGet(url)
+  end)
+  if not ok or type(src) ~= "string" or #src == 0 then
+    error(("[kaworu] failed to fetch dependency: %s"):format(tostring(src)), 0)
+  end
+  local compiler = loadstring or load
+  local chunk = compiler and compiler(src)
+  if not chunk then
+    error(("[kaworu] failed to compile dependency: %s"):format(url), 0)
+  end
+  return chunk()
+end
+
+local KAWORU_WINDUI_URL = kaworuEnv().KAWORU_WINDUI_URL
+  or "https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"
+local f = kaworuRequire(KAWORU_WINDUI_URL)
+
+do
+  local c = f.Notify
+  f.Notify = function(f, I)
+    if (getgenv()).NotifyEnabled == false then
+      return
+    end
+    return c(f, I)
+  end
+end
