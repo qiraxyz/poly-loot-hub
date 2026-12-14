@@ -1,0 +1,78 @@
+[
+  {
+    "name": "00_bootstrap_obsidian",
+    "file": "src/payload/00_bootstrap_obsidian.lua"
+  },
+  {
+    "name": "10_services",
+    "file": "src/payload/10_services.lua"
+  },
+  {
+    "name": "20_hud",
+    "file": "src/payload/20_hud.lua"
+  },
+  {
+    "name": "30_remote",
+    "file": "src/payload/30_remote.lua"
+  },
+  {
+    "name": "40_config",
+    "file": "src/payload/40_config.lua"
+  },
+  {
+    "name": "50_core",
+    "file": "src/payload/50_core.lua"
+  },
+  {
+    "name": "60_collect",
+    "file": "src/payload/60_collect.lua"
+  },
+  {
+    "name": "70_farm_utils",
+    "file": "src/payload/70_farm_utils.lua"
+  },
+  {
+    "name": "80_movement",
+    "file": "src/payload/80_movement.lua"
+  },
+  {
+    "name": "85_farm_movement",
+    "file": "src/payload/85_farm_movement.lua"
+  },
+  {
+    "name": "90_vex",
+    "file": "src/payload/90_vex.lua"
+  },
+  {
+    "name": "91_captain_blackpowder",
+    "file": "src/payload/91_captain_blackpowder.lua"
+  },
+  {
+    "name": "92_dark_dungeon",
+    "file": "src/payload/92_dark_dungeon.lua"
+  },
+  {
+    "name": "93_pumpkin_dungeon",
+    "file": "src/payload/93_pumpkin_dungeon.lua"
+  },
+  {
+    "name": "94_dungeon_retry",
+    "file": "src/payload/94_dungeon_retry.lua"
+  },
+  {
+    "name": "95_window_obsidian",
+    "file": "src/payload/95_window_obsidian.lua"
+  },
+  {
+    "name": "96_tab_api",
+    "file": "src/payload/96_tab_api.lua"
+  },
+  {
+    "name": "97_tabs",
+    "file": "src/payload/97_tabs.lua"
+  },
+  {
+    "name": "99_finalize",
+    "file": "src/payload/99_finalize.lua"
+  }
+]

@@ -12,20 +12,24 @@ Refactor dari hasil deobfuscate `kaw0ru_free.lua`. Source yang tadinya satu file
 
 ```
 lib/loader.lua              library loader (fetch, cache, retry, compose, run)
+lib/ObsidianOld.luau        library menu Obsidian (dipakai varian Obsidian)
 src/loader_entry.lua        entrypoint loader: ambil payload lalu jalankan
-src/manifest.json           urutan modul untuk build
-src/payload/*.lua           modul payload (19 file, tiap file valid Lua)
+src/manifest.json           urutan modul untuk build WindUI
+src/manifest_obsidian.json  urutan modul untuk build Obsidian
+src/payload/*.lua           modul payload (21 file, tiap file valid Lua)
 tools/build.py              gabungkan modul -> dist/*.lua (single file)
-dist/kaworu_free_payload.lua    ← PAYLOAD JADI SATU CODE (semua modul inline)
+dist/kaworu_free_payload.lua    payload WindUI jadi satu code
 dist/kaworu_free_loader.lua     loader satu file (ambil payload via URL)
-dist/kaworu_free_all_in_one.lua loader + payload tertanam dalam satu file
+dist/kaworu_free_all_in_one.lua loader + payload WindUI tertanam
+dist/kaworu_free_obsidian.lua   payload varian Obsidian jadi satu code
+dist/kaworu_free_obsidian_all_in_one.lua loader + payload Obsidian tertanam
 ```
 
 ## Urutan modul
 
 | # | Modul | Isi |
 |---|-------|-----|
-| 00 | `00_bootstrap` | fetch WindUI + patch `Notify` |
+| 00 | `00_bootstrap` / `00_bootstrap_obsidian` | fetch WindUI, atau fetch Obsidian + patch `Notify`/theme |
 | 10 | `10_services` | service, LocalPlayer, Camera |
 | 20 | `20_hud` | HUD AFK/FPS + anti-idle |
 | 30 | `30_remote` | remote `WeaponAttack` |
@@ -40,7 +44,7 @@ dist/kaworu_free_all_in_one.lua loader + payload tertanam dalam satu file
 | 92 | `92_dark_dungeon` | auto farm Dark Dungeon |
 | 93 | `93_pumpkin_dungeon` | auto farm Pumpkin (Halloween) |
 | 94 | `94_dungeon_retry` | listener hasil dungeon / auto repeat |
-| 95 | `95_window` | pembuatan window WindUI |
+| 95 | `95_window` / `95_window_obsidian` | window WindUI, atau window Obsidian + adapter kompatibel |
 | 96 | `96_tab_api` | helper tab/section |
 | 97 | `97_tabs` | isi semua tab + watcher |
 | 99 | `99_finalize` | init sesi + restore config |
@@ -59,13 +63,68 @@ refactor semantik (memindahkan closure/upvalue), bukan sekadar potong file.
 python tools/build.py
 ```
 
-Menghasilkan tiga file di `dist/`:
+Menghasilkan lima file di `dist/`:
 
 | File | Ukuran | Keterangan |
 |------|--------|------------|
-| `kaworu_free_payload.lua` | ±181 KB | seluruh payload dalam satu file |
+| `kaworu_free_payload.lua` | ±181 KB | seluruh payload WindUI dalam satu file |
 | `kaworu_free_loader.lua` | ±5.5 KB | loader yang mengunduh payload |
-| `kaworu_free_all_in_one.lua` | ±186 KB | loader + payload tertanam |
+| `kaworu_free_all_in_one.lua` | ±186 KB | loader + payload WindUI tertanam |
+| `kaworu_free_obsidian.lua` | ±198 KB | seluruh payload varian Obsidian dalam satu file |
+| `kaworu_free_obsidian_all_in_one.lua` | ±203 KB | loader + payload Obsidian tertanam |
+
+## Varian menu Obsidian
+
+Payload WindUI lama tetap tersedia. Varian baru memakai
+`lib/ObsidianOld.luau` untuk window, tab, section, dan seluruh kontrol, tetapi
+isi tab di `97_tabs.lua` tidak ditulis ulang: `95_window_obsidian.lua` adalah
+adapter yang memetakan API WindUI ke Obsidian.
+
+| WindUI (dipakai `97_tabs.lua`) | Adapter Obsidian |
+|--------------------------------|------------------|
+| `window:Section{...}:Tab{...}` | folder adapter -> `Window:AddTab` |
+| `tab:Section{Title,Icon}` | `Tab:AddGroupbox` (kolom kiri/kanan bergantian) |
+| `section:Group{}` | passthrough ke groupbox yang sama |
+| `:Paragraph` | `AddLabel` (judul + deskripsi wrap) + baris gambar opsional |
+| `:Toggle` / `:Slider` / `:Dropdown` / `:Input` | `AddToggle` / `AddSlider` / `AddDropdown` / `AddInput` |
+| `:Button` | `AddButton{Text,Func}` |
+| `:Space` | `AddDivider` |
+| `:Keybind` | `AddLabel():AddKeyPicker` (`ChangedCallback` -> nama key) |
+| `:Colorpicker` | `AddLabel():AddColorPicker` |
+| `:Notify` | `Library:Notify` |
+| `dd:SetToggleKey(Enum)` | `Library.ToggleKeybind = Enum` |
+
+Detail penting:
+
+- Dropdown multi milik Obsidian mengembalikan `{ [value] = true }`; adapter
+  mengubahnya menjadi array string agar callback di `97_tabs.lua` tetap benar.
+- Tab Obsidian tidak punya `.Selected`; adapter menghitungnya dari
+  `Library.ActiveTab`, sehingga lazy-tab tetap bekerja.
+- `option:Set(value, false)` versi WindUI dipetakan ke `SetValue` Obsidian
+  tanpa memicu callback (dipakai saat reset/restore config).
+- Winter theme di `93_pumpkin_dungeon.lua` tetap jalan lewat patch
+  `AddTheme`/`SetTheme` -> `Library.Scheme` di `00_bootstrap_obsidian.lua`.
+
+Library Obsidian diambil saat runtime dari
+`https://raw.githubusercontent.com/qiraxyz/poly-loot-hub/main/lib/ObsidianOld.luau`
+(bisa dioverride dengan `getgenv().KAWORU_OBSIDIAN_URL`). Ikon tab/section
+memakai Lucide yang diunduh library tersebut; tanpa koneksi ikon saja yang
+hilang, menu tetap tampil.
+
+Build varian Obsidian:
+
+```powershell
+python tools/build.py
+# hasil: dist/kaworu_free_obsidian.lua
+```
+
+Pemakaian:
+
+```lua
+loadstring(game:HttpGet("https://host/kaworu_free_obsidian.lua"))()
+-- atau tanpa loader tambahan:
+loadstring(game:HttpGet("https://host/kaworu_free_obsidian_all_in_one.lua"))()
+```
 
 ## Pakai loader
 
@@ -111,8 +170,8 @@ berprefix `[nama-loader]`.
 ## Verifikasi
 
 - Setiap `src/payload/*.lua`, `lib/loader.lua`, `src/loader_entry.lua`, dan
-  ketiga file `dist/` sudah dicek dengan `load()` (Lua 5.5) → semua valid.
-- Loader diuji dengan mock `game:HttpGet` + `getgenv` → berhasil fetch,
+  kelima file `dist/` sudah dicek dengan `load()` (Lua 5.5) -> semua valid.
+- Loader diuji dengan mock `game:HttpGet` + `getgenv` -> berhasil fetch,
   compose, dan run payload.
 - Tidak ada webhook/`PostAsync`/exfiltrasi; satu-satunya URL runtime adalah
-  WindUI dan (opsional) lokasi payload.
+  WindUI/Obsidian dan (opsional) lokasi payload.

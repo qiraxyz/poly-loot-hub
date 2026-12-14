@@ -5,9 +5,13 @@ Kaworu FREE build script.
 Reads the ordered module list from src/manifest.json, inlines every module into
 one Lua source string, and writes:
 
-  dist/kaworu_free_payload.lua    -> single, self-contained payload
+  dist/kaworu_free_payload.lua    -> single, self-contained payload (WindUI)
   dist/kaworu_free_loader.lua    -> single, self-contained loader library + entry
   dist/kaworu_free_all_in_one.lua -> loader library + embedded payload in one file
+
+  dist/kaworu_free_obsidian.lua   -> payload using the Obsidian menu adapter
+  dist/kaworu_free_obsidian_all_in_one.lua
+                                   -> loader + embedded Obsidian payload
 
 Run:
   python tools/build.py
@@ -20,6 +24,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, "dist")
 MANIFEST = os.path.join(ROOT, "src", "manifest.json")
+OBSIDIAN_MANIFEST = os.path.join(ROOT, "src", "manifest_obsidian.json")
 LOADER_LIB = os.path.join(ROOT, "lib", "loader.lua")
 LOADER_ENTRY = os.path.join(ROOT, "src", "loader_entry.lua")
 
@@ -50,8 +55,8 @@ def write_text(path, text):
         handle.write(text)
 
 
-def build_payload_source():
-    with open(MANIFEST, "r", encoding="utf-8") as handle:
+def build_payload_source(manifest_path=MANIFEST):
+    with open(manifest_path, "r", encoding="utf-8") as handle:
         manifest = json.load(handle)
 
     parts = [PAYLOAD_HEADER, "return (function(...)"]
@@ -106,6 +111,7 @@ def main():
     lib_source = read_text(LOADER_LIB)
     entry_source = read_text(LOADER_ENTRY)
     payload_source = build_payload_source()
+    obsidian_source = build_payload_source(OBSIDIAN_MANIFEST)
 
     write_text(os.path.join(DIST, "kaworu_free_payload.lua"), payload_source)
     write_text(
@@ -116,15 +122,22 @@ def main():
         os.path.join(DIST, "kaworu_free_all_in_one.lua"),
         build_all_in_one_source(lib_source, payload_source),
     )
+    write_text(os.path.join(DIST, "kaworu_free_obsidian.lua"), obsidian_source)
+    write_text(
+        os.path.join(DIST, "kaworu_free_obsidian_all_in_one.lua"),
+        build_all_in_one_source(lib_source, obsidian_source),
+    )
 
     print("built:")
     for name in (
         "kaworu_free_payload.lua",
         "kaworu_free_loader.lua",
         "kaworu_free_all_in_one.lua",
+        "kaworu_free_obsidian.lua",
+        "kaworu_free_obsidian_all_in_one.lua",
     ):
         path = os.path.join(DIST, name)
-        print("  %-32s %8d bytes" % (name, os.path.getsize(path)))
+        print("  %-40s %8d bytes" % (name, os.path.getsize(path)))
 
 
 if __name__ == "__main__":
