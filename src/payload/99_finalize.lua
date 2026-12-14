@@ -50,7 +50,7 @@ end
 end
 end)
 end)
-if not V then warn(("[kw] ")..(f..((" widget error: ")..tostring(X))))
+if not V then warn(("[arveliohub] ")..(f..((" widget error: ")..tostring(X))))
 end
 return o
 end do((
@@ -144,8 +144,6 @@ end
 if C.NoclipEnabled then N(true)j(("NoclipEnabled"),true)
 end
 if C.AntiKnockbackEnabled then i(true)j(("AntiKnockbackEnabled"),true)
-end
-if C.WinOn ~=false and Z.GentianInit then pcall(Z.GentianInit ,true)j(("WinOn"),true)
 end
 if C.AutoSellOn and Z.SellInit then pcall(Z.SellInit ,true)j(("AutoSellOn"),true)
 end

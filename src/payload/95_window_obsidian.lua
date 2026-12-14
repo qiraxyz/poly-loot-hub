@@ -20,7 +20,7 @@ local optionSeq = 0
 
 local function optionId(kind)
   optionSeq = optionSeq + 1
-  return string.format("kaworu_%s_%d", kind, optionSeq)
+  return string.format("arveliohub_%s_%d", kind, optionSeq)
 end
 
 -- Run an Obsidian setter without firing the payload callback (WindUI's
@@ -385,7 +385,7 @@ function Groupbox:Colorpicker(info)
   })
   local raw = library.Options[id]
   if not raw then
-    error("kaworu: color picker was not created", 0)
+    error("arveliohub: color picker was not created", 0)
   end
   return wrapOption(raw, setColor)
 end
@@ -579,9 +579,9 @@ width = math.clamp(width, 480, math.max(480, viewport.X - 80))
 height = math.clamp(height, 360, math.max(360, viewport.Y - 80))
 
 local realWindow = library:CreateWindow({
-  Title = "kaw0ru FREE",
+  Title = "arveliohub",
   Footer = "free build",
-  Icon = "snowflake",
+  Icon = "crosshair",
   NotifySide = "Right",
   Size = UDim2.fromOffset(width, height),
   ToggleKeybind = Enum.KeyCode[C.MenuBind] or Enum.KeyCode.RightControl,
@@ -769,7 +769,7 @@ do
   end
 
   task.spawn(function()
-    while task.wait(0.25) do
+    while task.wait(0.5) do
       local list = Z._lazyList
       for index = #list, 1, -1 do
         local node = list[index]

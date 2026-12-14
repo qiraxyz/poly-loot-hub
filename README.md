@@ -1,8 +1,8 @@
-# poly-loot-hub — kaw0ru FREE (refactored)
+# poly-loot-hub — arveliohub (refactored)
 
-Refactor dari hasil deobfuscate `kaw0ru_free.lua`. Source yang tadinya satu file
-±6.000 baris dipecah menjadi modul-modul kecil, ditambah **library loader** dan
-**build script** yang menyatukannya kembali menjadi satu payload.
+Source satu file ±6.000 baris sudah dipecah menjadi modul-modul kecil, ditambah
+**library loader** dan **build script** yang menyatukannya kembali menjadi satu
+payload. Seluruh branding menu sekarang memakai nama **arveliohub**.
 
 > Script ini adalah cheat/exploit Roblox. Repo ini hanya berisi hasil analisis
 > statis + refactor; tidak dijalankan di Roblox. Pemakaian melanggar ToS Roblox
@@ -18,18 +18,18 @@ src/manifest.json           urutan modul untuk build WindUI
 src/manifest_obsidian.json  urutan modul untuk build Obsidian
 src/payload/*.lua           modul payload (21 file, tiap file valid Lua)
 tools/build.py              gabungkan modul -> dist/*.lua (single file)
-dist/kaworu_free_payload.lua    payload WindUI jadi satu code
-dist/kaworu_free_loader.lua     loader satu file (ambil payload via URL)
-dist/kaworu_free_all_in_one.lua loader + payload WindUI tertanam
-dist/kaworu_free_obsidian.lua   payload varian Obsidian jadi satu code
-dist/kaworu_free_obsidian_all_in_one.lua loader + payload Obsidian tertanam
+dist/arveliohub_payload.lua    payload WindUI jadi satu code
+dist/arveliohub_loader.lua     loader satu file (ambil payload via URL)
+dist/arveliohub_all_in_one.lua loader + payload WindUI tertanam
+dist/arveliohub_obsidian.lua   payload varian Obsidian jadi satu code
+dist/arveliohub_obsidian_all_in_one.lua loader + payload Obsidian tertanam
 ```
 
 ## Urutan modul
 
 | # | Modul | Isi |
 |---|-------|-----|
-| 00 | `00_bootstrap` / `00_bootstrap_obsidian` | fetch WindUI, atau fetch Obsidian + patch `Notify`/theme |
+| 00 | `00_bootstrap` / `00_bootstrap_obsidian` | fetch WindUI, atau fetch Obsidian + patch `Notify` + palet hitam |
 | 10 | `10_services` | service, LocalPlayer, Camera |
 | 20 | `20_hud` | HUD AFK/FPS + anti-idle |
 | 30 | `30_remote` | remote `WeaponAttack` |
@@ -67,18 +67,20 @@ Menghasilkan lima file di `dist/`:
 
 | File | Ukuran | Keterangan |
 |------|--------|------------|
-| `kaworu_free_payload.lua` | ±181 KB | seluruh payload WindUI dalam satu file |
-| `kaworu_free_loader.lua` | ±5.5 KB | loader yang mengunduh payload |
-| `kaworu_free_all_in_one.lua` | ±186 KB | loader + payload WindUI tertanam |
-| `kaworu_free_obsidian.lua` | ±198 KB | seluruh payload varian Obsidian dalam satu file |
-| `kaworu_free_obsidian_all_in_one.lua` | ±203 KB | loader + payload Obsidian tertanam |
+| `arveliohub_payload.lua` | ±171 KB | seluruh payload WindUI dalam satu file |
+| `arveliohub_loader.lua` | ±5.4 KB | loader yang mengunduh payload |
+| `arveliohub_all_in_one.lua` | ±172 KB | loader + payload WindUI tertanam |
+| `arveliohub_obsidian.lua` | ±183 KB | seluruh payload varian Obsidian dalam satu file |
+| `arveliohub_obsidian_all_in_one.lua` | ±188 KB | loader + payload Obsidian tertanam |
+
+Build script menulis ulang kelima output di `dist/` pada setiap build.
 
 ## Varian menu Obsidian
 
-Payload WindUI lama tetap tersedia. Varian baru memakai
-`lib/ObsidianOld.luau` untuk window, tab, section, dan seluruh kontrol, tetapi
-isi tab di `97_tabs.lua` tidak ditulis ulang: `95_window_obsidian.lua` adalah
-adapter yang memetakan API WindUI ke Obsidian.
+Payload WindUI tetap tersedia. Varian Obsidian memakai `lib/ObsidianOld.luau`
+untuk window, tab, section, dan seluruh kontrol, tetapi isi tab di
+`97_tabs.lua` tidak ditulis ulang: `95_window_obsidian.lua` adalah adapter yang
+memetakan API WindUI ke Obsidian.
 
 | WindUI (dipakai `97_tabs.lua`) | Adapter Obsidian |
 |--------------------------------|------------------|
@@ -102,12 +104,26 @@ Detail penting:
   `Library.ActiveTab`, sehingga lazy-tab tetap bekerja.
 - `option:Set(value, false)` versi WindUI dipetakan ke `SetValue` Obsidian
   tanpa memicu callback (dipakai saat reset/restore config).
-- Winter theme di `93_pumpkin_dungeon.lua` tetap jalan lewat patch
-  `AddTheme`/`SetTheme` -> `Library.Scheme` di `00_bootstrap_obsidian.lua`.
+
+## Tema dan performa
+
+- **Background hitam**: `00_bootstrap_obsidian.lua` menulis `Library.Scheme`
+  langsung — `BackgroundColor = (0,0,0)`, `MainColor = (18,18,18)`,
+  `OutlineColor = (45,45,45)`, `FontColor` terang. Varian WindUI memakai tema
+  `arveliohub` turunan `Dark` dengan background `(0,0,0)`.
+- **Accent berwarna**: `AccentColor = (125,85,255)` dipakai untuk toggle aktif,
+  slider, tombol, dan highlight di kedua varian.
+- **Tanpa snow/winter**: seluruh hook overlay snow, frost, cursor sparkle, dan
+  palet winter sudah dihapus dari payload. Tidak ada lagi `Heartbeat` loop yang
+  membuat/menganimasikan part salju.
+- **Lazy tabs**: tab berat baru dibangun saat pertama kali dibuka. Interval
+  polling lazy tab dilonggarkan ke 0.5 detik agar idle cost lebih kecil.
+- **Tanpa update tema berulang**: palet dipasang sekali saat bootstrap, bukan
+  setiap kali config di-reset.
 
 Library Obsidian diambil saat runtime dari
 `https://raw.githubusercontent.com/qiraxyz/poly-loot-hub/main/lib/ObsidianOld.luau`
-(bisa dioverride dengan `getgenv().KAWORU_OBSIDIAN_URL`). Ikon tab/section
+(bisa dioverride dengan `getgenv().ARVELIOHUB_OBSIDIAN_URL`). Ikon tab/section
 memakai Lucide yang diunduh library tersebut; tanpa koneksi ikon saja yang
 hilang, menu tetap tampil.
 
@@ -115,15 +131,15 @@ Build varian Obsidian:
 
 ```powershell
 python tools/build.py
-# hasil: dist/kaworu_free_obsidian.lua
+# hasil: dist/arveliohub_obsidian.lua
 ```
 
 Pemakaian:
 
 ```lua
-loadstring(game:HttpGet("https://host/kaworu_free_obsidian.lua"))()
+loadstring(game:HttpGet("https://host/arveliohub_obsidian.lua"))()
 -- atau tanpa loader tambahan:
-loadstring(game:HttpGet("https://host/kaworu_free_obsidian_all_in_one.lua"))()
+loadstring(game:HttpGet("https://host/arveliohub_obsidian_all_in_one.lua"))()
 ```
 
 ## Pakai loader
@@ -131,25 +147,25 @@ loadstring(game:HttpGet("https://host/kaworu_free_obsidian_all_in_one.lua"))()
 Loader satu file (payload diambil dari URL):
 
 ```lua
--- default: raw.githubusercontent.com/.../kaw0ru_free.lua
-loadstring(game:HttpGet("https://host/kaworu_free_loader.lua"))()
+-- default: raw.githubusercontent.com/qiraxyz/poly-loot-hub/main/dist/arveliohub_payload.lua
+loadstring(game:HttpGet("https://host/arveliohub_loader.lua"))()
 
 -- override payload sebelum load:
-getgenv().KAWORU_PAYLOAD_URL = "https://host/kaworu_free_payload.lua"
-loadstring(game:HttpGet("https://host/kaworu_free_loader.lua"))()
+getgenv().ARVELIOHUB_PAYLOAD_URL = "https://host/arveliohub_payload.lua"
+loadstring(game:HttpGet("https://host/arveliohub_loader.lua"))()
 ```
 
 Atau langsung pakai payload satu file (tanpa loader):
 
 ```lua
-loadstring(game:HttpGet("https://host/kaworu_free_payload.lua"))()
+loadstring(game:HttpGet("https://host/arveliohub_payload.lua"))()
 ```
 
 ## Loader API (`lib/loader.lua`)
 
 ```lua
 local Loader = loadstring(game:HttpGet(".../lib/loader.lua"))()
-local L = Loader.new({ name = "kaworu", retries = 3 })
+local L = Loader.new({ name = "arveliohub", retries = 3 })
 
 L:add("a", "local x = 1")                 -- modul inline
 L:addRemote("b", "https://host/b.lua")    -- modul dari URL (cache + retry)
@@ -173,5 +189,8 @@ berprefix `[nama-loader]`.
   kelima file `dist/` sudah dicek dengan `load()` (Lua 5.5) -> semua valid.
 - Loader diuji dengan mock `game:HttpGet` + `getgenv` -> berhasil fetch,
   compose, dan run payload.
+- Adapter Obsidian diuji dengan mock library: tab, section, group, toggle,
+  slider, dropdown single/multi, input, button, keybind, colorpicker,
+  paragraph, notify, `SetToggleKey`, `Size`, dan lazy stub.
 - Tidak ada webhook/`PostAsync`/exfiltrasi; satu-satunya URL runtime adalah
   WindUI/Obsidian dan (opsional) lokasi payload.

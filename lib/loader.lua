@@ -1,7 +1,7 @@
 --[[
-  Kaworu Loader Library
-  ---------------------
-  Small, dependency-free loader used by the Kaworu payload and by any other
+  arveliohub Loader Library
+  -------------------------
+  Small, dependency-free loader used by the arveliohub payload and by any other
   module bundle.
 
   Features
@@ -12,7 +12,7 @@
 
   Usage (module):
     local Loader = loadstring(game:HttpGet(".../lib/loader.lua"))()
-    local L = Loader.new({ name = "kaworu" })
+    local L = Loader.new({ name = "arveliohub" })
     L:add("module-a", "...lua...")
     L:addRemote("module-b", "https://example/module-b.lua")
     L:run(L:compose())
@@ -60,7 +60,7 @@ local function compileSource(source, chunkName)
   if type(compiler) ~= "function" then
     return nil, "no compiler available (loadstring/load missing)"
   end
-  local chunk, err = compiler(source, chunkName or "=kaworu")
+  local chunk, err = compiler(source, chunkName or "=arveliohub")
   if not chunk then
     return nil, err or "compile failed"
   end
@@ -70,7 +70,7 @@ end
 function Loader.new(options)
   options = options or {}
   local self = setmetatable({}, Loader)
-  self.name = options.name or "kaworu"
+  self.name = options.name or "arveliohub"
   self.env = options.env or executorEnv()
   self.httpGet = options.httpGet or defaultHttpGet
   self.retries = tonumber(options.retries) or Loader.DEFAULT_RETRIES
@@ -136,7 +136,7 @@ end
 function Loader:compose(header)
   local parts = {}
   if header ~= false then
-    table.insert(parts, header or ("-- composed by Kaworu Loader v" .. Loader.VERSION))
+    table.insert(parts, header or ("-- composed by arveliohub Loader v" .. Loader.VERSION))
   end
   for _, name in ipairs(self.order) do
     table.insert(parts, ("-- module: %s"):format(name))

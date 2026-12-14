@@ -1,8 +1,5 @@
 -- 40_config: default settings table and config persistence
-local D={WinOn =true;
-[("WinTheme")]=("Polar");
-[("WinSnow")]=18;
-[("WinFx")]=true,FlyEnabled =false;
+local D={FlyEnabled =false;
 [("FlySpeed")]=40;
 [("FlyBind")]=("G"),FlyVert =6,FlyBtns =(game:GetService(("UserInputService"))).TouchEnabled ;
 [("SpeedEnabled")]=false;

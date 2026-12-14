@@ -26,8 +26,8 @@ end
 end
 end)do((
 function()
-local f=Z.mkTab (dd,{Title =("Home"),Icon =("snowflake")})
-local c=f:Section({Title =("Free version"),Box =true,BoxBorder =true,Opened =true})c:Paragraph({Title =("This is the FREE version of kaw0ru");
+local f=Z.mkTab (dd,{Title =("Home"),Icon =("house")})
+local c=f:Section({Title =("Free version"),Box =true,BoxBorder =true,Opened =true})c:Paragraph({Title =("This is the FREE version of arveliohub");
 [("Desc")]=("Included in this version:\
 - Combat: Auto Attack (radius, match weapon speed), Auto Cast Q, Anti Knockback\
 - Movement: Fly, Speed\
@@ -368,7 +368,7 @@ end})
 end))()
 end task.wait ()do((
 function()
-local f=Z.mkTab (dd,{Title =("Movement"),Icon =("mountain-snow")})
+local f=Z.mkTab (dd,{Title =("Movement"),Icon =("move")})
 local c=f:Section({Title =("Fly System");
 [("Box")]=true;
 [("BoxBorder")]=true,Opened =true})
@@ -1253,43 +1253,6 @@ local c=t.KW
 if c and c.refresh then pcall(c.refresh )
 end
 end})
-end do
-local f=c:Section({Title =("Winter");
-[("Box")]=true,BoxBorder =true;
-[("Opened")]=true})
-local I={Frost =("Frost"),Polar =("Polar night");
-[("Cozy")]=("Cozy")}
-local E={Frost =("Frost");
-[("Polar night")]=("Polar");
-[("Cozy")]=("Cozy")}t.WinOn =f:Toggle({Title =("Winter style");
-[("Desc")]=("Snow, frost rim, frosted buttons and a winter color theme");
-[("Value")]=C.WinOn ~=false;
-[("Callback")]=
-function(f)C.WinOn =f s()
-if Z.GentianInit then pcall(Z.GentianInit ,f)
-end
-end})f:Dropdown({Title =("Theme");
-[("Values")]={("Frost");
-("Polar night");
-("Cozy")},Value =I[C.WinTheme ]or ("Polar night");
-[("Callback")]=
-function(f)
-if type(f)==("table")then f=f.Title or f.Name or f.Value 
-end C.WinTheme =E[tostring(f)]or ("Polar")s()
-if C.WinOn ~=false and Z.GentianInit then pcall(Z.GentianInit ,true)
-end
-end})f:Toggle({Title =("Cursor snow");
-[("Desc")]=("Snow sparkles follow the mouse or finger inside the menu, burst on click or tap"),Value =C.WinFx ~=false,Callback =
-function(f)C.WinFx =f s()
-if C.WinOn ~=false and Z.GentianInit then pcall(Z.GentianInit ,true)
-end
-end})f:Slider({Title =("Snow amount");
-[("Step")]=1,Value ={Min =0,Max =40,Default =math.clamp (tonumber(C.WinSnow )or 18,0,40)};
-[("Callback")]=
-function(f)C.WinSnow =f s()
-if C.WinOn ~=false and Z.GentianInit then pcall(Z.GentianInit ,true)
-end
-end})
 end
 local Y=c:Section({Title =("ESP"),Box =true,BoxBorder =true,Opened =true})Y:Paragraph({Title =("Portal ESP");
 [("Desc")]=("Outlines the Vex and Abyssor portals through walls. Only portals closer than the distance below are outlined.")})t.EspPortals =Y:Toggle({Title =("Portal ESP"),Value =C.EspPortals ;
@@ -1397,8 +1360,7 @@ local f=t.KW
 if f and f.reset then pcall(f.reset )
 end
 end G(false)W(false)L(false)R(false)Q(false)N(false)i(false)Ed(false)bd(false)Yd(false)
-if Z.GentianInit then pcall(Z.GentianInit ,true)
-end j(("WinOn"),true)f:Notify({Title =("Config"),Content =("Reset to defaults."),Duration =3})
+f:Notify({Title =("Config"),Content =("Reset to defaults."),Duration =3})
 end})
 end))()
 end
