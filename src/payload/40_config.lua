@@ -115,8 +115,7 @@ local D={FlyEnabled =false;
 [("MenuH")]=0,AutoHideMenu =true,AutoExec =false;
 [("AutoExecURL")]=("")}
 for f,c in pairs(D)do
-if(getgenv())[f]==nil then(getgenv())[f]=c
-end
+(getgenv())[f]=c
 end
 local
 function M()

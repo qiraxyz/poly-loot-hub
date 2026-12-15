@@ -1245,7 +1245,7 @@ end})
 local E=I:Group({})t.NotifyEnabled =E:Toggle({Title =("Notifications"),Value =C.NotifyEnabled ==true,Callback =
 function(f)C.NotifyEnabled =f s()
 end})
-if not Z.Mobile then E:Space()t.KeyWidget =E:Toggle({Title =("Keybind widget"),Desc =("drag to move");
+if not Z.Mobile then E:Space()t.KeyWidget =E:Toggle({Title =("Keybind UI (drag me)"),Desc =("Show/hide the draggable keybind overlay");
 [("Value")]=C.KeyWidget ==true;
 [("Callback")]=
 function(f)C.KeyWidget =f s()

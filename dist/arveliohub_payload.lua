@@ -297,8 +297,7 @@ local D={FlyEnabled =false;
 [("MenuH")]=0,AutoHideMenu =true,AutoExec =false;
 [("AutoExecURL")]=("")}
 for f,c in pairs(D)do
-if(getgenv())[f]==nil then(getgenv())[f]=c
-end
+(getgenv())[f]=c
 end
 local
 function M()
@@ -6439,7 +6438,7 @@ end})
 local E=I:Group({})t.NotifyEnabled =E:Toggle({Title =("Notifications"),Value =C.NotifyEnabled ==true,Callback =
 function(f)C.NotifyEnabled =f s()
 end})
-if not Z.Mobile then E:Space()t.KeyWidget =E:Toggle({Title =("Keybind widget"),Desc =("drag to move");
+if not Z.Mobile then E:Space()t.KeyWidget =E:Toggle({Title =("Keybind UI (drag me)"),Desc =("Show/hide the draggable keybind overlay");
 [("Value")]=C.KeyWidget ==true;
 [("Callback")]=
 function(f)C.KeyWidget =f s()
@@ -6738,7 +6737,7 @@ local o={}
 local V,X=pcall(
 function()
 local V=game:GetService(("CoreGui"))
-local X=Instance.new (("ScreenGui"))X.Name =f X.ResetOnSpawn =false X.IgnoreGuiInset =true X.DisplayOrder =998 pcall(
+local X=Instance.new (("ScreenGui"))X.Name =f X.ResetOnSpawn =false X.IgnoreGuiInset =true X.DisplayOrder =998 X.Enabled =C[b]==true pcall(
 function()
 if syn and syn.protect_gui then syn.protect_gui (X)
 end
@@ -6749,7 +6748,7 @@ if not X.Parent then X.Parent =l:WaitForChild(("PlayerGui"))
 end
 local D=math.clamp (tonumber(C[c])or Y,.05,1)
 local M=math.clamp (tonumber(C[I])or F,0,.95)
-local p=Instance.new (("Frame"))p.AnchorPoint =Vector2.new (1,0)p.Position =UDim2.new (D,0,M,0)p.AutomaticSize =Enum.AutomaticSize .XY p.Size =UDim2.new (0,0,0,0)p.BackgroundColor3 =Color3.new (0,0,0)p.BackgroundTransparency =.4 p.BorderSizePixel =0 p.Active =true p.Parent =X;
+local p=Instance.new (("Frame"))p.AnchorPoint =Vector2.new (1,0)p.Position =UDim2.new (D,0,M,0)p.AutomaticSize =Enum.AutomaticSize .XY p.Size =UDim2.new (0,0,0,0)p.BackgroundColor3 =Color3.new (0,0,0)p.BackgroundTransparency =.4 p.BorderSizePixel =0 p.Active =true p.Visible =C[b]==true p.Parent =X;
 (Instance.new (("UICorner"),p)).CornerRadius =UDim.new (0,6)
 local a=Instance.new (("UIPadding"))a.PaddingLeft =UDim.new (0,8)a.PaddingRight =UDim.new (0,8)a.PaddingTop =UDim.new (0,5)a.PaddingBottom =UDim.new (0,5)a.Parent =p
 local t=Instance.new (("TextLabel"))t.AutomaticSize =Enum.AutomaticSize .XY t.Size =UDim2.new (0,0,0,0)t.BackgroundTransparency =1 t.Font =Enum.Font .Code t.TextSize =13 t.RichText =true t.TextXAlignment =Enum.TextXAlignment .Left t.TextColor3 =Color3.new (1,1,1)t.Text =("")t.Parent =p
@@ -6770,7 +6769,10 @@ return
 end D=math.clamp ((((P+f.Position .X )-j.X ))/c.X ,.05,1)M=math.clamp ((((L+f.Position .Y )-j.Y ))/c.Y ,0,.95)p.Position =UDim2.new (D,0,M,0)
 end
 end)
-function o.refresh()X.Enabled =C[b]==true
+function o.refresh()
+local on=C[b]==true
+X.Enabled =on
+p.Visible =on
 end
 function o.reset()D,M=Y,F C[c],C[I]=D,M p.Position =UDim2.new (D,0,M,0)s()
 end o.refresh ()KILL.spawn (
@@ -6915,6 +6917,8 @@ m.flyByFarm =false;
 for key in pairs(D)do
 if key:match(("Enabled$"))then(getgenv())[key]=false
 end
+end;
+if t.KW and t.KW .refresh then pcall(t.KW .refresh )
 end;
 (getgenv()).NotifyEnabled =prev
 end
