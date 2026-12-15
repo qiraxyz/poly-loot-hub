@@ -1939,6 +1939,7 @@ local mfLastGood=nil
 local mfProgPos=nil
 local mfProgAt=0
 local mfStuckCount=0
+local mfSide=1
 local mfReturnUntil=0
 local mfWps=nil
 local mfWpIdx=2
@@ -2087,6 +2088,7 @@ mfLastGood=nil
 mfProgPos=nil
 mfProgAt=0
 mfStuckCount=0
+mfSide=1
 mfReturnUntil=0
 mfWps=nil
 mfWpIdx=2
@@ -2148,32 +2150,36 @@ if not mfProgPos then
 mfProgPos=p
 mfProgAt=now
 mfLastGood=mfLastGood or p
-elseif now-mfProgAt>=.45 then
+elseif now-mfProgAt>=.35 then
 local moved=Vector3.new(p.X -mfProgPos.X ,0,p.Z -mfProgPos.Z ).Magnitude
 mfProgPos=p
 mfProgAt=now
-if moved<1.5 then
+if moved<1.5 or blocked then
 mfStuckCount=mfStuckCount+1
+mfSide=-mfSide
 hum.Jump =true
 mfWps=nil
-if mfStuckCount>=2 then
-if tKey then mfSkip[tKey]=now+8
+if mfStuckCount>=3 then
+if tKey then mfSkip[tKey]=now+20
 end
 mfTarget=nil
 mfStuckCount=0
 if mfLastGood then
-mfReturnUntil=now+.45
+mfReturnUntil=now+.5
 hum:MoveTo(mfLastGood)
 end
 return
 end
-elseif not blocked then
+else
 mfStuckCount=0
 mfLastGood=p
 end
 end
 local movePos=Vector3.new(goal.X ,p.Y ,goal.Z )
-if distXZ>25 or blocked then
+if mfStuckCount>0 then
+local right=Vector3.new(-directDir.Z ,0,directDir.X )
+movePos=p+right*(mfSide*12)+directDir*4
+elseif distXZ>25 or blocked then
 mfUpdatePath(p,goal,tKey,now)
 if mfWps then
 while mfWpIdx<#mfWps do
@@ -2190,6 +2196,9 @@ movePos=wpNode.Position
 if wpNode.Action ==Enum.PathWaypointAction .Jump then hum.Jump =true
 end
 end
+elseif blocked then
+local right=Vector3.new(-directDir.Z ,0,directDir.X )
+movePos=p+right*(mfSide*12)
 end
 else
 mfWps=nil
@@ -2201,7 +2210,7 @@ local mdir=Vector3.new(mdx/md,0,mdz/md)
 local spd=math.clamp(tonumber(C.MagnetSpeed)or 35,15,60)
 hum:MoveTo(movePos)
 local curV=hrp.AssemblyLinearVelocity
-if not mfBlocked(ch,tModel,p,mdir,md)then
+if mfStuckCount==0 and not mfBlocked(ch,tModel,p,mdir,md)then
 hrp.AssemblyLinearVelocity =Vector3.new(mdir.X *spd,curV.Y ,mdir.Z *spd)
 end
 if md>4 and(curV.X *curV.X +curV.Z *curV.Z )<9 then hum.Jump =true
