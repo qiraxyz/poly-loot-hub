@@ -1927,6 +1927,50 @@ local res=workspace:Raycast(p,dir*mag,rp)
 local step=res and math.max(0,(res.Position -p).Magnitude -2)or mag
 return p+dir*step,step,mag
 end
+local adDashId=0
+local
+function adDashTo(ch,hrp,dest,lookPos)
+adDashId=adDashId+1
+local myId=adDashId
+local p0=hrp.Position
+local total=Vector3.new(dest.X -p0.X ,0,dest.Z -p0.Z ).Magnitude
+if total<=1 then
+return
+end
+local dur=math.clamp(total/65,.08,.22)
+KILL.spawn(
+function()
+local elapsed=0
+while elapsed<dur do
+if adDashId~=myId or not C.AutoDodgeEnabled or not hrp.Parent or not ch.Parent then
+return
+end
+local dt=I.Heartbeat :Wait()
+elapsed=elapsed+dt
+local p=hrp.Position
+local dx,dz=dest.X -p.X ,dest.Z -p.Z
+local rem=math.sqrt(dx*dx+dz*dz)
+if rem<=.8 then
+break
+end
+local dir=Vector3.new(dx/rem,0,dz/rem)
+local spd=rem/math.max(dur-elapsed+dt,.03)
+local step=math.min(rem,spd*dt)
+hrp.AssemblyLinearVelocity =Vector3.new(dir.X *spd,hrp.AssemblyLinearVelocity .Y ,dir.Z *spd)
+local np=Vector3.new(p.X +dir.X *step,p.Y ,p.Z +dir.Z *step)
+if lookPos then hrp.CFrame =CFrame.lookAt(np,Vector3.new(lookPos.X ,np.Y ,lookPos.Z ))
+else hrp.CFrame =CFrame.new(np)*(hrp.CFrame -hrp.CFrame .Position)
+end
+end
+if adDashId==myId and hrp.Parent then
+hrp.AssemblyLinearVelocity =Vector3.new(0,hrp.AssemblyLinearVelocity .Y ,0)
+if lookPos then
+local p=hrp.Position
+hrp.CFrame =CFrame.lookAt(p,Vector3.new(lookPos.X ,p.Y ,lookPos.Z ))
+end
+end
+end)
+end
 local
 function adDodgeFrom(threatPos,threatPart,detectOverride,distOverride)
 if not C.AutoDodgeEnabled then
@@ -1970,8 +2014,7 @@ Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-(back*.75+right*.65)*dist,
 for _,cand in ipairs(candidates)do
 local dest,step,mag=adTryStep(hrp,p,cand,excl)
 if dest and step>=math.min(4,mag*.5)then
-hrp.AssemblyLinearVelocity =Vector3.zero
-hrp.CFrame =CFrame.lookAt(dest,Vector3.new(threatPos.X ,dest.Y ,threatPos.Z ))
+adDashTo(ch,hrp,dest,threatPos)
 return
 end
 end
@@ -1979,9 +2022,7 @@ end
 end
 local dir=(d2<.01)and hrp.CFrame .RightVector or(Vector3.new(dx,0,dz)).Unit
 local dest,step=adTryStep(hrp,p,p+dir*dist,excl)
-if dest and step>1 then
-hrp.AssemblyLinearVelocity =Vector3.zero
-hrp.CFrame =CFrame.new(dest)*(hrp.CFrame -hrp.CFrame .Position)
+if dest and step>1 then adDashTo(ch,hrp,dest,nil)
 end
 end
 local
@@ -2109,14 +2150,13 @@ if mfConn then mfConn:Disconnect()mfConn=nil
 end
 C.MagnetFarmEnabled =v and true or false
 s()
-K.farmNoclip(("magnet"),C.MagnetFarmEnabled )
 if C.MagnetFarmEnabled then
 if not C.AutoDodgeEnabled and Z.AutoDodge then Z.AutoDodge(true)
 end
 if not C.AutoAttackEnabled and Z.AutoAttack then Z.AutoAttack(true)
 end
 mfConn=KILL.track(I.Heartbeat :Connect(
-function(dt)
+function()
 if not C.MagnetFarmEnabled then
 return
 end
@@ -2138,16 +2178,29 @@ local lv=tRoot.CFrame .LookVector
 local flat=Vector3.new(lv.X ,0,lv.Z )
 local goal=flat.Magnitude >.01 and(tPos-flat.Unit *hold)or tPos
 local p=hrp.Position
-local delta=Vector3.new(goal.X -p.X ,goal.Y -p.Y ,goal.Z -p.Z )
-local dist=delta.Magnitude
+local dx,dz=goal.X -p.X ,goal.Z -p.Z
+local distXZ=math.sqrt(dx*dx+dz*dz)
+hrp.CFrame =CFrame.lookAt(p,Vector3.new(tPos.X ,p.Y ,tPos.Z ))
+if distXZ>1.8 then
+local dir=Vector3.new(dx/distXZ,0,dz/distXZ)
 local spd=math.clamp(tonumber(C.MagnetSpeed)or 45,15,120)
-local step=math.min(dist,spd*math.min(dt,.1))
-local nextPos=(dist<=1.5)and goal or(p+delta.Unit *step)
-hrp.AssemblyLinearVelocity =Vector3.zero
-hrp.CFrame =CFrame.lookAt(nextPos,Vector3.new(tPos.X ,nextPos.Y ,tPos.Z ))
+hum:MoveTo(Vector3.new(goal.X ,p.Y ,goal.Z ))
+local curV=hrp.AssemblyLinearVelocity
+hrp.AssemblyLinearVelocity =Vector3.new(dir.X *spd,curV.Y ,dir.Z *spd)
+if distXZ>4 and(curV.X *curV.X +curV.Z *curV.Z )<9 then hum.Jump =true
+end
+else
+hum:MoveTo(p)
+hrp.AssemblyLinearVelocity =Vector3.new(0,hrp.AssemblyLinearVelocity .Y ,0)
+end
 end))
 f:Notify({Title =("Magnet Farm"),Content =("Activated"),Duration =2})
 else
+local ch=l.Character
+local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
+local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
+if hum and hrp then hum:MoveTo(hrp.Position)hrp.AssemblyLinearVelocity =Vector3.new(0,hrp.AssemblyLinearVelocity .Y ,0)
+end
 f:Notify({Title =("Magnet Farm"),Content =("Deactivated"),Duration =2})
 end
 end
