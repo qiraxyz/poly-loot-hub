@@ -542,7 +542,7 @@ local D={FlyEnabled =false;
 [("NoclipBind")]=("None"),AutoLootEnabled =false,AutoCastEnabled =false,AutoCastRadius =40;
 [("AutoCastBind")]=("None"),CastPick ={};
 [("AutoDodgeEnabled")]=false,AutoDodgeBind =("None"),AutoDodgeRadius =18,AutoDodgeDist =12,AutoDodgeCooldown =.8;
-[("MagnetFarmEnabled")]=false,MagnetFarmBind =("None"),MagnetRadius =2000,MagnetSpeed =35,MagnetDist =8,MagnetPick ={};
+[("MagnetFarmEnabled")]=false,MagnetFarmBind =("None"),MagnetRadius =2000,MagnetSpeed =45,MagnetDist =8,MagnetPick ={};
 [("TabsOff")]={};
 [("LazyTabs")]=true,AutoSellOn =false;
 [("AutoSellRarity")]={Common =false;
@@ -1804,6 +1804,18 @@ end
 end
 local adDashId=0
 local
+function mfCleanForces(hrp)
+if not hrp or not hrp.Parent then
+return
+end
+for _,chd in ipairs(hrp:GetChildren())do
+if chd:IsA(("BodyMover"))or chd:IsA(("BodyVelocity"))or chd:IsA(("BodyPosition"))or chd:IsA(("BodyGyro"))or chd:IsA(("VectorForce"))or chd:IsA(("LinearVelocity"))or chd:IsA(("AlignPosition"))then pcall(chd.Destroy,chd)
+end
+end
+hrp.AssemblyLinearVelocity =Vector3.zero
+hrp.AssemblyAngularVelocity =Vector3.zero
+end
+local
 function adDashTo(ch,hrp,dest,lookPos)
 adDashId=adDashId+1
 local myId=adDashId
@@ -1812,32 +1824,45 @@ local total=Vector3.new(dest.X -p0.X ,0,dest.Z -p0.Z ).Magnitude
 if total<=1 then
 return
 end
-local dur=math.clamp(total/55,.08,.2)
+local dur=math.clamp(total/75,.08,.2)
 KILL.spawn(
 function()
 local elapsed=0
+local cur=Vector3.new(p0.X ,p0.Y ,p0.Z )
 while elapsed<dur do
 if adDashId~=myId or(not C.AutoDodgeEnabled and not C.MagnetFarmEnabled)or not hrp.Parent or not ch.Parent then
 break
 end
-local dt=I.Heartbeat :Wait()
+local dt=I.RenderStepped :Wait()
 elapsed=elapsed+dt
-local p=hrp.Position
-local dx,dz=dest.X -p.X ,dest.Z -p.Z
+local dx,dz=dest.X -cur.X ,dest.Z -cur.Z
 local rem=math.sqrt(dx*dx+dz*dz)
-if rem<=1 then
+if rem<=.8 then cur=Vector3.new(dest.X ,cur.Y ,dest.Z )
 break
 end
-local dir=Vector3.new(dx/rem,0,dz/rem)
-local spd=math.min(58,rem/math.max(dur-elapsed+dt,.04))
-hrp.AssemblyLinearVelocity =Vector3.new(dir.X *spd,hrp.AssemblyLinearVelocity .Y ,dir.Z *spd)
+local step=math.min(rem,math.max(4,rem/math.max(dur-elapsed+dt,.03)*dt))
+cur=Vector3.new(cur.X +(dx/rem)*step,cur.Y ,cur.Z +(dz/rem)*step)
+hrp.Anchored =true
+mfCleanForces(hrp)
+if lookPos then ch:PivotTo(CFrame.lookAt(cur,Vector3.new(lookPos.X ,cur.Y ,lookPos.Z )))
+else ch:PivotTo(CFrame.new(cur)*(hrp.CFrame -hrp.CFrame .Position))
 end
-if adDashId==myId and hrp.Parent then
-hrp.AssemblyLinearVelocity =Vector3.new(0,hrp.AssemblyLinearVelocity .Y ,0)
-if lookPos then
-local p=hrp.Position
-hrp.CFrame =CFrame.lookAt(p,Vector3.new(lookPos.X ,p.Y ,lookPos.Z ))
 end
+local holdEnd=os.clock()+.12
+while os.clock()<holdEnd do
+if adDashId~=myId or not hrp.Parent or not ch.Parent then
+break
+end
+I.RenderStepped :Wait()
+hrp.Anchored =true
+mfCleanForces(hrp)
+if lookPos then ch:PivotTo(CFrame.lookAt(cur,Vector3.new(lookPos.X ,cur.Y ,lookPos.Z )))
+else ch:PivotTo(CFrame.new(cur)*(hrp.CFrame -hrp.CFrame .Position))
+end
+end
+if hrp.Parent then
+mfCleanForces(hrp)
+hrp.Anchored =false
 end
 end)
 end
@@ -2104,21 +2129,10 @@ Z.AutoDodge =function(v)adSet(v)j(("AutoDodgeEnabled"),C.AutoDodgeEnabled )
 end
 end
 do
-local pfs=game:GetService(("PathfindingService"))
 local mfConn
 local mfSkip={}
 local mfTarget=nil
 local mfTargetAt=0
-local mfLastGood=nil
-local mfProgPos=nil
-local mfProgAt=0
-local mfStuckCount=0
-local mfSide=1
-local mfReturnUntil=0
-local mfWps=nil
-local mfWpIdx=2
-local mfPathAt=0
-local mfPathGoal=nil
 local
 function mfResolveMob(m,ch,rm,now)
 if not m or not m.Parent or m==ch or c:GetPlayerFromCharacter(m)then
@@ -2201,56 +2215,8 @@ end
 mfTarget=bestM
 return bestRoot,bestPos,bestKey
 end
-local mfPathBusy=false
-local
-function mfBlocked(ch,tModel,p,dir,dist)
-local rp=RaycastParams.new()
-rp.FilterType =Enum.RaycastFilterType .Exclude
-rp.FilterDescendantsInstances =tModel and{ch,tModel}or{ch}
-rp.RespectCanCollide =true
-local rayLen=math.min(dist,8)
-local r1=workspace:Raycast(p,dir*rayLen,rp)
-if r1 then
-return true
-end
-local r2=workspace:Raycast(p-Vector3.new(0,1.4,0),dir*rayLen,rp)
-return r2~=nil
-end
-local
-function mfUpdatePath(p,goal,tKey,now)
-if mfPathBusy then
-return
-end
-if mfWps and mfPathGoal and(goal-mfPathGoal).Magnitude <12 and now-mfPathAt<.75 then
-return
-end
-mfPathBusy=true
-mfPathAt=now
-mfPathGoal=goal
-KILL.spawn(
-function()
-local path=pfs:CreatePath({AgentRadius =2.5,AgentHeight =5,AgentCanJump =true,AgentCanClimb =true})
-local ok=pcall(path.ComputeAsync,path,p,goal)
-mfPathBusy=false
-if not C.MagnetFarmEnabled then
-return
-end
-if ok and path.Status ==Enum.PathStatus .Success then
-local wps=path:GetWaypoints()
-if wps and #wps>=2 then
-mfWps=wps
-mfWpIdx=2
-return
-end
-end
-mfWps=nil
-if tKey then mfSkip[tKey]=os.clock()+10
-end
-mfTarget=nil
-if mfLastGood then mfReturnUntil=os.clock()+.45
-end
-end)
-end
+local mfExpectedPos=nil
+local mfHoldUntil=0
 local
 function mfSet(v)
 if mfConn then mfConn:Disconnect()mfConn=nil
@@ -2258,17 +2224,8 @@ end
 mfSkip={}
 mfTarget=nil
 mfTargetAt=0
-mfLastGood=nil
-mfProgPos=nil
-mfProgAt=0
-mfStuckCount=0
-mfSide=1
-mfReturnUntil=0
-mfWps=nil
-mfWpIdx=2
-mfPathAt=0
-mfPathGoal=nil
-mfPathBusy=false
+mfExpectedPos=nil
+mfHoldUntil=0
 C.MagnetFarmEnabled =v and true or false
 s()
 if C.MagnetFarmEnabled then
@@ -2276,137 +2233,72 @@ if not C.AutoDodgeEnabled and Z.AutoDodge then Z.AutoDodge(true)
 end
 if not C.AutoAttackEnabled and Z.AutoAttack then Z.AutoAttack(true)
 end
-mfConn=KILL.track(I.Heartbeat :Connect(
-function()
+mfConn=KILL.track(I.RenderStepped :Connect(
+function(dt)
 if not C.MagnetFarmEnabled then
 return
 end
 local now=os.clock()
 if now-((Z._adLast or 0))<.6 then
+mfExpectedPos=nil
 return
 end
 local ch=l.Character
 local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
 local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
 if not hrp or not hum or hum.Health <=0 then
+if hrp and hrp.Parent then hrp.Anchored =false
+end
+mfExpectedPos=nil
 return
 end
-local p=hrp.Position
-if now<mfReturnUntil and mfLastGood then
-local rdx,rdz=mfLastGood.X -p.X ,mfLastGood.Z -p.Z
-local rd=math.sqrt(rdx*rdx+rdz*rdz)
-if rd>1.5 then
-local rdir=Vector3.new(rdx/rd,0,rdz/rd)
-local spd=math.clamp(tonumber(C.MagnetSpeed)or 35,15,60)
-hum:MoveTo(mfLastGood)
-hrp.AssemblyLinearVelocity =Vector3.new(rdir.X *spd,hrp.AssemblyLinearVelocity .Y ,rdir.Z *spd)
-return
-end
-mfReturnUntil=0
+local p=mfExpectedPos or hrp.Position
+if mfExpectedPos and(hrp.Position -mfExpectedPos).Magnitude >8 then
+p=mfExpectedPos
+mfHoldUntil=math.max(mfHoldUntil,now+.25)
 end
 local tRoot,tPos,tKey=mfFindTarget()
 if not tPos then
-mfProgPos=nil
-mfStuckCount=0
-mfWps=nil
+mfExpectedPos=nil
+if hrp.Anchored then hrp.Anchored =false
+end
 return
 end
-local tModel=mfTarget
 local hold=math.clamp(tonumber(C.MagnetDist)or 8,2,25)
 local flat=tRoot and Vector3.new(tRoot.CFrame .LookVector .X ,0,tRoot.CFrame .LookVector .Z )or Vector3.zero
 local goal=flat.Magnitude >.01 and(tPos-flat.Unit *hold)or tPos
 local dx,dz=goal.X -p.X ,goal.Z -p.Z
 local distXZ=math.sqrt(dx*dx+dz*dz)
 if distXZ>1.8 then
-local directDir=Vector3.new(dx/distXZ,0,dz/distXZ)
-local blocked=mfBlocked(ch,tModel,p,directDir,distXZ)
-if not mfProgPos then
-mfProgPos=p
-mfProgAt=now
-mfLastGood=mfLastGood or p
-elseif now-mfProgAt>=.35 then
-local moved=Vector3.new(p.X -mfProgPos.X ,0,p.Z -mfProgPos.Z ).Magnitude
-mfProgPos=p
-mfProgAt=now
-if moved<1.5 or blocked then
-mfStuckCount=mfStuckCount+1
-mfSide=-mfSide
-hum.Jump =true
-mfWps=nil
-if mfStuckCount>=3 then
-if tKey then mfSkip[tKey]=now+20
+local spd=math.clamp(tonumber(C.MagnetSpeed)or 45,15,120)
+local step=math.min(distXZ,spd*math.min(dt,.05))
+local dir=Vector3.new(dx/distXZ,0,dz/distXZ)
+local dy=math.clamp(tPos.Y -p.Y ,-step*.6,step*.6)
+local np=Vector3.new(p.X +dir.X *step,p.Y +dy,p.Z +dir.Z *step)
+mfExpectedPos=np
+hrp.Anchored =true
+mfCleanForces(hrp)
+ch:PivotTo(CFrame.lookAt(np,Vector3.new(tPos.X ,np.Y ,tPos.Z )))
+if math.sqrt((goal.X -np.X )^2+(goal.Z -np.Z )^2)<=1.8 then mfHoldUntil=now+.22
 end
-mfTarget=nil
-mfStuckCount=0
-if mfLastGood then
-mfReturnUntil=now+.5
-hum:MoveTo(mfLastGood)
-end
-return
-end
+elseif now<mfHoldUntil then
+hrp.Anchored =true
+mfCleanForces(hrp)
+ch:PivotTo(CFrame.lookAt(p,Vector3.new(tPos.X ,p.Y ,tPos.Z )))
 else
-mfStuckCount=0
-mfLastGood=p
+mfExpectedPos=nil
+if hrp.Anchored then
+mfCleanForces(hrp)
+hrp.Anchored =false
 end
-end
-local movePos=Vector3.new(goal.X ,p.Y ,goal.Z )
-if mfStuckCount>0 then
-local right=Vector3.new(-directDir.Z ,0,directDir.X )
-movePos=p+right*(mfSide*12)+directDir*4
-elseif distXZ>25 or blocked then
-mfUpdatePath(p,goal,tKey,now)
-if mfWps then
-while mfWpIdx<#mfWps do
-local wp=mfWps[mfWpIdx].Position
-local wdx,wdz=wp.X -p.X ,wp.Z -p.Z
-if(wdx*wdx+wdz*wdz)<12 then mfWpIdx=mfWpIdx+1
-else
-break
-end
-end
-local wpNode=mfWps[mfWpIdx]
-if wpNode then
-movePos=wpNode.Position
-if wpNode.Action ==Enum.PathWaypointAction .Jump then hum.Jump =true
-end
-end
-elseif blocked then
-local right=Vector3.new(-directDir.Z ,0,directDir.X )
-movePos=p+right*(mfSide*12)
-end
-else
-mfWps=nil
-end
-local mdx,mdz=movePos.X -p.X ,movePos.Z -p.Z
-local md=math.sqrt(mdx*mdx+mdz*mdz)
-if md>.5 then
-local mdir=Vector3.new(mdx/md,0,mdz/md)
-local spd=math.clamp(tonumber(C.MagnetSpeed)or 35,15,60)
-hum:MoveTo(movePos)
-local curV=hrp.AssemblyLinearVelocity
-if mfStuckCount==0 and not mfBlocked(ch,tModel,p,mdir,md)then
-hrp.AssemblyLinearVelocity =Vector3.new(mdir.X *spd,curV.Y ,mdir.Z *spd)
-end
-if md>4 and(curV.X *curV.X +curV.Z *curV.Z )<9 then hum.Jump =true
-end
-end
-else
-mfProgPos=nil
-mfStuckCount=0
-mfWps=nil
-mfLastGood=p
-hum:MoveTo(p)
-hrp.CFrame =CFrame.lookAt(p,Vector3.new(tPos.X ,p.Y ,tPos.Z ))
-local curV=hrp.AssemblyLinearVelocity
-hrp.AssemblyLinearVelocity =Vector3.new(0,curV.Y ,0)
+ch:PivotTo(CFrame.lookAt(hrp.Position ,Vector3.new(tPos.X ,hrp.Position .Y ,tPos.Z )))
 end
 end))
 f:Notify({Title =("Magnet Farm"),Content =("Activated"),Duration =2})
 else
 local ch=l.Character
 local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
-local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
-if hum and hrp then hum:MoveTo(hrp.Position)hrp.AssemblyLinearVelocity =Vector3.new(0,hrp.AssemblyLinearVelocity .Y ,0)
+if hrp then mfCleanForces(hrp)hrp.Anchored =false
 end
 f:Notify({Title =("Magnet Farm"),Content =("Deactivated"),Duration =2})
 end
@@ -6441,7 +6333,7 @@ end})mfGrp:Space()Z.Kb(mfGrp,{Title =("Magnet Farm Key"),Value =C.MagnetFarmBind
 function(v)C.MagnetFarmBind =v s()
 end})mfSec:Slider({Title =("Search Radius"),Step =25,Value ={Min =20,Max =5000,Default =math.clamp(tonumber(C.MagnetRadius)or 2000,20,5000)},Callback =
 function(v)C.MagnetRadius =v s()
-end})mfSec:Slider({Title =("Move Speed"),Step =5,Value ={Min =15,Max =60,Default =math.clamp(tonumber(C.MagnetSpeed)or 35,15,60)},Callback =
+end})mfSec:Slider({Title =("Move Speed"),Step =5,Value ={Min =15,Max =120,Default =math.clamp(tonumber(C.MagnetSpeed)or 45,15,120)},Callback =
 function(v)C.MagnetSpeed =v s()
 end})mfSec:Slider({Title =("Safe Distance (studs)"),Desc =("Distance behind target to stay while attacking"),Step =1,Value ={Min =2,Max =25,Default =C.MagnetDist },Callback =
 function(v)C.MagnetDist =v s()
