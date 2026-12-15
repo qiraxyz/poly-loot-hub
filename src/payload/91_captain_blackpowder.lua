@@ -175,7 +175,7 @@ end
 local Y=os.clock ()
 local F=l.Character 
 local b=F and F:FindFirstChildOfClass(("Tool"))
-local d=(C.AutoAttackSync ~=false)and c(b)or nil
+local d=(C.AutoAttackSync ==true)and c(b)or nil
 if not d or d.AttackMode ==("Projectile")or d.Type ==("Pickaxe")then f.step =0
 if Y-f.last >=.1 then f.last =Y o:FireServer(1)
 end

@@ -805,21 +805,22 @@ local
 function P(f)
 local I=l.Character 
 local E=I and I:FindFirstChild(("HumanoidRootPart"))
-if not E then
+local H=I and I:FindFirstChildOfClass(("Humanoid"))
+if not E or(H and H.Health <=0)then
 return false
 end
 local Y=E.Position 
-local
-function F(f)
-return(Vector3.new (f.X -Y.X ,0,f.Z -Y.Z )).Magnitude 
-end
+local rx,rz,r2=Y.X ,Y.Z ,f*f
 for c,I in ipairs(b:GetTagged(("Mob")))do
 local E=I.PrimaryPart 
 local Y=E and E.Position 
 if not Y and I:IsA(("Model"))then Y=(I:GetPivot()).Position 
 end
-if Y and(I.Parent and(((I:GetAttribute(("Health"))or 0))>0 and(not I:GetAttribute(("_Dying"))and F(Y)<=f)))then
+if Y and(I.Parent and(((I:GetAttribute(("Health"))or 0))>0 and not I:GetAttribute(("_Dying"))))then
+local dx,dz=Y.X -rx,Y.Z -rz
+if dx*dx+dz*dz<=r2 then
 return true
+end
 end
 end
 for E,Y in ipairs(b:GetTagged(("Combatant")))do
@@ -827,8 +828,12 @@ if Y:IsA(("Humanoid"))and Y.Health >0 then
 local E=Y.Parent 
 if E and(E~=I and not c:GetPlayerFromCharacter(E))then
 local c=E:FindFirstChild(("HumanoidRootPart"))or E.PrimaryPart 
-if c and F(c.Position )<=f then
+if c then
+local p=c.Position 
+local dx,dz=p.X -rx,p.Z -rz
+if dx*dx+dz*dz<=r2 then
 return true
+end
 end
 end
 end
@@ -837,7 +842,7 @@ return false
 end
 local
 function L(c)C.AutoAttackEnabled =c s()
-if c and Z.AtkInit then pcall(Z.AtkInit ,true)
+if Z.AtkInit then pcall(Z.AtkInit ,c)
 end f:Notify({Title =("Auto Attack");
 [("Content")]=c and ("Activated (radius: %d)"):format(tonumber(C.AutoAttackRadius )or 15)or ("Deactivated");
 [("Duration")]=2})
@@ -1745,6 +1750,31 @@ else c.CustomPhysicalProperties =nil
 end
 end
 local
+function akClear(hrp)
+if not hrp then
+return
+end
+for f,c in ipairs(hrp:GetChildren())do
+if c:IsA(("BodyMover"))or c:IsA(("BodyVelocity"))or c:IsA(("BodyForce"))or c:IsA(("VectorForce"))or c:IsA(("LinearVelocity"))then pcall(c.Destroy,c)
+end
+end
+end
+local
+function akHook(ch)
+if K.ak then K.ak :Disconnect()K.ak =nil
+end
+local hrp=ch and(ch:FindFirstChild(("HumanoidRootPart"))or ch:WaitForChild(("HumanoidRootPart"),3))
+if not hrp or not C.AntiKnockbackEnabled then
+return
+end
+akClear(hrp)
+K.ak =KILL.track(hrp.ChildAdded :Connect(
+function(c)
+if C.AntiKnockbackEnabled and not C.FlyEnabled and(c:IsA(("BodyMover"))or c:IsA(("BodyVelocity"))or c:IsA(("BodyForce"))or c:IsA(("VectorForce"))or c:IsA(("LinearVelocity")))then task.defer(pcall,c.Destroy,c)
+end
+end))
+end
+local
 function i(c)
 if c and K.locked ()then K.deny (("Anti Knockback"),("AntiKnockbackEnabled"))c=false
 end
@@ -1754,27 +1784,17 @@ function()j(("AntiKnockbackEnabled"),false)
 end)
 end C.AntiKnockbackEnabled =c s()T()
 if c then
-if not K.ak then K.ak =I.Heartbeat :Connect(
-function()
-if C.FlyEnabled then
-if not K.akOff then K.akOff =true task.defer (
-function()K.akOff =nil i(false)j(("AntiKnockbackEnabled"),false)
-end)
+akHook(l.Character)
+if not K.akChar then K.akChar =KILL.track(l.CharacterAdded :Connect(
+function(ch)
+if C.AntiKnockbackEnabled then task.defer(T)akHook(ch)
 end
-return
-end
-local f=l.Character 
-if f and f:FindFirstChild(("HumanoidRootPart"))then
-local c=f.HumanoidRootPart 
-for f,c in pairs(c:GetChildren())do
-if c:IsA(("BodyMover"))or c:IsA(("BodyVelocity"))or c:IsA(("BodyForce"))or c:IsA(("VectorForce"))or c:IsA(("LinearVelocity"))then c:Destroy()
-end
-end
-end
-end)
+end))
 end f:Notify({Title =("Anti Knockback"),Content =("Activated"),Duration =2})
 else
 if K.ak then K.ak :Disconnect()K.ak =nil
+end
+if K.akChar then K.akChar :Disconnect()K.akChar =nil
 end f:Notify({Title =("Anti Knockback");
 [("Content")]=("Deactivated");
 [("Duration")]=2})
@@ -3012,7 +3032,7 @@ end
 local Y=os.clock ()
 local F=l.Character 
 local b=F and F:FindFirstChildOfClass(("Tool"))
-local d=(C.AutoAttackSync ~=false)and c(b)or nil
+local d=(C.AutoAttackSync ==true)and c(b)or nil
 if not d or d.AttackMode ==("Projectile")or d.Type ==("Pickaxe")then f.step =0
 if Y-f.last >=.1 then f.last =Y o:FireServer(1)
 end
@@ -5678,76 +5698,16 @@ end KILL.spawn(
 function()
 local f=0 pcall(
 function()
-local c=((F:WaitForChild(("Ability_Engine"),30)):WaitForChild(("Remotes"),30)):WaitForChild(("AbilityCastResult"),30)c.OnClientEvent :Connect(
+local c=((F:WaitForChild(("Ability_Engine"),30)):WaitForChild(("Remotes"),30)):WaitForChild(("AbilityCastResult"),30)KILL.track(c.OnClientEvent :Connect(
 function(c,I,E,Y,F)
 local b=tonumber(F)or 0
 if E==true or b>0 then f=(os.clock ()+b)+.15
 else f=os.clock ()+1
 end
-end)
+end))
 end)
 local I=game:GetService(("VirtualInputManager"))
-local E={("dummy"),("mannequin"),("stand");
-("ghost"),("training"),("punchingbag"),("scarecrow");
-("statue")}
-local
-function Y(f)
-local c=f
-for f=1,4,1 do
-if not c or c==workspace then break
-end
-local I=string.lower (c.Name )
-for f,c in ipairs(E)do
-if string.find (I,c,1,true)then
-return true
-end
-end c=c.Parent 
-end
-return false
-end
-local
-function d(f)
-return f==true or(type(f)==("number")and f~=0)or(type(f)==("string")and(f~=("")and(string.lower (f)~=("false")and string.lower (f)~=("none"))))
-end
-local
-function o(f)
-local c,I=pcall(
-function()
-return f:GetAttributes()
-end)
-if c and type(I)==("table")then
-for f,c in pairs(I)do
-local I=string.lower (tostring(f))
-if((string.find (I,("mount"),1,true)or string.find (I,("riding"),1,true)or string.find (I,("ridden"),1,true)))and d(c)then
-return true
-end
-end
-end
-return false
-end
-local
-function V()
-local f=l.Character 
-local c=f and f:FindFirstChildOfClass(("Humanoid"))
-if not((f and c))then
-return false
-end
-if c.Sit or c.SeatPart then
-return true
-end
-if o(f)or o(l)then
-return true
-end
-for f,c in ipairs(f:GetChildren())do
-if not c:IsA(("Accessory"))and(not c:IsA(("Tool"))and(not c:IsA(("BasePart"))and not c:IsA(("Humanoid"))))then
-local f=string.lower (c.Name )
-if string.find (f,("mount"),1,true)or string.find (f,("saddle"),1,true)or string.find (f,("steed"),1,true)then
-return true
-end
-end
-end
-return false
-end
+local UIS=game:GetService(("UserInputService"))
 local
 function X(f)
 if Z.abFight then
@@ -5755,21 +5715,22 @@ return true
 end
 local I=l.Character 
 local E=I and I:FindFirstChild(("HumanoidRootPart"))
-if not E then
+local H=I and I:FindFirstChildOfClass(("Humanoid"))
+if not E or(H and H.Health <=0)then
 return false
 end
 local Y=E.Position 
-local
-function F(f)
-return(Vector3.new (f.X -Y.X ,0,f.Z -Y.Z )).Magnitude 
-end
+local rx,rz,r2=Y.X ,Y.Z ,f*f
 for c,I in ipairs(b:GetTagged(("Mob")))do
 local E=I.PrimaryPart 
 local Y=E and E.Position 
 if not Y and I:IsA(("Model"))then Y=(I:GetPivot()).Position 
 end
-if Y and(I.Parent and(((I:GetAttribute(("Health"))or 0))>0 and(not I:GetAttribute(("_Dying"))and(F(Y)<=f and((not Z.CastFilter or Z.CastFilter (I)))))))then
+if Y and(I.Parent and(((I:GetAttribute(("Health"))or 0))>0 and not I:GetAttribute(("_Dying"))))then
+local dx,dz=Y.X -rx,Y.Z -rz
+if dx*dx+dz*dz<=r2 and(not Z.CastFilter or Z.CastFilter (I))then
 return true
+end
 end
 end
 for E,Y in ipairs(b:GetTagged(("Combatant")))do
@@ -5777,8 +5738,12 @@ if Y:IsA(("Humanoid"))and Y.Health >0 then
 local E=Y.Parent 
 if E and(E~=I and not c:GetPlayerFromCharacter(E))then
 local c=E:FindFirstChild(("HumanoidRootPart"))or E.PrimaryPart 
-if c and(F(c.Position )<=f and((not Z.CastFilter or Z.CastFilter (E))))then
+if c then
+local p=c.Position 
+local dx,dz=p.X -rx,p.Z -rz
+if dx*dx+dz*dz<=r2 and(not Z.CastFilter or Z.CastFilter (E))then
 return true
+end
 end
 end
 end
@@ -5786,14 +5751,32 @@ end
 return false
 end
 local D,M=0,false pcall(
-function()(game:GetService(("UserInputService"))).InputBegan :Connect(
+function()KILL.track(UIS.InputBegan :Connect(
 function(f)
 if f.KeyCode ==Enum.KeyCode .Q then D=os.clock ()
 end
+end))
 end)
+local
+function sendQ_VIM()pcall(
+function()I:SendKeyEvent(true,Enum.KeyCode .Q ,false,game)
+end)task.wait (.06)pcall(
+function()I:SendKeyEvent(false,Enum.KeyCode .Q ,false,game)
 end)
+end
+local hasKeyPress=type(keypress)==("function")and type(keyrelease)==("function")
+local
+function sendQ_KP()
+if hasKeyPress then
+local ok=pcall(
+function()keypress(81)task.wait (.06)keyrelease(81)
+end)
+if not ok then pcall(keyrelease,81)
+end
+end
+end
 while task.wait (.25)do
-if C.AutoCastEnabled and os.clock ()>=f then pcall(
+if C.AutoCastEnabled and os.clock ()>=f and not UIS:GetFocusedTextBox()then pcall(
 function()
 local c=l:GetAttribute(("EquippedAbility"))
 if type(c)~=("string")then
@@ -5803,29 +5786,12 @@ if not X(tonumber(C.AutoCastRadius )or 40)then
 return
 end f=os.clock ()+1
 local E=os.clock ()
-local
-function Y()pcall(
-function()I:SendKeyEvent(true,Enum.KeyCode .Q ,false,game)
-end)task.wait (.06)pcall(
-function()I:SendKeyEvent(false,Enum.KeyCode .Q ,false,game)
-end)
-end
-local
-function F()
-if type(keypress)==("function")and type(keyrelease)==("function")then
-local f=pcall(
-function()keypress(81)task.wait (.06)keyrelease(81)
-end)
-if not f then pcall(keyrelease,81)
-end
-end
-end
-if M then F()
-else Y()
+if M and hasKeyPress then sendQ_KP()
+else sendQ_VIM()
 end task.wait (.1)
-if D<E then M=not M
-if M then F()
-else Y()
+if D<E and hasKeyPress then M=not M
+if M then sendQ_KP()
+else sendQ_VIM()
 end
 end
 end)

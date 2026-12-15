@@ -29,21 +29,22 @@ local
 function P(f)
 local I=l.Character 
 local E=I and I:FindFirstChild(("HumanoidRootPart"))
-if not E then
+local H=I and I:FindFirstChildOfClass(("Humanoid"))
+if not E or(H and H.Health <=0)then
 return false
 end
 local Y=E.Position 
-local
-function F(f)
-return(Vector3.new (f.X -Y.X ,0,f.Z -Y.Z )).Magnitude 
-end
+local rx,rz,r2=Y.X ,Y.Z ,f*f
 for c,I in ipairs(b:GetTagged(("Mob")))do
 local E=I.PrimaryPart 
 local Y=E and E.Position 
 if not Y and I:IsA(("Model"))then Y=(I:GetPivot()).Position 
 end
-if Y and(I.Parent and(((I:GetAttribute(("Health"))or 0))>0 and(not I:GetAttribute(("_Dying"))and F(Y)<=f)))then
+if Y and(I.Parent and(((I:GetAttribute(("Health"))or 0))>0 and not I:GetAttribute(("_Dying"))))then
+local dx,dz=Y.X -rx,Y.Z -rz
+if dx*dx+dz*dz<=r2 then
 return true
+end
 end
 end
 for E,Y in ipairs(b:GetTagged(("Combatant")))do
@@ -51,8 +52,12 @@ if Y:IsA(("Humanoid"))and Y.Health >0 then
 local E=Y.Parent 
 if E and(E~=I and not c:GetPlayerFromCharacter(E))then
 local c=E:FindFirstChild(("HumanoidRootPart"))or E.PrimaryPart 
-if c and F(c.Position )<=f then
+if c then
+local p=c.Position 
+local dx,dz=p.X -rx,p.Z -rz
+if dx*dx+dz*dz<=r2 then
 return true
+end
 end
 end
 end
@@ -61,7 +66,7 @@ return false
 end
 local
 function L(c)C.AutoAttackEnabled =c s()
-if c and Z.AtkInit then pcall(Z.AtkInit ,true)
+if Z.AtkInit then pcall(Z.AtkInit ,c)
 end f:Notify({Title =("Auto Attack");
 [("Content")]=c and ("Activated (radius: %d)"):format(tonumber(C.AutoAttackRadius )or 15)or ("Deactivated");
 [("Duration")]=2})

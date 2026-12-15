@@ -43,6 +43,31 @@ else c.CustomPhysicalProperties =nil
 end
 end
 local
+function akClear(hrp)
+if not hrp then
+return
+end
+for f,c in ipairs(hrp:GetChildren())do
+if c:IsA(("BodyMover"))or c:IsA(("BodyVelocity"))or c:IsA(("BodyForce"))or c:IsA(("VectorForce"))or c:IsA(("LinearVelocity"))then pcall(c.Destroy,c)
+end
+end
+end
+local
+function akHook(ch)
+if K.ak then K.ak :Disconnect()K.ak =nil
+end
+local hrp=ch and(ch:FindFirstChild(("HumanoidRootPart"))or ch:WaitForChild(("HumanoidRootPart"),3))
+if not hrp or not C.AntiKnockbackEnabled then
+return
+end
+akClear(hrp)
+K.ak =KILL.track(hrp.ChildAdded :Connect(
+function(c)
+if C.AntiKnockbackEnabled and not C.FlyEnabled and(c:IsA(("BodyMover"))or c:IsA(("BodyVelocity"))or c:IsA(("BodyForce"))or c:IsA(("VectorForce"))or c:IsA(("LinearVelocity")))then task.defer(pcall,c.Destroy,c)
+end
+end))
+end
+local
 function i(c)
 if c and K.locked ()then K.deny (("Anti Knockback"),("AntiKnockbackEnabled"))c=false
 end
@@ -52,27 +77,17 @@ function()j(("AntiKnockbackEnabled"),false)
 end)
 end C.AntiKnockbackEnabled =c s()T()
 if c then
-if not K.ak then K.ak =I.Heartbeat :Connect(
-function()
-if C.FlyEnabled then
-if not K.akOff then K.akOff =true task.defer (
-function()K.akOff =nil i(false)j(("AntiKnockbackEnabled"),false)
-end)
+akHook(l.Character)
+if not K.akChar then K.akChar =KILL.track(l.CharacterAdded :Connect(
+function(ch)
+if C.AntiKnockbackEnabled then task.defer(T)akHook(ch)
 end
-return
-end
-local f=l.Character 
-if f and f:FindFirstChild(("HumanoidRootPart"))then
-local c=f.HumanoidRootPart 
-for f,c in pairs(c:GetChildren())do
-if c:IsA(("BodyMover"))or c:IsA(("BodyVelocity"))or c:IsA(("BodyForce"))or c:IsA(("VectorForce"))or c:IsA(("LinearVelocity"))then c:Destroy()
-end
-end
-end
-end)
+end))
 end f:Notify({Title =("Anti Knockback"),Content =("Activated"),Duration =2})
 else
 if K.ak then K.ak :Disconnect()K.ak =nil
+end
+if K.akChar then K.akChar :Disconnect()K.akChar =nil
 end f:Notify({Title =("Anti Knockback");
 [("Content")]=("Deactivated");
 [("Duration")]=2})
