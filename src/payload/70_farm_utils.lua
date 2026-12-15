@@ -239,7 +239,7 @@ p.Size =Vector3.new(10,1.2,10)
 p.Anchored =true
 p.CanCollide =true
 p.CanTouch =false
-p.CanQuery =false
+p.CanQuery =true
 p.Transparency =1
 p.Parent =workspace
 adPad=p
@@ -247,6 +247,11 @@ end
 local pos=hrp.Position
 local hip=(hum and hum.HipHeight or 2)+(hrp.Size .Y *.5)+.6
 adPad.CFrame =CFrame.new(pos.X ,pos.Y -hip,pos.Z )
+if K.fo [("magnet")]or C.NoclipEnabled then
+local v=hrp.AssemblyLinearVelocity
+if v.Y <0 then hrp.AssemblyLinearVelocity =Vector3.new(v.X ,0,v.Z )
+end
+end
 end
 local
 function adDashTo(ch,hrp,dest,lookPos)
@@ -435,11 +440,41 @@ end
 do
 local mfConn
 local mfSkip={}
+local mfTarget=nil
+local mfTargetAt=0
 local mfLastGood=nil
 local mfProgPos=nil
 local mfProgAt=0
 local mfStuckCount=0
 local mfNoclipUntil=0
+local
+function mfResolveMob(m,ch,rm,now)
+if not m or not m.Parent or m==ch or c:GetPlayerFromCharacter(m)then
+return nil
+end
+if rm and m:IsDescendantOf(rm)then
+return nil
+end
+local hum=m:FindFirstChildOfClass(("Humanoid"))
+local hp=tonumber(m:GetAttribute(("Health")))
+if(hp and hp<=0)or m:GetAttribute(("_Dying"))or(hum and hum.Health <=0)then
+return nil
+end
+if Z.MagnetFilter and not Z.MagnetFilter(m)then
+return nil
+end
+local root=m:FindFirstChild(("HumanoidRootPart"))or(m:IsA(("Model"))and m.PrimaryPart)
+local key=root or m
+if mfSkip[key]and now<mfSkip[key]then
+return nil
+end
+mfSkip[key]=nil
+local pos=root and root.Position or(m:IsA(("Model"))and m:GetPivot().Position)
+if not pos then
+return nil
+end
+return root,pos,key
+end
 local
 function mfFindTarget()
 local ch=l.Character
@@ -451,30 +486,57 @@ local now=os.clock()
 local p=hrp.Position
 local maxR=tonumber(C.MagnetRadius)or 2000
 local bestR2=maxR*maxR
-local bestRoot,bestPos=nil,nil
+local rm=workspace:FindFirstChild(("RuntimeMounts"))
+local curRoot,curPos,curKey,curD2=nil,nil,nil,nil
+if mfTarget then
+local r,pos,k=mfResolveMob(mfTarget,ch,rm,now)
+if pos then
+local d=pos-p
+local d2=d.X *d.X +d.Z *d.Z
+if d2<=bestR2 then
+curRoot,curPos,curKey,curD2=r,pos,k,d2
+if now-mfTargetAt<.6 then
+return curRoot,curPos,curKey
+end
+end
+else
+mfTarget=nil
+end
+end
+mfTargetAt=now
+local bestM,bestRoot,bestPos,bestKey=nil,nil,nil,nil
 for _,tag in ipairs({("Mob"),("Combatant")})do
 for _,item in ipairs(b:GetTagged(tag))do
 local hum=item:IsA(("Humanoid"))and item or item:FindFirstChildOfClass(("Humanoid"))
 local m=hum and hum.Parent or item
-if m and m.Parent and m~=ch and not c:GetPlayerFromCharacter(m)then
-local hp=tonumber(m:GetAttribute(("Health")))
-if(not hp or hp>0)and not m:GetAttribute(("_Dying"))and(not hum or hum.Health >0)then
-local root=m:FindFirstChild(("HumanoidRootPart"))or(m:IsA(("Model"))and m.PrimaryPart)
-if root and(not mfSkip[root]or now>=mfSkip[root])then
-mfSkip[root]=nil
-local d=root.Position -p
+local root,pos,key=mfResolveMob(m,ch,rm,now)
+if pos then
+local d=pos-p
 local d2=d.X *d.X +d.Z *d.Z
-if d2<=bestR2 and(not Z.MagnetFilter or Z.MagnetFilter(m))then
+if d2<=bestR2 then
 bestR2=d2
+bestM=m
 bestRoot=root
-bestPos=root.Position
+bestPos=pos
+bestKey=key
 end
 end
 end
 end
+if curKey and bestKey and curKey~=bestKey and math.sqrt(curD2)-math.sqrt(bestR2)<12 then
+return curRoot,curPos,curKey
 end
+mfTarget=bestM
+return bestRoot,bestPos,bestKey
 end
-return bestRoot,bestPos
+local
+function mfGroundY(ch,x,z,refY,targetY)
+local rp=RaycastParams.new()
+rp.FilterType =Enum.RaycastFilterType .Exclude
+rp.FilterDescendantsInstances =adPad and{ch,adPad}or{ch}
+local topY=math.max(refY,targetY)+14
+local res=workspace:Raycast(Vector3.new(x,topY,z),Vector3.new(0,-120,0),rp)
+return res and res.Position .Y or nil
 end
 local
 function mfSet(v)
@@ -483,6 +545,8 @@ end
 K.farmNoclip(("magnet"),false)
 adClearPad()
 mfSkip={}
+mfTarget=nil
+mfTargetAt=0
 mfLastGood=nil
 mfProgPos=nil
 mfProgAt=0
@@ -513,15 +577,14 @@ adUpdatePad(hrp,hum)
 if now-((Z._adLast or 0))<.6 then
 return
 end
-local tRoot,tPos=mfFindTarget()
-if not tRoot or not tRoot.Parent then
+local tRoot,tPos,tKey=mfFindTarget()
+if not tPos then
 mfProgPos=nil
 mfStuckCount=0
 return
 end
 local hold=math.clamp(tonumber(C.MagnetDist)or 8,2,25)
-local lv=tRoot.CFrame .LookVector
-local flat=Vector3.new(lv.X ,0,lv.Z )
+local flat=tRoot and Vector3.new(tRoot.CFrame .LookVector .X ,0,tRoot.CFrame .LookVector .Z )or Vector3.zero
 local goal=flat.Magnitude >.01 and(tPos-flat.Unit *hold)or tPos
 local p=hrp.Position
 local dx,dz=goal.X -p.X ,goal.Z -p.Z
@@ -542,7 +605,9 @@ mfNoclipUntil=now+.65
 K.farmNoclip(("magnet"),true)
 hum.Jump =true
 if mfStuckCount>=2 then
-mfSkip[tRoot]=now+6
+if tKey then mfSkip[tKey]=now+6
+end
+mfTarget=nil
 mfStuckCount=0
 if mfLastGood then
 local backD=Vector3.new(mfLastGood.X -p.X ,0,mfLastGood.Z -p.Z ).Magnitude
@@ -559,8 +624,17 @@ end
 local dir=Vector3.new(dx/distXZ,0,dz/distXZ)
 local spd=math.clamp(tonumber(C.MagnetSpeed)or 45,15,120)
 local step=math.min(distXZ,spd*math.min(dt,.1))
-local dy=math.clamp(tPos.Y -p.Y ,-step,step)
-local np=Vector3.new(p.X +dir.X *step,p.Y +dy,p.Z +dir.Z *step)
+local nx,nz=p.X +dir.X *step,p.Z +dir.Z *step
+local gy=mfGroundY(ch,nx,nz,p.Y ,tPos.Y )
+local ny=p.Y
+if gy then
+local wantY=gy+(hum.HipHeight or 2)+(hrp.Size .Y *.5)
+local dy=math.clamp(wantY-p.Y ,-step,step)
+ny=p.Y +dy
+elseif math.abs(tPos.Y -p.Y )<=35 then
+ny=p.Y +math.clamp(tPos.Y -p.Y ,-step*.5,step*.5)
+end
+local np=Vector3.new(nx,ny,nz)
 hrp.AssemblyLinearVelocity =Vector3.new(dir.X *spd,0,dir.Z *spd)
 hrp.CFrame =CFrame.lookAt(np,Vector3.new(tPos.X ,np.Y ,tPos.Z ))
 adUpdatePad(hrp,hum)
@@ -569,7 +643,9 @@ mfProgPos=nil
 mfStuckCount=0
 mfLastGood=p
 hum:MoveTo(p)
-hrp.AssemblyLinearVelocity =Vector3.new(0,hrp.AssemblyLinearVelocity .Y ,0)
+local vy=(K.fo [("magnet")]or C.NoclipEnabled )and 0 or math.max(0,hrp.AssemblyLinearVelocity .Y )
+hrp.AssemblyLinearVelocity =Vector3.new(0,vy,0)
+adUpdatePad(hrp,hum)
 end
 end))
 f:Notify({Title =("Magnet Farm"),Content =("Activated"),Duration =2})
