@@ -602,9 +602,16 @@ end
 Z.SetAccent = applyAccentHex
 applyAccentHex((type(getgenv) == "function" and getgenv().AccentCol) or "DC3232")
 
+do
+  local lu = (type(getgenv) == "function" and getgenv().ARVELIOHUB_LOAD_UI) or _G.ARVELIOHUB_LOAD_UI
+  if lu and lu.setStatus then
+    pcall(lu.setStatus, "Building menu...", 0.75)
+  end
+end
+
 local realWindow = library:CreateWindow({
   Title = "arveliohub",
-  Footer = "free build",
+  Footer = "free build " .. tostring((type(getgenv) == "function" and getgenv().ARVELIOHUB_VERSION) or "v1.0.0"),
   Icon = "crosshair",
   NotifySide = "Right",
   Size = UDim2.fromOffset(width, height),

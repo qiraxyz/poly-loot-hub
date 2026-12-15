@@ -285,12 +285,19 @@ destroyNamedGui (("kw_hud"));
 destroyNamedGui (("kw_keys"));
 destroyNamedGui (("FlyBtns"));
 destroyNamedGui (("kw_portal_arrows"));
+destroyNamedGui (("arveliohub_loading"));
 Z.Win =nil
 end)
 end
 task.defer (
 function()
+local lu=(getgenv()).ARVELIOHUB_LOAD_UI or _G.ARVELIOHUB_LOAD_UI 
+if lu and lu.setStatus then pcall(lu.setStatus,("Finalizing..."),.95)
+end
 Z.Restore ()
+if lu and lu.close then pcall(lu.close)
+end
+destroyNamedGui (("arveliohub_loading"))
 if C.AutoHideMenu then
 local key=(C.MenuBind ==("Zero")and ("0"))or tostring (C.MenuBind or ("0"))
 pcall(
