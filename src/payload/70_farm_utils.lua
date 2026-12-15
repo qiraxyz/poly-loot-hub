@@ -113,7 +113,7 @@ end
 return cn
 end
 local
-function adDodgeFrom(threatPos)
+function adDodgeFrom(threatPos,threatPart)
 if not C.AutoDodgeEnabled then
 return
 end
@@ -136,17 +136,38 @@ if d2>r*r then
 return
 end
 adLast=now
-local dir
-if d2<.01 then dir=hrp.CFrame .RightVector
-else dir=(Vector3.new(dx,0,dz)).Unit
-end
 local dist=math.clamp(tonumber(C.AutoDodgeDist)or 12,4,30)
+local delta
+if threatPart and threatPart.Parent then
+local lv=threatPart.CFrame .LookVector
+local flat=Vector3.new(lv.X ,0,lv.Z )
+if flat.Magnitude >.01 then
+local behind=Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-flat.Unit *dist
+delta=Vector3.new(behind.X -p.X ,0,behind.Z -p.Z )
+end
+end
+if not delta then
+local dir=(d2<.01)and hrp.CFrame .RightVector or(Vector3.new(dx,0,dz)).Unit
+delta=dir*dist
+end
+local mag=delta.Magnitude
+if mag<=1 then
+return
+end
+local dir=delta/mag
+local excl={ch}
+if threatPart and threatPart.Parent then excl[2]=threatPart.Parent
+end
 local rp=RaycastParams.new()
 rp.FilterType =Enum.RaycastFilterType .Exclude
-rp.FilterDescendantsInstances ={ch}
-local res=workspace:Raycast(p,dir*dist,rp)
-local step=res and math.max(0,(res.Position -p).Magnitude -2)or dist
-if step>1 then hrp.CFrame =hrp.CFrame +(dir*step)
+rp.FilterDescendantsInstances =excl
+local res=workspace:Raycast(p,dir*mag,rp)
+local step=res and math.max(0,(res.Position -p).Magnitude -2)or mag
+if step>1 then
+local dest=p+dir*step
+if threatPart and threatPart.Parent then hrp.CFrame =CFrame.lookAt(dest,Vector3.new(threatPos.X ,dest.Y ,threatPos.Z ))
+else hrp.CFrame =hrp.CFrame +(dir*step)
+end
 end
 end
 local
@@ -174,7 +195,7 @@ local anim=hum and(hum:FindFirstChildOfClass(("Animator"))or hum)
 if anim and anim.AnimationPlayed then
 adTrack(anim.AnimationPlayed :Connect(
 function(track)
-if C.AutoDodgeEnabled and root and root.Parent and adIsAttackAnim(track)then adDodgeFrom(root.Position)
+if C.AutoDodgeEnabled and root and root.Parent and adIsAttackAnim(track)then adDodgeFrom(root.Position,root)
 end
 end))
 end
