@@ -330,7 +330,7 @@ end})mfGrp:Space()Z.Kb(mfGrp,{Title =("Magnet Farm Key"),Value =C.MagnetFarmBind
 function(v)C.MagnetFarmBind =v s()
 end})mfSec:Slider({Title =("Search Radius"),Step =25,Value ={Min =20,Max =5000,Default =math.clamp(tonumber(C.MagnetRadius)or 2000,20,5000)},Callback =
 function(v)C.MagnetRadius =v s()
-end})mfSec:Slider({Title =("Move Speed"),Step =5,Value ={Min =15,Max =120,Default =C.MagnetSpeed },Callback =
+end})mfSec:Slider({Title =("Move Speed"),Step =5,Value ={Min =15,Max =60,Default =math.clamp(tonumber(C.MagnetSpeed)or 35,15,60)},Callback =
 function(v)C.MagnetSpeed =v s()
 end})mfSec:Slider({Title =("Safe Distance (studs)"),Desc =("Distance behind target to stay while attacking"),Step =1,Value ={Min =2,Max =25,Default =C.MagnetDist },Callback =
 function(v)C.MagnetDist =v s()
