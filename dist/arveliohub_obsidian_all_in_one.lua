@@ -2112,7 +2112,7 @@ local mfLastGood=nil
 local mfProgPos=nil
 local mfProgAt=0
 local mfStuckCount=0
-local mfNoclipUntil=0
+local mfReturnUntil=0
 local
 function mfResolveMob(m,ch,rm,now)
 if not m or not m.Parent or m==ch or c:GetPlayerFromCharacter(m)then
@@ -2199,7 +2199,6 @@ local
 function mfSet(v)
 if mfConn then mfConn:Disconnect()mfConn=nil
 end
-K.farmNoclip(("magnet"),false)
 mfSkip={}
 mfTarget=nil
 mfTargetAt=0
@@ -2207,7 +2206,7 @@ mfLastGood=nil
 mfProgPos=nil
 mfProgAt=0
 mfStuckCount=0
-mfNoclipUntil=0
+mfReturnUntil=0
 C.MagnetFarmEnabled =v and true or false
 s()
 if C.MagnetFarmEnabled then
@@ -2221,8 +2220,6 @@ if not C.MagnetFarmEnabled then
 return
 end
 local now=os.clock()
-if K.fo [("magnet")]and now>=mfNoclipUntil then K.farmNoclip(("magnet"),false)
-end
 if now-((Z._adLast or 0))<.6 then
 return
 end
@@ -2231,6 +2228,19 @@ local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
 local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
 if not hrp or not hum or hum.Health <=0 then
 return
+end
+local p=hrp.Position
+if now<mfReturnUntil and mfLastGood then
+local rdx,rdz=mfLastGood.X -p.X ,mfLastGood.Z -p.Z
+local rd=math.sqrt(rdx*rdx+rdz*rdz)
+if rd>1.5 then
+local rdir=Vector3.new(rdx/rd,0,rdz/rd)
+local spd=math.clamp(tonumber(C.MagnetSpeed)or 35,15,60)
+hum:MoveTo(mfLastGood)
+hrp.AssemblyLinearVelocity =Vector3.new(rdir.X *spd,hrp.AssemblyLinearVelocity .Y ,rdir.Z *spd)
+return
+end
+mfReturnUntil=0
 end
 local tRoot,tPos,tKey=mfFindTarget()
 if not tPos then
@@ -2241,7 +2251,6 @@ end
 local hold=math.clamp(tonumber(C.MagnetDist)or 8,2,25)
 local flat=tRoot and Vector3.new(tRoot.CFrame .LookVector .X ,0,tRoot.CFrame .LookVector .Z )or Vector3.zero
 local goal=flat.Magnitude >.01 and(tPos-flat.Unit *hold)or tPos
-local p=hrp.Position
 local dx,dz=goal.X -p.X ,goal.Z -p.Z
 local distXZ=math.sqrt(dx*dx+dz*dz)
 if distXZ>1.8 then
@@ -2249,14 +2258,12 @@ if not mfProgPos then
 mfProgPos=p
 mfProgAt=now
 mfLastGood=mfLastGood or p
-elseif now-mfProgAt>=.5 then
+elseif now-mfProgAt>=.45 then
 local moved=Vector3.new(p.X -mfProgPos.X ,0,p.Z -mfProgPos.Z ).Magnitude
 mfProgPos=p
 mfProgAt=now
 if moved<1.5 then
 mfStuckCount=mfStuckCount+1
-mfNoclipUntil=now+.45
-K.farmNoclip(("magnet"),true)
 hum.Jump =true
 if mfStuckCount>=2 then
 if tKey then mfSkip[tKey]=now+6
@@ -2264,6 +2271,7 @@ end
 mfTarget=nil
 mfStuckCount=0
 if mfLastGood then
+mfReturnUntil=now+.45
 hum:MoveTo(mfLastGood)
 end
 return
@@ -2277,8 +2285,7 @@ local dir=Vector3.new(dx/distXZ,0,dz/distXZ)
 local spd=math.clamp(tonumber(C.MagnetSpeed)or 35,15,60)
 hum:MoveTo(Vector3.new(goal.X ,p.Y ,goal.Z ))
 local curV=hrp.AssemblyLinearVelocity
-local vy=(K.fo [("magnet")]or C.NoclipEnabled )and math.max(0,curV.Y )or curV.Y
-hrp.AssemblyLinearVelocity =Vector3.new(dir.X *spd,vy,dir.Z *spd)
+hrp.AssemblyLinearVelocity =Vector3.new(dir.X *spd,curV.Y ,dir.Z *spd)
 if distXZ>4 and(curV.X *curV.X +curV.Z *curV.Z )<9 then hum.Jump =true
 end
 else
