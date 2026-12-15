@@ -357,22 +357,22 @@ local X=("kw_free/config.json")
 -- 40_config: default settings table and config persistence
 local D={FlyEnabled =false;
 [("FlySpeed")]=40;
-[("FlyBind")]=("G"),FlyVert =6,FlyBtns =false;
+[("FlyBind")]=("None"),FlyVert =6,FlyBtns =false;
 [("SpeedEnabled")]=false;
 [("WalkSpeed")]=50;
-[("SpeedBind")]=("H"),AutoAttackEnabled =false;
-[("AutoAttackBind")]=("K");
+[("SpeedBind")]=("None"),AutoAttackEnabled =false;
+[("AutoAttackBind")]=("None");
 [("AutoAttackRadius")]=15;
 [("AutoAttackSync")]=false,AutoAttackSyncSpeed =1;
 [("AutoCollectEnabled")]=false;
-[("AutoCollectBind")]=("L"),CollectAll =false,CollectRadius =30;
+[("AutoCollectBind")]=("None"),CollectAll =false,CollectRadius =30;
 [("CollectIgnoreRange")]=false,CollectKinds ={};
 [("CollectArmorSets")]={};
 [("CollectArmorPieces")]={};
 [("CollectWalk")]=false;
 [("CollectWalkRadius")]=40,CollectItems ={},CollectKnown ={},AntiKnockbackEnabled =false,AntiKnockbackDensity =100;
 [("DFEnabled")]=false;
-[("DFBind")]=("B"),DFBossHeights =false,DFHeight1 =8;
+[("DFBind")]=("None"),DFBossHeights =false,DFHeight1 =8;
 [("DFHeight2")]=12,DFHeight3 =12,DFHeight4 =12,DFHeightCrow =8;
 [("DFHeightBat")]=10,DFHeightMimic =6;
 [("DFHeightWraith")]=10;
@@ -396,12 +396,12 @@ local D={FlyEnabled =false;
 [("HealStop")]=90;
 [("HealFood")]={},HealOnlyRun =false;
 [("DKEnabled")]=false;
-[("DKBind")]=("M"),DKSpeed =35,DKHeightDog =8,DKHeightSpider =8,DKHeightHound =8,DKHeightBoss =12,DKHeightEffigy =3,DKEffigy =false;
+[("DKBind")]=("None"),DKSpeed =35,DKHeightDog =8,DKHeightSpider =8,DKHeightHound =8,DKHeightBoss =12,DKHeightEffigy =3,DKEffigy =false;
 [("DKRelTarget")]=false;
 [("DKProne")]=false;
 [("DKFace")]=false;
 [("DKNoclip")]=false,DKAutoAdvance =false,DKAutoRepeat =false,DKRetryDefeat =false,FishEnabled =false;
-[("FishBind")]=("Y"),FishAutoCast =false,FishAutoHook =false;
+[("FishBind")]=("None"),FishAutoCast =false,FishAutoHook =false;
 [("FishAutoFight")]=false;
 [("FishSkipCard")]=false;
 [("FishHookDelay")]=10,CPEnabled =false;
@@ -438,9 +438,9 @@ local D={FlyEnabled =false;
 [("CookCount")]=1;
 [("CookWait")]=1;
 [("InfJumpEnabled")]=false;
-[("InfJumpBind")]=("J");
+[("InfJumpBind")]=("None");
 [("NoclipEnabled")]=false;
-[("NoclipBind")]=("N"),AutoLootEnabled =false,AutoCastEnabled =false,AutoCastRadius =40;
+[("NoclipBind")]=("None"),AutoLootEnabled =false,AutoCastEnabled =false,AutoCastRadius =40;
 [("AutoCastBind")]=("None"),CastPick ={};
 [("TabsOff")]={};
 [("LazyTabs")]=true,AutoSellOn =false;
@@ -479,39 +479,10 @@ function M()
 if not isfolder(V)then makefolder(V)
 end
 end
-local p=false
+-- Config changes are only persisted when explicitly saved via Configurations.
 local
 function s()
-if p then
-return
-end p=true task.defer (
-function()M()
-local f={}
-for c in pairs(D)do f[c]=(getgenv())[c]
-end pcall(
-function()writefile(X,Y:JSONEncode(f))
-end)task.wait (1)p=false
-end)
 end
-local
-function a()M()
-if not isfile(X)then
-return false
-end
-local f,c=pcall(
-function()
-return Y:JSONDecode(readfile(X))
-end)
-if not f or type(c)~=("table")then
-return false
-end
-for f,I in pairs(D)do
-if c[f]~=nil then(getgenv())[f]=c[f]
-else(getgenv())[f]=I
-end
-end
-return true
-end a()
 -- Config manager: named configs live in kw_free/configs/<name>.json, and the
 -- autoload marker in kw_free/autoload.txt makes the chosen config load
 -- automatically every time the script starts (including after a teleport).
