@@ -94,6 +94,33 @@ end f:Notify({Title =("Anti Knockback");
 end
 end
 local adDashId=0
+local mfHooked=false
+local mfLockUntil=0
+local mfLockHrp=nil
+local
+function mfInstallHook()
+if mfHooked then
+return
+end
+local hm=hookmetamethod
+local cc=checkcaller
+local nc=newcclosure
+if type(hm)~=("function")or type(cc)~=("function")then
+return
+end
+mfHooked=true
+pcall(
+function()
+local old
+local fn=function(self,k,val)
+if not cc()and mfLockHrp and self==mfLockHrp and os.clock()<mfLockUntil and(k==("CFrame")or k==("Position"))then
+return
+end
+return old(self,k,val)
+end
+old=hm(game,("__newindex"),nc and nc(fn)or fn)
+end)
+end
 local
 function mfCleanForces(hrp)
 if not hrp or not hrp.Parent then
@@ -108,6 +135,7 @@ hrp.AssemblyAngularVelocity =Vector3.zero
 end
 local
 function adDashTo(ch,hrp,dest,lookPos)
+mfInstallHook()
 adDashId=adDashId+1
 local myId=adDashId
 local p0=hrp.Position
@@ -120,6 +148,8 @@ KILL.spawn(
 function()
 local elapsed=0
 local cur=Vector3.new(p0.X ,p0.Y ,p0.Z )
+local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
+mfLockHrp=hrp
 while elapsed<dur do
 if adDashId~=myId or(not C.AutoDodgeEnabled and not C.MagnetFarmEnabled)or not hrp.Parent or not ch.Parent then
 break
@@ -131,22 +161,27 @@ local rem=math.sqrt(dx*dx+dz*dz)
 if rem<=.8 then cur=Vector3.new(dest.X ,cur.Y ,dest.Z )
 break
 end
-local step=math.min(rem,math.max(4,rem/math.max(dur-elapsed+dt,.03)*dt))
+local step=math.min(rem,3.2,math.max(2,rem/math.max(dur-elapsed+dt,.03)*dt))
 cur=Vector3.new(cur.X +(dx/rem)*step,cur.Y ,cur.Z +(dz/rem)*step)
+mfLockUntil=os.clock()+.3
 hrp.Anchored =true
 mfCleanForces(hrp)
 if lookPos then ch:PivotTo(CFrame.lookAt(cur,Vector3.new(lookPos.X ,cur.Y ,lookPos.Z )))
 else ch:PivotTo(CFrame.new(cur)*(hrp.CFrame -hrp.CFrame .Position))
 end
 end
-local holdEnd=os.clock()+.12
+if hrp.Parent then hrp.Anchored =false
+end
+local holdEnd=os.clock()+.35
 while os.clock()<holdEnd do
 if adDashId~=myId or not hrp.Parent or not ch.Parent then
 break
 end
 I.RenderStepped :Wait()
-hrp.Anchored =true
+mfLockUntil=os.clock()+.2
 mfCleanForces(hrp)
+if hum then pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
+end
 if lookPos then ch:PivotTo(CFrame.lookAt(cur,Vector3.new(lookPos.X ,cur.Y ,lookPos.Z )))
 else ch:PivotTo(CFrame.new(cur)*(hrp.CFrame -hrp.CFrame .Position))
 end
@@ -520,6 +555,7 @@ mfHoldUntil=0
 C.MagnetFarmEnabled =v and true or false
 s()
 if C.MagnetFarmEnabled then
+mfInstallHook()
 if not C.AutoDodgeEnabled and Z.AutoDodge then Z.AutoDodge(true)
 end
 if not C.AutoAttackEnabled and Z.AutoAttack then Z.AutoAttack(true)
@@ -543,10 +579,11 @@ end
 mfExpectedPos=nil
 return
 end
+mfLockHrp=hrp
 local p=mfExpectedPos or hrp.Position
-if mfExpectedPos and(hrp.Position -mfExpectedPos).Magnitude >8 then
+if mfExpectedPos and(hrp.Position -mfExpectedPos).Magnitude >6 then
 p=mfExpectedPos
-mfHoldUntil=math.max(mfHoldUntil,now+.25)
+mfHoldUntil=math.max(mfHoldUntil,now+1.2)
 end
 local tRoot,tPos,tKey=mfFindTarget()
 if not tPos then
@@ -562,19 +599,23 @@ local dx,dz=goal.X -p.X ,goal.Z -p.Z
 local distXZ=math.sqrt(dx*dx+dz*dz)
 if distXZ>1.8 then
 local spd=math.clamp(tonumber(C.MagnetSpeed)or 45,15,120)
-local step=math.min(distXZ,spd*math.min(dt,.05))
+local step=math.min(distXZ,3.2,spd*math.min(dt,.05))
 local dir=Vector3.new(dx/distXZ,0,dz/distXZ)
 local dy=math.clamp(tPos.Y -p.Y ,-step*.6,step*.6)
 local np=Vector3.new(p.X +dir.X *step,p.Y +dy,p.Z +dir.Z *step)
 mfExpectedPos=np
+mfLockUntil=now+.3
 hrp.Anchored =true
 mfCleanForces(hrp)
 ch:PivotTo(CFrame.lookAt(np,Vector3.new(tPos.X ,np.Y ,tPos.Z )))
-if math.sqrt((goal.X -np.X )^2+(goal.Z -np.Z )^2)<=1.8 then mfHoldUntil=now+.22
+if math.sqrt((goal.X -np.X )^2+(goal.Z -np.Z )^2)<=1.8 then mfHoldUntil=now+1.2
 end
 elseif now<mfHoldUntil then
-hrp.Anchored =true
+mfLockUntil=now+.3
+if hrp.Anchored then hrp.Anchored =false
+end
 mfCleanForces(hrp)
+pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
 ch:PivotTo(CFrame.lookAt(p,Vector3.new(tPos.X ,p.Y ,tPos.Z )))
 else
 mfExpectedPos=nil
@@ -587,6 +628,8 @@ end
 end))
 f:Notify({Title =("Magnet Farm"),Content =("Activated"),Duration =2})
 else
+mfLockUntil=0
+mfLockHrp=nil
 local ch=l.Character
 local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
 if hrp then mfCleanForces(hrp)hrp.Anchored =false
