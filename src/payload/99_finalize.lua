@@ -66,7 +66,7 @@ local f={{("Fly"),("FlyBind");
 {("Auto Collect"),("AutoCollectBind"),("AutoCollectEnabled")};
 {("Inf Jump"),("InfJumpBind");
 ("InfJumpEnabled")},{("Auto Cast");
-("AutoCastBind"),("AutoCastEnabled")},{("Auto Dodge"),("AutoDodgeBind"),("AutoDodgeEnabled")},{("Noclip"),("NoclipBind"),("NoclipEnabled")};
+("AutoCastBind"),("AutoCastEnabled")},{("Auto Dodge"),("AutoDodgeBind"),("AutoDodgeEnabled")},{("Magnet Farm"),("MagnetFarmBind"),("MagnetFarmEnabled")},{("Noclip"),("NoclipBind"),("NoclipEnabled")};
 {("Vex"),("VXBind");
 ("VXEnabled")},{("Captain");
 ("CPBind");
@@ -117,6 +117,9 @@ local f=not C.AutoCastEnabled C.AutoCastEnabled =f s()j(("AutoCastEnabled"),f)
 end
 if I==C.AutoDodgeBind and C.AutoDodgeBind ~=("None")then
 local f=not C.AutoDodgeEnabled j(("AutoDodgeEnabled"),f)Z.AutoDodge (f)
+end
+if I==C.MagnetFarmBind and C.MagnetFarmBind ~=("None")then
+local f=not C.MagnetFarmEnabled j(("MagnetFarmEnabled"),f)Z.MagnetFarm (f)
 end
 if I==C.NoclipBind and C.NoclipBind ~=("None")then
 local f=not C.NoclipEnabled j(("NoclipEnabled"),f)Z.Noclip (f)
@@ -174,6 +177,8 @@ pcall(N,false);
 pcall(i,false);
 if Z.AutoDodge then pcall(Z.AutoDodge ,false)
 end
+if Z.MagnetFarm then pcall(Z.MagnetFarm ,false)
+end
 pcall(cd,false);
 pcall(Ed,false);
 pcall(bd,false);
@@ -216,6 +221,8 @@ end
 if C.AntiKnockbackEnabled then i(true)j(("AntiKnockbackEnabled"),true)
 end
 if C.AutoDodgeEnabled and Z.AutoDodge then Z.AutoDodge (true)
+end
+if C.MagnetFarmEnabled and Z.MagnetFarm then Z.MagnetFarm (true)
 end
 if C.AutoSellOn and Z.SellInit then pcall(Z.SellInit ,true)j(("AutoSellOn"),true)
 end

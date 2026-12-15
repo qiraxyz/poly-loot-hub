@@ -299,6 +299,7 @@ local f=((
 function()do
 local f={keys ={},pickKey =nil;
 [("pick")]=nil}
+local fMag={keys ={},pickKey =nil,pick =nil}
 local c={[("Vex (Archmage)")]={("mageboss");
 ("archmage");
 ("vex")},[("Captain Blackpowder")]={("piratecaptain");
@@ -319,8 +320,7 @@ end
 return((f:lower()):gsub(("[%s_%-]"),("")))
 end
 local
-function Y()
-local I=C.CastPick 
+function Y(st,I)
 if type(I)~=("table")then
 return nil
 end
@@ -333,7 +333,7 @@ if#Y==0 then
 return nil
 end table.sort (Y)
 local F=table.concat (Y,("|"))
-if f.pickKey ~=F then f.pickKey =F
+if st.pickKey ~=F then st.pickKey =F
 local I={list ={};
 [("other")]=false}
 for f,Y in ipairs(Y)do
@@ -341,9 +341,9 @@ if Y==("Other enemies")then I.other =true
 elseif c[Y]then I.list [#I.list +1]={keys =c[Y],sub =true}
 else I.list [#I.list +1]={keys ={E(Y)},sub =false}
 end
-end f.pick =I
+end st.pick =I
 end
-return f.pick 
+return st.pick 
 end
 local
 function F(f,c)
@@ -370,8 +370,12 @@ return true
 end
 return false
 end Z.CastFilter =
-function(f)
-return F(f,Y())
+function(ent)
+return F(ent,Y(f,C.CastPick ))
+end
+Z.MagnetFilter =
+function(ent)
+return F(ent,Y(fMag,C.MagnetPick ))
 end
 end
 return{}

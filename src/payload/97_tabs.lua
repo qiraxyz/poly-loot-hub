@@ -323,6 +323,37 @@ function(v)C.AutoDodgeDist =v s()
 end})adSec:Slider({Title =("Cooldown (s)"),Step =.1,Value ={Min =.2,Max =3,Default =math.clamp(tonumber(C.AutoDodgeCooldown)or .8,.2,3)},Callback =
 function(v)C.AutoDodgeCooldown =v s()
 end})
+local mfSec=f:Section({Title =("Magnet Auto Farm"),Box =true,BoxBorder =true,Opened =true})
+local mfGrp=mfSec:Group({})t.MagnetFarmEnabled =mfGrp:Toggle({Title =("Enable Magnet Auto Farm"),Desc =("Magnetizes to selected targets, auto dodges behind them, and auto attacks"),Value =C.MagnetFarmEnabled ==true,Callback =
+function(v)Z.MagnetFarm(v)
+end})mfGrp:Space()Z.Kb(mfGrp,{Title =("Magnet Farm Key"),Value =C.MagnetFarmBind ,Callback =
+function(v)C.MagnetFarmBind =v s()
+end})mfSec:Slider({Title =("Search Radius"),Step =5,Value ={Min =20,Max =300,Default =C.MagnetRadius },Callback =
+function(v)C.MagnetRadius =v s()
+end})mfSec:Slider({Title =("Move Speed"),Step =5,Value ={Min =15,Max =120,Default =C.MagnetSpeed },Callback =
+function(v)C.MagnetSpeed =v s()
+end})do
+local vals={("Chicken"),("Sheep"),("Cow"),("Pig"),("Wolf"),("Bear"),("Bat"),("Skeleton"),("Snail"),("Silverfish"),("Gargoyle"),("Frog"),("Tiger"),("Crocodile"),("Cobra"),("Gorilla"),("Moth"),("Phantom Dog"),("Chupacabra"),("Specter"),("Haunted Tree"),("Coral Turtle"),("Divecrab"),("Bloomlotl"),("Octopus"),("Reef Lobster"),("Coral Knight"),("Crow"),("Mimic"),("Wraith"),("King Chicken"),("Spider"),("Triple Head Cobra"),("Cursed Owl"),("Skullcrab"),("Pumpkin Golem"),("Headless Horseman"),("Living Pumpkin"),("Vex (Archmage)"),("Captain Blackpowder"),("Abyssor (Kraken)"),("Other enemies")}
+local cur={}
+if type(C.MagnetPick)==("table")then
+for _,nm in ipairs(vals)do
+if C.MagnetPick[nm]==true then cur[#cur+1]=nm
+end
+end
+end
+mfSec:Dropdown({Title =("Magnet targets (none selected = everything)"),Desc =("Mobs, bosses, heroes. Pick any number"),Values =vals,Value =(#cur>0)and cur or nil,Multi =true,AllowNone =true,Callback =
+function(v)
+local picked={}
+if type(v)==("table")then
+for _,item in pairs(v)do
+if type(item)==("table")then item=item.Title or item.Name or item.Value
+end
+if item~=nil then picked[tostring(item)]=true
+end
+end
+end C.MagnetPick =picked s()
+end})
+end
 end))()
 end task.wait ()do((
 function()

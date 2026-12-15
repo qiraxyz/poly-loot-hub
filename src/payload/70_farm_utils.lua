@@ -242,6 +242,7 @@ if d2>r*r then
 return
 end
 adLast=now
+Z._adLast =now
 local dist=math.clamp(distOverride or tonumber(C.AutoDodgeDist)or 12,4,40)
 local excl={ch}
 if threatPart and threatPart.Parent then excl[2]=threatPart.Parent
@@ -355,6 +356,92 @@ f:Notify({Title =("Auto Dodge"),Content =("Deactivated"),Duration =2})
 end
 end
 Z.AutoDodge =function(v)adSet(v)j(("AutoDodgeEnabled"),C.AutoDodgeEnabled )
+end
+end
+do
+local mfConn
+local
+function mfFindTarget()
+local ch=l.Character
+local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
+if not hrp then
+return nil
+end
+local p=hrp.Position
+local maxR=tonumber(C.MagnetRadius)or 120
+local bestR2=maxR*maxR
+local bestRoot,bestPos=nil,nil
+for _,tag in ipairs({("Mob"),("Combatant")})do
+for _,item in ipairs(b:GetTagged(tag))do
+local hum=item:IsA(("Humanoid"))and item or item:FindFirstChildOfClass(("Humanoid"))
+local m=hum and hum.Parent or item
+if m and m.Parent and m~=ch and not c:GetPlayerFromCharacter(m)then
+local hp=tonumber(m:GetAttribute(("Health")))
+if(not hp or hp>0)and not m:GetAttribute(("_Dying"))and(not hum or hum.Health >0)then
+local root=m:FindFirstChild(("HumanoidRootPart"))or(m:IsA(("Model"))and m.PrimaryPart)
+if root then
+local d=root.Position -p
+local d2=d.X *d.X +d.Z *d.Z
+if d2<=bestR2 and(not Z.MagnetFilter or Z.MagnetFilter(m))then
+bestR2=d2
+bestRoot=root
+bestPos=root.Position
+end
+end
+end
+end
+end
+end
+return bestRoot,bestPos
+end
+local
+function mfSet(v)
+if mfConn then mfConn:Disconnect()mfConn=nil
+end
+C.MagnetFarmEnabled =v and true or false
+s()
+K.farmNoclip(("magnet"),C.MagnetFarmEnabled )
+if C.MagnetFarmEnabled then
+if not C.AutoDodgeEnabled and Z.AutoDodge then Z.AutoDodge(true)
+end
+if not C.AutoAttackEnabled and Z.AutoAttack then Z.AutoAttack(true)
+end
+mfConn=KILL.track(I.Heartbeat :Connect(
+function(dt)
+if not C.MagnetFarmEnabled then
+return
+end
+if os.clock()-((Z._adLast or 0))<.35 then
+return
+end
+local ch=l.Character
+local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
+local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
+if not hrp or not hum or hum.Health <=0 then
+return
+end
+local tRoot,tPos=mfFindTarget()
+if not tRoot or not tRoot.Parent then
+return
+end
+local lv=tRoot.CFrame .LookVector
+local flat=Vector3.new(lv.X ,0,lv.Z )
+local goal=flat.Magnitude >.01 and(tPos-flat.Unit *4)or tPos
+local p=hrp.Position
+local delta=Vector3.new(goal.X -p.X ,goal.Y -p.Y ,goal.Z -p.Z )
+local dist=delta.Magnitude
+local spd=math.clamp(tonumber(C.MagnetSpeed)or 45,15,120)
+local step=math.min(dist,spd*math.min(dt,.1))
+local nextPos=(dist<=4)and goal or(p+delta.Unit *step)
+hrp.AssemblyLinearVelocity =Vector3.zero
+hrp.CFrame =CFrame.lookAt(nextPos,Vector3.new(tPos.X ,nextPos.Y ,tPos.Z ))
+end))
+f:Notify({Title =("Magnet Farm"),Content =("Activated"),Duration =2})
+else
+f:Notify({Title =("Magnet Farm"),Content =("Deactivated"),Duration =2})
+end
+end
+Z.MagnetFarm =function(v)mfSet(v)j(("MagnetFarmEnabled"),C.MagnetFarmEnabled )
 end
 end
 local

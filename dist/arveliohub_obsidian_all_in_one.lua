@@ -542,6 +542,7 @@ local D={FlyEnabled =false;
 [("NoclipBind")]=("None"),AutoLootEnabled =false,AutoCastEnabled =false,AutoCastRadius =40;
 [("AutoCastBind")]=("None"),CastPick ={};
 [("AutoDodgeEnabled")]=false,AutoDodgeBind =("None"),AutoDodgeRadius =18,AutoDodgeDist =12,AutoDodgeCooldown =.8;
+[("MagnetFarmEnabled")]=false,MagnetFarmBind =("None"),MagnetRadius =120,MagnetSpeed =45,MagnetPick ={};
 [("TabsOff")]={};
 [("LazyTabs")]=true,AutoSellOn =false;
 [("AutoSellRarity")]={Common =false;
@@ -1950,6 +1951,7 @@ if d2>r*r then
 return
 end
 adLast=now
+Z._adLast =now
 local dist=math.clamp(distOverride or tonumber(C.AutoDodgeDist)or 12,4,40)
 local excl={ch}
 if threatPart and threatPart.Parent then excl[2]=threatPart.Parent
@@ -2063,6 +2065,92 @@ f:Notify({Title =("Auto Dodge"),Content =("Deactivated"),Duration =2})
 end
 end
 Z.AutoDodge =function(v)adSet(v)j(("AutoDodgeEnabled"),C.AutoDodgeEnabled )
+end
+end
+do
+local mfConn
+local
+function mfFindTarget()
+local ch=l.Character
+local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
+if not hrp then
+return nil
+end
+local p=hrp.Position
+local maxR=tonumber(C.MagnetRadius)or 120
+local bestR2=maxR*maxR
+local bestRoot,bestPos=nil,nil
+for _,tag in ipairs({("Mob"),("Combatant")})do
+for _,item in ipairs(b:GetTagged(tag))do
+local hum=item:IsA(("Humanoid"))and item or item:FindFirstChildOfClass(("Humanoid"))
+local m=hum and hum.Parent or item
+if m and m.Parent and m~=ch and not c:GetPlayerFromCharacter(m)then
+local hp=tonumber(m:GetAttribute(("Health")))
+if(not hp or hp>0)and not m:GetAttribute(("_Dying"))and(not hum or hum.Health >0)then
+local root=m:FindFirstChild(("HumanoidRootPart"))or(m:IsA(("Model"))and m.PrimaryPart)
+if root then
+local d=root.Position -p
+local d2=d.X *d.X +d.Z *d.Z
+if d2<=bestR2 and(not Z.MagnetFilter or Z.MagnetFilter(m))then
+bestR2=d2
+bestRoot=root
+bestPos=root.Position
+end
+end
+end
+end
+end
+end
+return bestRoot,bestPos
+end
+local
+function mfSet(v)
+if mfConn then mfConn:Disconnect()mfConn=nil
+end
+C.MagnetFarmEnabled =v and true or false
+s()
+K.farmNoclip(("magnet"),C.MagnetFarmEnabled )
+if C.MagnetFarmEnabled then
+if not C.AutoDodgeEnabled and Z.AutoDodge then Z.AutoDodge(true)
+end
+if not C.AutoAttackEnabled and Z.AutoAttack then Z.AutoAttack(true)
+end
+mfConn=KILL.track(I.Heartbeat :Connect(
+function(dt)
+if not C.MagnetFarmEnabled then
+return
+end
+if os.clock()-((Z._adLast or 0))<.35 then
+return
+end
+local ch=l.Character
+local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
+local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
+if not hrp or not hum or hum.Health <=0 then
+return
+end
+local tRoot,tPos=mfFindTarget()
+if not tRoot or not tRoot.Parent then
+return
+end
+local lv=tRoot.CFrame .LookVector
+local flat=Vector3.new(lv.X ,0,lv.Z )
+local goal=flat.Magnitude >.01 and(tPos-flat.Unit *4)or tPos
+local p=hrp.Position
+local delta=Vector3.new(goal.X -p.X ,goal.Y -p.Y ,goal.Z -p.Z )
+local dist=delta.Magnitude
+local spd=math.clamp(tonumber(C.MagnetSpeed)or 45,15,120)
+local step=math.min(dist,spd*math.min(dt,.1))
+local nextPos=(dist<=4)and goal or(p+delta.Unit *step)
+hrp.AssemblyLinearVelocity =Vector3.zero
+hrp.CFrame =CFrame.lookAt(nextPos,Vector3.new(tPos.X ,nextPos.Y ,tPos.Z ))
+end))
+f:Notify({Title =("Magnet Farm"),Content =("Activated"),Duration =2})
+else
+f:Notify({Title =("Magnet Farm"),Content =("Deactivated"),Duration =2})
+end
+end
+Z.MagnetFarm =function(v)mfSet(v)j(("MagnetFarmEnabled"),C.MagnetFarmEnabled )
 end
 end
 local
@@ -4141,6 +4229,7 @@ local f=((
 function()do
 local f={keys ={},pickKey =nil;
 [("pick")]=nil}
+local fMag={keys ={},pickKey =nil,pick =nil}
 local c={[("Vex (Archmage)")]={("mageboss");
 ("archmage");
 ("vex")},[("Captain Blackpowder")]={("piratecaptain");
@@ -4161,8 +4250,7 @@ end
 return((f:lower()):gsub(("[%s_%-]"),("")))
 end
 local
-function Y()
-local I=C.CastPick 
+function Y(st,I)
 if type(I)~=("table")then
 return nil
 end
@@ -4175,7 +4263,7 @@ if#Y==0 then
 return nil
 end table.sort (Y)
 local F=table.concat (Y,("|"))
-if f.pickKey ~=F then f.pickKey =F
+if st.pickKey ~=F then st.pickKey =F
 local I={list ={};
 [("other")]=false}
 for f,Y in ipairs(Y)do
@@ -4183,9 +4271,9 @@ if Y==("Other enemies")then I.other =true
 elseif c[Y]then I.list [#I.list +1]={keys =c[Y],sub =true}
 else I.list [#I.list +1]={keys ={E(Y)},sub =false}
 end
-end f.pick =I
+end st.pick =I
 end
-return f.pick 
+return st.pick 
 end
 local
 function F(f,c)
@@ -4212,8 +4300,12 @@ return true
 end
 return false
 end Z.CastFilter =
-function(f)
-return F(f,Y())
+function(ent)
+return F(ent,Y(f,C.CastPick ))
+end
+Z.MagnetFilter =
+function(ent)
+return F(ent,Y(fMag,C.MagnetPick ))
 end
 end
 return{}
@@ -6081,6 +6173,37 @@ function(v)C.AutoDodgeDist =v s()
 end})adSec:Slider({Title =("Cooldown (s)"),Step =.1,Value ={Min =.2,Max =3,Default =math.clamp(tonumber(C.AutoDodgeCooldown)or .8,.2,3)},Callback =
 function(v)C.AutoDodgeCooldown =v s()
 end})
+local mfSec=f:Section({Title =("Magnet Auto Farm"),Box =true,BoxBorder =true,Opened =true})
+local mfGrp=mfSec:Group({})t.MagnetFarmEnabled =mfGrp:Toggle({Title =("Enable Magnet Auto Farm"),Desc =("Magnetizes to selected targets, auto dodges behind them, and auto attacks"),Value =C.MagnetFarmEnabled ==true,Callback =
+function(v)Z.MagnetFarm(v)
+end})mfGrp:Space()Z.Kb(mfGrp,{Title =("Magnet Farm Key"),Value =C.MagnetFarmBind ,Callback =
+function(v)C.MagnetFarmBind =v s()
+end})mfSec:Slider({Title =("Search Radius"),Step =5,Value ={Min =20,Max =300,Default =C.MagnetRadius },Callback =
+function(v)C.MagnetRadius =v s()
+end})mfSec:Slider({Title =("Move Speed"),Step =5,Value ={Min =15,Max =120,Default =C.MagnetSpeed },Callback =
+function(v)C.MagnetSpeed =v s()
+end})do
+local vals={("Chicken"),("Sheep"),("Cow"),("Pig"),("Wolf"),("Bear"),("Bat"),("Skeleton"),("Snail"),("Silverfish"),("Gargoyle"),("Frog"),("Tiger"),("Crocodile"),("Cobra"),("Gorilla"),("Moth"),("Phantom Dog"),("Chupacabra"),("Specter"),("Haunted Tree"),("Coral Turtle"),("Divecrab"),("Bloomlotl"),("Octopus"),("Reef Lobster"),("Coral Knight"),("Crow"),("Mimic"),("Wraith"),("King Chicken"),("Spider"),("Triple Head Cobra"),("Cursed Owl"),("Skullcrab"),("Pumpkin Golem"),("Headless Horseman"),("Living Pumpkin"),("Vex (Archmage)"),("Captain Blackpowder"),("Abyssor (Kraken)"),("Other enemies")}
+local cur={}
+if type(C.MagnetPick)==("table")then
+for _,nm in ipairs(vals)do
+if C.MagnetPick[nm]==true then cur[#cur+1]=nm
+end
+end
+end
+mfSec:Dropdown({Title =("Magnet targets (none selected = everything)"),Desc =("Mobs, bosses, heroes. Pick any number"),Values =vals,Value =(#cur>0)and cur or nil,Multi =true,AllowNone =true,Callback =
+function(v)
+local picked={}
+if type(v)==("table")then
+for _,item in pairs(v)do
+if type(item)==("table")then item=item.Title or item.Name or item.Value
+end
+if item~=nil then picked[tostring(item)]=true
+end
+end
+end C.MagnetPick =picked s()
+end})
+end
 end))()
 end task.wait ()do((
 function()
@@ -7325,7 +7448,7 @@ local f={{("Fly"),("FlyBind");
 {("Auto Collect"),("AutoCollectBind"),("AutoCollectEnabled")};
 {("Inf Jump"),("InfJumpBind");
 ("InfJumpEnabled")},{("Auto Cast");
-("AutoCastBind"),("AutoCastEnabled")},{("Auto Dodge"),("AutoDodgeBind"),("AutoDodgeEnabled")},{("Noclip"),("NoclipBind"),("NoclipEnabled")};
+("AutoCastBind"),("AutoCastEnabled")},{("Auto Dodge"),("AutoDodgeBind"),("AutoDodgeEnabled")},{("Magnet Farm"),("MagnetFarmBind"),("MagnetFarmEnabled")},{("Noclip"),("NoclipBind"),("NoclipEnabled")};
 {("Vex"),("VXBind");
 ("VXEnabled")},{("Captain");
 ("CPBind");
@@ -7376,6 +7499,9 @@ local f=not C.AutoCastEnabled C.AutoCastEnabled =f s()j(("AutoCastEnabled"),f)
 end
 if I==C.AutoDodgeBind and C.AutoDodgeBind ~=("None")then
 local f=not C.AutoDodgeEnabled j(("AutoDodgeEnabled"),f)Z.AutoDodge (f)
+end
+if I==C.MagnetFarmBind and C.MagnetFarmBind ~=("None")then
+local f=not C.MagnetFarmEnabled j(("MagnetFarmEnabled"),f)Z.MagnetFarm (f)
 end
 if I==C.NoclipBind and C.NoclipBind ~=("None")then
 local f=not C.NoclipEnabled j(("NoclipEnabled"),f)Z.Noclip (f)
@@ -7433,6 +7559,8 @@ pcall(N,false);
 pcall(i,false);
 if Z.AutoDodge then pcall(Z.AutoDodge ,false)
 end
+if Z.MagnetFarm then pcall(Z.MagnetFarm ,false)
+end
 pcall(cd,false);
 pcall(Ed,false);
 pcall(bd,false);
@@ -7475,6 +7603,8 @@ end
 if C.AntiKnockbackEnabled then i(true)j(("AntiKnockbackEnabled"),true)
 end
 if C.AutoDodgeEnabled and Z.AutoDodge then Z.AutoDodge (true)
+end
+if C.MagnetFarmEnabled and Z.MagnetFarm then Z.MagnetFarm (true)
 end
 if C.AutoSellOn and Z.SellInit then pcall(Z.SellInit ,true)j(("AutoSellOn"),true)
 end
