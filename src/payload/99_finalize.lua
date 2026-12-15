@@ -37,7 +37,7 @@ return
 end D=math.clamp ((((P+f.Position .X )-j.X ))/c.X ,.05,1)M=math.clamp ((((L+f.Position .Y )-j.Y ))/c.Y ,0,.95)p.Position =UDim2.new (D,0,M,0)
 end
 end)
-function o.refresh()X.Enabled =C[b]~=false
+function o.refresh()X.Enabled =C[b]==true
 end
 function o.reset()D,M=Y,F C[c],C[I]=D,M p.Position =UDim2.new (D,0,M,0)s()
 end o.refresh ()KILL.spawn (
@@ -218,6 +218,12 @@ end
 if C.EspPortals then Z.PortalEsp (true)
 end
 if C.EspArrows then Z.PortalArrows (true)
+end
+if Z.SetAccent then pcall(Z.SetAccent ,C.AccentCol or("DC3232"))
+end
+j(("NotifyEnabled"),C.NotifyEnabled ==true);
+j(("KeyWidget"),C.KeyWidget ==true);
+if t.KW and t.KW .refresh then pcall(t.KW .refresh )
 end
 end
 function Z.ExecURL()

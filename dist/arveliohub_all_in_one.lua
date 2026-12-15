@@ -222,7 +222,7 @@ local f = arveliohubRequire(arveliohubObsidianURL)
 do
   local notify = f.Notify
   f.Notify = function(self, info)
-    if (getgenv()).NotifyEnabled == false then
+    if not (getgenv()).NotifyEnabled then
       return nil
     end
     if type(info) == "table" then
@@ -247,7 +247,7 @@ do
     scheme.MainColor = Color3.fromRGB(18, 18, 18)
     scheme.OutlineColor = Color3.fromRGB(45, 45, 45)
     scheme.FontColor = Color3.fromRGB(240, 240, 240)
-    scheme.AccentColor = Color3.fromRGB(125, 85, 255)
+    scheme.AccentColor = Color3.fromRGB(220, 50, 50)
     scheme.DarkColor = Color3.fromRGB(0, 0, 0)
     scheme.WhiteColor = Color3.new(1, 1, 1)
     f.IsLightTheme = false
@@ -357,13 +357,13 @@ local X=("kw_free/config.json")
 -- 40_config: default settings table and config persistence
 local D={FlyEnabled =false;
 [("FlySpeed")]=40;
-[("FlyBind")]=("G"),FlyVert =6,FlyBtns =(game:GetService(("UserInputService"))).TouchEnabled ;
+[("FlyBind")]=("G"),FlyVert =6,FlyBtns =false;
 [("SpeedEnabled")]=false;
 [("WalkSpeed")]=50;
 [("SpeedBind")]=("H"),AutoAttackEnabled =false;
 [("AutoAttackBind")]=("K");
 [("AutoAttackRadius")]=15;
-[("AutoAttackSync")]=true,AutoAttackSyncSpeed =1;
+[("AutoAttackSync")]=false,AutoAttackSyncSpeed =1;
 [("AutoCollectEnabled")]=false;
 [("AutoCollectBind")]=("L"),CollectAll =false,CollectRadius =30;
 [("CollectIgnoreRange")]=false,CollectKinds ={};
@@ -372,61 +372,61 @@ local D={FlyEnabled =false;
 [("CollectWalk")]=false;
 [("CollectWalkRadius")]=40,CollectItems ={},CollectKnown ={},AntiKnockbackEnabled =false,AntiKnockbackDensity =100;
 [("DFEnabled")]=false;
-[("DFBind")]=("B"),DFBossHeights =true,DFHeight1 =8;
+[("DFBind")]=("B"),DFBossHeights =false,DFHeight1 =8;
 [("DFHeight2")]=12,DFHeight3 =12,DFHeight4 =12,DFHeightCrow =8;
 [("DFHeightBat")]=10,DFHeightMimic =6;
 [("DFHeightWraith")]=10;
 [("DFPrioCrow")]=1;
 [("DFPrioBat")]=2;
-[("DFPrioMimic")]=3,DFPrioWraith =4,DFRelTarget =false,DFProne =true,DFFace =true;
-[("DFNoclip")]=true;
-[("DFAutoRepeat")]=true;
+[("DFPrioMimic")]=3,DFPrioWraith =4,DFRelTarget =false,DFProne =false,DFFace =false;
+[("DFNoclip")]=false;
+[("DFAutoRepeat")]=false;
 [("DFRetryDefeat")]=false;
-[("DFUnstick")]=true,SweepEnabled =true;
+[("DFUnstick")]=false,SweepEnabled =false;
 [("SweepRadius")]=80,SweepGrace =2;
 [("SweepMaxTime")]=30;
 [("VXEnabled")]=false;
 [("VXBind")]=("None");
 [("VXHeight")]=10;
-[("VXHeightAir")]=25,VXSpeed =20,VXSafe =true;
-[("VXProne")]=true,VXFace =true,VXAutoRift =true;
-[("CSkipEnabled")]=false,CSkipDracula =true,CSkipVex =true,CSkipPirate =true;
+[("VXHeightAir")]=25,VXSpeed =20,VXSafe =false;
+[("VXProne")]=false,VXFace =false,VXAutoRift =false;
+[("CSkipEnabled")]=false,CSkipDracula =false,CSkipVex =false,CSkipPirate =false;
 [("HealEnabled")]=false;
 [("HealStart")]=50;
 [("HealStop")]=90;
-[("HealFood")]={},HealOnlyRun =true;
+[("HealFood")]={},HealOnlyRun =false;
 [("DKEnabled")]=false;
-[("DKBind")]=("M"),DKSpeed =35,DKHeightDog =8,DKHeightSpider =8,DKHeightHound =8,DKHeightBoss =12,DKHeightEffigy =3,DKEffigy =true;
+[("DKBind")]=("M"),DKSpeed =35,DKHeightDog =8,DKHeightSpider =8,DKHeightHound =8,DKHeightBoss =12,DKHeightEffigy =3,DKEffigy =false;
 [("DKRelTarget")]=false;
-[("DKProne")]=true;
-[("DKFace")]=true;
-[("DKNoclip")]=true,DKAutoAdvance =true,DKAutoRepeat =true,DKRetryDefeat =false,FishEnabled =false;
-[("FishBind")]=("Y"),FishAutoCast =true,FishAutoHook =true;
-[("FishAutoFight")]=true;
-[("FishSkipCard")]=true;
+[("DKProne")]=false;
+[("DKFace")]=false;
+[("DKNoclip")]=false,DKAutoAdvance =false,DKAutoRepeat =false,DKRetryDefeat =false,FishEnabled =false;
+[("FishBind")]=("Y"),FishAutoCast =false,FishAutoHook =false;
+[("FishAutoFight")]=false;
+[("FishSkipCard")]=false;
 [("FishHookDelay")]=10,CPEnabled =false;
 [("CPBind")]=("None");
 [("CPSpeed")]=20;
-[("CPHeight")]=8,CPProne =true;
-[("CPFace")]=true,HideNick =true;
-[("FishSilent")]=true,BSEnabled =false;
+[("CPHeight")]=8,CPProne =false;
+[("CPFace")]=false,HideNick =false;
+[("FishSilent")]=false,BSEnabled =false;
 [("BSBind")]=("None");
 [("BSRadius")]=70;
-[("BSKingChicken")]=true;
-[("BSSpider")]=true,BSCobra =true,BSOwl =true;
-[("BSSkullcrab")]=true,BSHeightChicken =10;
+[("BSKingChicken")]=false;
+[("BSSpider")]=false,BSCobra =false,BSOwl =false;
+[("BSSkullcrab")]=false,BSHeightChicken =10;
 [("BSHeightSpider")]=10;
 [("BSHeightCobra")]=10,BSHeightOwl =10;
 [("BSHeightCrab")]=10,BSSpeed =25;
-[("BSSweepSpeed")]=12,BSProne =true;
-[("BSFace")]=true;
+[("BSSweepSpeed")]=12,BSProne =false;
+[("BSFace")]=false;
 [("SHBoss")]={("King Chicken")},SHMaxHops =15;
-[("SHAutoFarm")]=true;
+[("SHAutoFarm")]=false;
 [("WFRegion")]=("Grasslands"),WFMobPick ={},WFMobH ={};
 [("WFMobRadius")]=60;
 [("WFMobSpeed")]=25;
 [("WFMobMaxAlt")]=0;
-[("WFMinAlt")]=4,WFMobSmart =true,MineMode =("Fly"),WFMobTp =true;
+[("WFMinAlt")]=4,WFMobSmart =false,MineMode =("Fly"),WFMobTp =false;
 [("WFMobHop")]=40,WFMobTpDelay =.25,MineRadius =40;
 [("MineOres")]={};
 [("MineSpeed")]=25,MineTpDelay =.25,MineWalkSpeed =24;
@@ -434,7 +434,7 @@ local D={FlyEnabled =false;
 [("ChopTpDelay")]=.25;
 [("ChopWalkSpeed")]=24;
 [("MineTpHop")]=40,ChopTpHop =40;
-[("WFSmartMove")]=true,MinePickup =true,MineDropWait =.8,ChopPickup =true,ChopDropWait =.8,CookRecipe =("Cake");
+[("WFSmartMove")]=false,MinePickup =false,MineDropWait =.8,ChopPickup =false,ChopDropWait =.8,CookRecipe =("Cake");
 [("CookCount")]=1;
 [("CookWait")]=1;
 [("InfJumpEnabled")]=false;
@@ -444,7 +444,7 @@ local D={FlyEnabled =false;
 [("AutoCastBind")]=("None"),CastPick ={};
 [("TabsOff")]={};
 [("LazyTabs")]=true,AutoSellOn =false;
-[("AutoSellRarity")]={Common =true;
+[("AutoSellRarity")]={Common =false;
 [("Rare")]=false;
 [("Epic")]=false;
 [("Legendary")]=false;
@@ -455,17 +455,17 @@ local D={FlyEnabled =false;
 [("ACDaily")]=false;
 [("ACPlaytime")]=false,ACInbox =false;
 [("MerchBuyOn")]=false,MerchBuyKeys ={},MerchPos ={};
-[("StaffWatch")]=true,StaffNotify =true;
+[("StaffWatch")]=false,StaffNotify =false;
 [("StaffLeave")]=false;
 [("MenuBind")]=("RightControl");
-[("NotifyEnabled")]=true;
-[("KeyWidget")]=true,KeyWidgetX =.99,KeyWidgetY =.35,BossWidget =true;
+[("NotifyEnabled")]=false;
+[("KeyWidget")]=false,KeyWidgetX =.99,KeyWidgetY =.35,BossWidget =false;
 [("BossWidgetX")]=.99,BossWidgetY =.55;
-[("StaffWidget")]=true,StaffWidgetX =.99,StaffWidgetY =.78;
+[("StaffWidget")]=false,StaffWidgetX =.99,StaffWidgetY =.78;
 [("EspPortals")]=false;
-[("EspVex")]=true;
-[("EspKraken")]=true;
-[("EspDist")]=1000,EspVexCol =("36E07A"),EspKrakenCol =("2F8CFF");
+[("EspVex")]=false;
+[("EspKraken")]=false;
+[("EspDist")]=1000,EspVexCol =("36E07A"),EspKrakenCol =("2F8CFF"),AccentCol =("DC3232");
 [("EspArrows")]=false;
 [("EspArrowR")]=90,EspArrowD =15000,BossSignPos ={},MenuW =0;
 [("MenuH")]=0,AutoHideMenu =true,AutoExec =false;
@@ -5147,6 +5147,30 @@ local height = savedHeight >= 360 and savedHeight or 520
 width = math.clamp(width, 480, math.max(480, viewport.X - 80))
 height = math.clamp(height, 360, math.max(360, viewport.Y - 80))
 
+local function applyAccentHex(hex)
+  local clean = tostring(hex or ""):gsub("[^%x]", "")
+  if #clean ~= 6 then
+    return false
+  end
+  local r = tonumber(clean:sub(1, 2), 16)
+  local g = tonumber(clean:sub(3, 4), 16)
+  local b = tonumber(clean:sub(5, 6), 16)
+  if not (r and g and b) then
+    return false
+  end
+  local scheme = library.Scheme
+  if type(scheme) == "table" then
+    scheme.AccentColor = Color3.fromRGB(r, g, b)
+    pcall(function()
+      library:UpdateColorsUsingRegistry()
+    end)
+  end
+  return true
+end
+
+Z.SetAccent = applyAccentHex
+applyAccentHex((type(getgenv) == "function" and getgenv().AccentCol) or "DC3232")
+
 local realWindow = library:CreateWindow({
   Title = "arveliohub",
   Footer = "free build",
@@ -5504,7 +5528,7 @@ end})I:Slider({Title =("Attack Radius");
 function(f)C.AutoAttackRadius =f s()
 end})do
 local f=I:Group({})t.AutoAttackSync =f:Toggle({Title =("Match weapon speed");
-[("Desc")]=("Hit rate follows the equipped weapon (combo steps). Off = old fixed rate."),Value =C.AutoAttackSync ~=false,Callback =
+[("Desc")]=("Hit rate follows the equipped weapon (combo steps). Off = old fixed rate."),Value =C.AutoAttackSync ==true,Callback =
 function(f)C.AutoAttackSync =f s()
 end})
 end I:Slider({Title =("Hit speed (Match weapon speed)"),Desc =("1.0 = full weapon speed. Lower = longer pause between hits (0.5 = twice as slow). Use it if the server rejects hits.");
@@ -6615,16 +6639,72 @@ function(f)C.MenuBind =f s()pcall(
 function()dd:SetToggleKey(Enum.KeyCode [f]or Enum.KeyCode .RightControl )
 end)
 end})
-local E=I:Group({})t.NotifyEnabled =E:Toggle({Title =("Notifications"),Value =C.NotifyEnabled ~=false,Callback =
+local E=I:Group({})t.NotifyEnabled =E:Toggle({Title =("Notifications"),Value =C.NotifyEnabled ==true,Callback =
 function(f)C.NotifyEnabled =f s()
 end})
 if not Z.Mobile then E:Space()t.KeyWidget =E:Toggle({Title =("Keybind widget"),Desc =("drag to move");
-[("Value")]=C.KeyWidget ~=false;
+[("Value")]=C.KeyWidget ==true;
 [("Callback")]=
 function(f)C.KeyWidget =f s()
 local c=t.KW 
 if c and c.refresh then pcall(c.refresh )
 end
+end})
+end
+do
+local
+function accClean(v)
+local h=((tostring(v or (""))):gsub(("[^%x]"),("")))
+if#h~=6 then
+return ("DC3232")
+end
+return h:upper()
+end
+local
+function accColor(h)
+return Color3.fromRGB (tonumber(h:sub(1,2),16),tonumber(h:sub(3,4),16),tonumber(h:sub(5,6),16))
+end
+local
+function accHex(col)
+return string.format (("%02X%02X%02X"),math.floor (col.R *255+.5),math.floor (col.G *255+.5),math.floor (col.B *255+.5))
+end
+local ok=pcall(
+function()
+t.AccentCol =I:Colorpicker({Title =("Menu accent color"),Default =accColor (accClean (C.AccentCol )),Callback =
+function(col)
+if typeof(col)==("Color3")then
+local h=accHex (col)
+C.AccentCol =h
+if Z.SetAccent then pcall(Z.SetAccent ,h)
+end
+s()
+end
+end})
+end)
+if not ok then
+t.AccentCol =I:Input({Title =("Menu accent color (hex RRGGBB)"),Value =accClean (C.AccentCol ),Placeholder =("DC3232"),Callback =
+function(v)
+local h=(tostring(v or (""))):gsub(("[^%x]"),(""))
+if#h==6 then
+h=h:upper()C.AccentCol =h
+if Z.SetAccent then pcall(Z.SetAccent ,h)
+end
+s()
+end
+end})
+end
+I:Button({Title =("Reset accent (red)"),Icon =("rotate-ccw"),Justify =("Center"),Callback =
+function()
+C.AccentCol =("DC3232")
+if Z.SetAccent then pcall(Z.SetAccent ,("DC3232"))
+end
+if t.AccentCol then pcall(
+function()
+if t.AccentCol .Set then t.AccentCol :Set(accColor (("DC3232")),false)
+end
+end)
+end
+s()
 end})
 end
 local Y=c:Section({Title =("ESP"),Box =true,BoxBorder =true,Opened =true})Y:Paragraph({Title =("Portal ESP");
@@ -6634,12 +6714,12 @@ function(f)Z.PortalEsp (f)
 end})
 local F=Y:Group({})F:Toggle({Title =("Vex portal");
 [("Desc")]=("green outline by default");
-[("Value")]=C.EspVex ~=false;
+[("Value")]=C.EspVex ==true;
 [("Callback")]=
 function(f)C.EspVex =f s()
 end})F:Space()F:Toggle({Title =("Abyssor portal");
 [("Desc")]=("blue outline by default");
-[("Value")]=C.EspKraken ~=false,Callback =
+[("Value")]=C.EspKraken ==true,Callback =
 function(f)C.EspKraken =f s()
 end})Y:Slider({Title =("Max distance (studs)");
 [("Step")]=50;
@@ -6893,7 +6973,7 @@ return
 end D=math.clamp ((((P+f.Position .X )-j.X ))/c.X ,.05,1)M=math.clamp ((((L+f.Position .Y )-j.Y ))/c.Y ,0,.95)p.Position =UDim2.new (D,0,M,0)
 end
 end)
-function o.refresh()X.Enabled =C[b]~=false
+function o.refresh()X.Enabled =C[b]==true
 end
 function o.reset()D,M=Y,F C[c],C[I]=D,M p.Position =UDim2.new (D,0,M,0)s()
 end o.refresh ()KILL.spawn (
@@ -7074,6 +7154,12 @@ end
 if C.EspPortals then Z.PortalEsp (true)
 end
 if C.EspArrows then Z.PortalArrows (true)
+end
+if Z.SetAccent then pcall(Z.SetAccent ,C.AccentCol or("DC3232"))
+end
+j(("NotifyEnabled"),C.NotifyEnabled ==true);
+j(("KeyWidget"),C.KeyWidget ==true);
+if t.KW and t.KW .refresh then pcall(t.KW .refresh )
 end
 end
 function Z.ExecURL()

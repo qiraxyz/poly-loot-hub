@@ -131,7 +131,7 @@ end})I:Slider({Title =("Attack Radius");
 function(f)C.AutoAttackRadius =f s()
 end})do
 local f=I:Group({})t.AutoAttackSync =f:Toggle({Title =("Match weapon speed");
-[("Desc")]=("Hit rate follows the equipped weapon (combo steps). Off = old fixed rate."),Value =C.AutoAttackSync ~=false,Callback =
+[("Desc")]=("Hit rate follows the equipped weapon (combo steps). Off = old fixed rate."),Value =C.AutoAttackSync ==true,Callback =
 function(f)C.AutoAttackSync =f s()
 end})
 end I:Slider({Title =("Hit speed (Match weapon speed)"),Desc =("1.0 = full weapon speed. Lower = longer pause between hits (0.5 = twice as slow). Use it if the server rejects hits.");
@@ -1242,16 +1242,72 @@ function(f)C.MenuBind =f s()pcall(
 function()dd:SetToggleKey(Enum.KeyCode [f]or Enum.KeyCode .RightControl )
 end)
 end})
-local E=I:Group({})t.NotifyEnabled =E:Toggle({Title =("Notifications"),Value =C.NotifyEnabled ~=false,Callback =
+local E=I:Group({})t.NotifyEnabled =E:Toggle({Title =("Notifications"),Value =C.NotifyEnabled ==true,Callback =
 function(f)C.NotifyEnabled =f s()
 end})
 if not Z.Mobile then E:Space()t.KeyWidget =E:Toggle({Title =("Keybind widget"),Desc =("drag to move");
-[("Value")]=C.KeyWidget ~=false;
+[("Value")]=C.KeyWidget ==true;
 [("Callback")]=
 function(f)C.KeyWidget =f s()
 local c=t.KW 
 if c and c.refresh then pcall(c.refresh )
 end
+end})
+end
+do
+local
+function accClean(v)
+local h=((tostring(v or (""))):gsub(("[^%x]"),("")))
+if#h~=6 then
+return ("DC3232")
+end
+return h:upper()
+end
+local
+function accColor(h)
+return Color3.fromRGB (tonumber(h:sub(1,2),16),tonumber(h:sub(3,4),16),tonumber(h:sub(5,6),16))
+end
+local
+function accHex(col)
+return string.format (("%02X%02X%02X"),math.floor (col.R *255+.5),math.floor (col.G *255+.5),math.floor (col.B *255+.5))
+end
+local ok=pcall(
+function()
+t.AccentCol =I:Colorpicker({Title =("Menu accent color"),Default =accColor (accClean (C.AccentCol )),Callback =
+function(col)
+if typeof(col)==("Color3")then
+local h=accHex (col)
+C.AccentCol =h
+if Z.SetAccent then pcall(Z.SetAccent ,h)
+end
+s()
+end
+end})
+end)
+if not ok then
+t.AccentCol =I:Input({Title =("Menu accent color (hex RRGGBB)"),Value =accClean (C.AccentCol ),Placeholder =("DC3232"),Callback =
+function(v)
+local h=(tostring(v or (""))):gsub(("[^%x]"),(""))
+if#h==6 then
+h=h:upper()C.AccentCol =h
+if Z.SetAccent then pcall(Z.SetAccent ,h)
+end
+s()
+end
+end})
+end
+I:Button({Title =("Reset accent (red)"),Icon =("rotate-ccw"),Justify =("Center"),Callback =
+function()
+C.AccentCol =("DC3232")
+if Z.SetAccent then pcall(Z.SetAccent ,("DC3232"))
+end
+if t.AccentCol then pcall(
+function()
+if t.AccentCol .Set then t.AccentCol :Set(accColor (("DC3232")),false)
+end
+end)
+end
+s()
 end})
 end
 local Y=c:Section({Title =("ESP"),Box =true,BoxBorder =true,Opened =true})Y:Paragraph({Title =("Portal ESP");
@@ -1261,12 +1317,12 @@ function(f)Z.PortalEsp (f)
 end})
 local F=Y:Group({})F:Toggle({Title =("Vex portal");
 [("Desc")]=("green outline by default");
-[("Value")]=C.EspVex ~=false;
+[("Value")]=C.EspVex ==true;
 [("Callback")]=
 function(f)C.EspVex =f s()
 end})F:Space()F:Toggle({Title =("Abyssor portal");
 [("Desc")]=("blue outline by default");
-[("Value")]=C.EspKraken ~=false,Callback =
+[("Value")]=C.EspKraken ==true,Callback =
 function(f)C.EspKraken =f s()
 end})Y:Slider({Title =("Max distance (studs)");
 [("Step")]=50;

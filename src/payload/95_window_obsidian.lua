@@ -578,6 +578,30 @@ local height = savedHeight >= 360 and savedHeight or 520
 width = math.clamp(width, 480, math.max(480, viewport.X - 80))
 height = math.clamp(height, 360, math.max(360, viewport.Y - 80))
 
+local function applyAccentHex(hex)
+  local clean = tostring(hex or ""):gsub("[^%x]", "")
+  if #clean ~= 6 then
+    return false
+  end
+  local r = tonumber(clean:sub(1, 2), 16)
+  local g = tonumber(clean:sub(3, 4), 16)
+  local b = tonumber(clean:sub(5, 6), 16)
+  if not (r and g and b) then
+    return false
+  end
+  local scheme = library.Scheme
+  if type(scheme) == "table" then
+    scheme.AccentColor = Color3.fromRGB(r, g, b)
+    pcall(function()
+      library:UpdateColorsUsingRegistry()
+    end)
+  end
+  return true
+end
+
+Z.SetAccent = applyAccentHex
+applyAccentHex((type(getgenv) == "function" and getgenv().AccentCol) or "DC3232")
+
 local realWindow = library:CreateWindow({
   Title = "arveliohub",
   Footer = "free build",

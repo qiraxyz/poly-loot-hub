@@ -42,7 +42,7 @@ local f = arveliohubRequire(arveliohubObsidianURL)
 do
   local notify = f.Notify
   f.Notify = function(self, info)
-    if (getgenv()).NotifyEnabled == false then
+    if not (getgenv()).NotifyEnabled then
       return nil
     end
     if type(info) == "table" then
@@ -67,7 +67,7 @@ do
     scheme.MainColor = Color3.fromRGB(18, 18, 18)
     scheme.OutlineColor = Color3.fromRGB(45, 45, 45)
     scheme.FontColor = Color3.fromRGB(240, 240, 240)
-    scheme.AccentColor = Color3.fromRGB(125, 85, 255)
+    scheme.AccentColor = Color3.fromRGB(220, 50, 50)
     scheme.DarkColor = Color3.fromRGB(0, 0, 0)
     scheme.WhiteColor = Color3.new(1, 1, 1)
     f.IsLightTheme = false
