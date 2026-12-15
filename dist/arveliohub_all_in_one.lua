@@ -1804,7 +1804,8 @@ end
 do
 local adConns={}
 local adLast=0
-local adSkip={["idle"]=true,["walk"]=true,["run"]=true,["move"]=true,["jump"]=true,["fall"]=true,["swim"]=true,["climb"]=true,["sit"]=true,["death"]=true,["die"]=true,["hurt"]=true,["hit"]=true,["stun"]=true,["spawn"]=true}
+local adSkip={["idle"]=true,["walk"]=true,["run"]=true,["move"]=true,["jump"]=true,["fall"]=true,["swim"]=true,["climb"]=true,["sit"]=true,["death"]=true,["die"]=true,["hurt"]=true,["hit"]=true,["stun"]=true,["spawn"]=true,["stand"]=true,["breathe"]=true,["turn"]=true,["emote"]=true,["equip"]=true,["sheathe"]=true,["stagger"]=true,["knockback"]=true,["flee"]=true}
+local adAtkKw={("attack"),("swing"),("slash"),("bite"),("claw"),("cast"),("strike"),("slam"),("shoot"),("lunge"),("swipe"),("combo"),("skill"),("ability"),("punch"),("kick"),("smash"),("roar"),("charge")}
 local adVfx={("telegraph"),("aoe"),("danger"),("warning"),("hitbox"),("slam"),("shockwave"),("meteor"),("strike"),("laser"),("beam"),("circle"),("ring"),("slash"),("blast")}
 local
 function adClearConns()
@@ -1821,7 +1822,42 @@ end
 return cn
 end
 local
-function adDodgeFrom(threatPos,threatPart)
+function adGetHitboxInfo(model,root)
+local half=root and(math.max(root.Size .X ,root.Size .Z )*.5)or 2
+local atkRange=tonumber(model:GetAttribute(("AttackRange"))or model:GetAttribute(("Range"))or model:GetAttribute(("Radius"))or model:GetAttribute(("Reach")))
+if model:IsA(("Model"))then
+local ok,ext=pcall(model.GetExtentsSize,model)
+if ok and typeof(ext)==("Vector3")then half=math.max(half,math.max(ext.X ,ext.Z )*.5)
+end
+for _,d in ipairs(model:GetDescendants())do
+if d:IsA(("BasePart"))then
+local n=string.lower(d.Name)
+if string.find(n,("hitbox"),1,true)or string.find(n,("attack"),1,true)or string.find(n,("hurtbox"),1,true)then half=math.max(half,math.max(d.Size .X ,d.Size .Z )*.5)
+end
+end
+end
+end
+local detectR=math.max(tonumber(C.AutoDodgeRadius)or 18,atkRange or(half+8))
+local behindD=math.max(tonumber(C.AutoDodgeDist)or 12,half+4.5)
+return detectR,math.clamp(behindD,4,35)
+end
+local
+function adTryStep(ch,hrp,p,targetPos,excl)
+local delta=Vector3.new(targetPos.X -p.X ,0,targetPos.Z -p.Z )
+local mag=delta.Magnitude
+if mag<=1 then
+return nil
+end
+local dir=delta/mag
+local rp=RaycastParams.new()
+rp.FilterType =Enum.RaycastFilterType .Exclude
+rp.FilterDescendantsInstances =excl
+local res=workspace:Raycast(p,dir*mag,rp)
+local step=res and math.max(0,(res.Position -p).Magnitude -2)or mag
+return p+dir*step,step,mag
+end
+local
+function adDodgeFrom(threatPos,threatPart,detectOverride,distOverride)
 if not C.AutoDodgeEnabled then
 return
 end
@@ -1839,55 +1875,65 @@ end
 local p=hrp.Position
 local dx,dz=p.X -threatPos.X ,p.Z -threatPos.Z
 local d2=dx*dx+dz*dz
-local r=tonumber(C.AutoDodgeRadius)or 18
+local r=detectOverride or tonumber(C.AutoDodgeRadius)or 18
 if d2>r*r then
 return
 end
 adLast=now
-local dist=math.clamp(tonumber(C.AutoDodgeDist)or 12,4,30)
-local delta
+local dist=math.clamp(distOverride or tonumber(C.AutoDodgeDist)or 12,4,35)
+local excl={ch}
+if threatPart and threatPart.Parent then excl[2]=threatPart.Parent
+end
 if threatPart and threatPart.Parent then
 local lv=threatPart.CFrame .LookVector
 local flat=Vector3.new(lv.X ,0,lv.Z )
 if flat.Magnitude >.01 then
-local behind=Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-flat.Unit *dist
-delta=Vector3.new(behind.X -p.X ,0,behind.Z -p.Z )
-end
-end
-if not delta then
-local dir=(d2<.01)and hrp.CFrame .RightVector or(Vector3.new(dx,0,dz)).Unit
-delta=dir*dist
-end
-local mag=delta.Magnitude
-if mag<=1 then
+local back=flat.Unit
+local right=Vector3.new(-back.Z ,0,back.X )
+local candidates={
+Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-back*dist,
+Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-(back*.75-right*.65)*dist,
+Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-(back*.75+right*.65)*dist,
+}
+for _,cand in ipairs(candidates)do
+local dest,step,mag=adTryStep(ch,hrp,p,cand,excl)
+if dest and step>=math.min(4,mag*.5)then
+hrp.AssemblyLinearVelocity =Vector3.zero
+hrp.CFrame =CFrame.lookAt(dest,Vector3.new(threatPos.X ,dest.Y ,threatPos.Z ))
 return
 end
-local dir=delta/mag
-local excl={ch}
-if threatPart and threatPart.Parent then excl[2]=threatPart.Parent
 end
-local rp=RaycastParams.new()
-rp.FilterType =Enum.RaycastFilterType .Exclude
-rp.FilterDescendantsInstances =excl
-local res=workspace:Raycast(p,dir*mag,rp)
-local step=res and math.max(0,(res.Position -p).Magnitude -2)or mag
-if step>1 then
-local dest=p+dir*step
-if threatPart and threatPart.Parent then hrp.CFrame =CFrame.lookAt(dest,Vector3.new(threatPos.X ,dest.Y ,threatPos.Z ))
-else hrp.CFrame =hrp.CFrame +(dir*step)
 end
+end
+local dir=(d2<.01)and hrp.CFrame .RightVector or(Vector3.new(dx,0,dz)).Unit
+local dest,step=adTryStep(ch,hrp,p,p+dir*dist,excl)
+if dest and step>1 then
+hrp.AssemblyLinearVelocity =Vector3.zero
+hrp.CFrame =CFrame.new(dest)*(hrp.CFrame -hrp.CFrame .Position)
 end
 end
 local
 function adIsAttackAnim(track)
-local anim=track and track.Animation
-local nm=string.lower(tostring((anim and anim.Name)or (track and track.Name)or ("")))
+if not track then
+return false
+end
+local anim=track.Animation
+local nm=string.lower(tostring((anim and anim.Name)or track.Name or ("")))
 for k in pairs(adSkip)do
 if string.find(nm,k,1,true)then
 return false
 end
 end
+local prio=track.Priority
+if prio==Enum.AnimationPriority .Action or prio==Enum.AnimationPriority .Action2 or prio==Enum.AnimationPriority .Action3 or prio==Enum.AnimationPriority .Action4 then
 return true
+end
+for _,kw in ipairs(adAtkKw)do
+if string.find(nm,kw,1,true)then
+return true
+end
+end
+return prio~=Enum.AnimationPriority .Core and prio~=Enum.AnimationPriority .Idle and prio~=Enum.AnimationPriority .Movement
 end
 local
 function adHookMob(model)
@@ -1903,7 +1949,13 @@ local anim=hum and(hum:FindFirstChildOfClass(("Animator"))or hum)
 if anim and anim.AnimationPlayed then
 adTrack(anim.AnimationPlayed :Connect(
 function(track)
-if C.AutoDodgeEnabled and root and root.Parent and adIsAttackAnim(track)then adDodgeFrom(root.Position,root)
+if C.AutoDodgeEnabled and root and root.Parent and adIsAttackAnim(track)then
+local hp=tonumber(model:GetAttribute(("Health")))
+if(hp and hp<=0)or model:GetAttribute(("_Dying"))or(hum and hum.Health <=0)then
+return
+end
+local detectR,behindD=adGetHitboxInfo(hum and hum.Parent or model,root)
+adDodgeFrom(root.Position,root,detectR,behindD)
 end
 end))
 end
@@ -1925,25 +1977,33 @@ function(obj)
 if not C.AutoDodgeEnabled or not obj:IsA(("BasePart"))then
 return
 end
+if obj.Size .Magnitude <2 then
+return
+end
 local ch=l.Character
 if ch and obj:IsDescendantOf(ch)then
 return
 end
 local nm=string.lower(obj.Name)
-local hit=obj:GetAttribute(("CobraVFXKind"))~=nil
+local hit=obj:GetAttribute(("CobraVFXKind"))~=nil or obj:GetAttribute(("Hitbox"))~=nil or obj:GetAttribute(("Damage"))~=nil
 if not hit then
 for _,kw in ipairs(adVfx)do
 if string.find(nm,kw,1,true)then hit=true break
 end
 end
 end
+if not hit and not obj.CanCollide and obj.Material ==Enum.Material .Neon and obj.Transparency >=.15 and obj.Transparency <.95 then
+local col=obj.Color
+if col.R >.65 and col.G <.45 then hit=true
+end
+end
 if hit then
 local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
 if hrp then
-local pad=math.max(obj.Size .X ,obj.Size .Z )*.5
-local r=(tonumber(C.AutoDodgeRadius)or 18)+pad
+local pad=tonumber(obj:GetAttribute(("Radius")))or(math.max(obj.Size .X ,obj.Size .Z )*.5)
+local detectR=math.max(tonumber(C.AutoDodgeRadius)or 18,pad+4)
 local d=obj.Position -hrp.Position
-if d.X *d.X +d.Z *d.Z <=r*r then adDodgeFrom(obj.Position)
+if d.X *d.X +d.Z *d.Z <=detectR*detectR then adDodgeFrom(obj.Position,nil,detectR,math.max(tonumber(C.AutoDodgeDist)or 12,pad+5))
 end
 end
 end
