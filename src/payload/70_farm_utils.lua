@@ -96,8 +96,6 @@ end
 do
 local adConns={}
 local adLast=0
-local adSkip={["idle"]=true,["walk"]=true,["run"]=true,["move"]=true,["jump"]=true,["fall"]=true,["swim"]=true,["climb"]=true,["sit"]=true,["death"]=true,["die"]=true,["hurt"]=true,["hit"]=true,["stun"]=true,["spawn"]=true,["stand"]=true,["breathe"]=true,["turn"]=true,["emote"]=true,["equip"]=true,["sheathe"]=true,["stagger"]=true,["knockback"]=true,["flee"]=true}
-local adAtkKw={("attack"),("swing"),("slash"),("bite"),("claw"),("cast"),("strike"),("slam"),("shoot"),("lunge"),("swipe"),("combo"),("skill"),("ability"),("punch"),("kick"),("smash"),("roar"),("charge")}
 local adVfx={("telegraph"),("aoe"),("danger"),("warning"),("hitbox"),("slam"),("shockwave"),("meteor"),("strike"),("laser"),("beam"),("circle"),("ring"),("slash"),("blast")}
 local
 function adClearConns()
@@ -114,27 +112,99 @@ end
 return cn
 end
 local
-function adGetHitboxInfo(model,root)
+function adIsRedHitbox(obj)
+if not obj or not obj:IsA(("BasePart"))then
+return false
+end
+if obj.Transparency >=.95 or obj.Size .Magnitude <1.5 then
+return false
+end
+local ch=l.Character
+if ch and obj:IsDescendantOf(ch)then
+return false
+end
+local col=obj.Color
+local isRed=col.R >.55 and col.G <.45 and col.B <.45
+if isRed and not obj.CanCollide then
+return true
+end
+if obj:GetAttribute(("CobraVFXKind"))~=nil or obj:GetAttribute(("Hitbox"))~=nil or obj:GetAttribute(("Damage"))~=nil then
+return true
+end
+local nm=string.lower(obj.Name)
+for _,kw in ipairs(adVfx)do
+if string.find(nm,kw,1,true)then
+return true
+end
+end
+return false
+end
+local
+function adGetRoot(model)
+if not model then
+return nil,nil
+end
+local hum=model:IsA(("Humanoid"))and model or model:FindFirstChildOfClass(("Humanoid"))
+local m=hum and hum.Parent or model
+local root=(m and(m:FindFirstChild(("HumanoidRootPart"))or(m:IsA(("Model"))and m.PrimaryPart)))or nil
+return m,root,hum
+end
+local
+function adIsAlive(m,hum)
+if not m or not m.Parent or m==l.Character then
+return false
+end
+if c:GetPlayerFromCharacter(m)then
+return false
+end
+local hp=tonumber(m:GetAttribute(("Health")))
+if(hp and hp<=0)or m:GetAttribute(("_Dying"))or(hum and hum.Health <=0)then
+return false
+end
+return true
+end
+local
+function adFindEnemyForHitbox(obj)
+local cur=obj.Parent
+while cur and cur~=workspace do
+if b:HasTag(cur,("Mob"))or b:HasTag(cur,("Combatant"))then
+local m,root,hum=adGetRoot(cur)
+if root and adIsAlive(m,hum)then
+return m,root
+end
+end
+cur=cur.Parent
+end
+local pos=obj.Position
+local bestRoot,bestM,bestD2=nil,nil,25*25
+for _,tag in ipairs({("Mob"),("Combatant")})do
+for _,item in ipairs(b:GetTagged(tag))do
+local m,root,hum=adGetRoot(item)
+if root and adIsAlive(m,hum)then
+local d=root.Position -pos
+local d2=d.X *d.X +d.Z *d.Z
+if d2<bestD2 then bestD2=d2 bestRoot=root bestM=m
+end
+end
+end
+end
+return bestM,bestRoot
+end
+local
+function adGetHitboxDist(model,root,hitboxPart)
 local half=root and(math.max(root.Size .X ,root.Size .Z )*.5)or 2
-local atkRange=tonumber(model:GetAttribute(("AttackRange"))or model:GetAttribute(("Range"))or model:GetAttribute(("Radius"))or model:GetAttribute(("Reach")))
-if model:IsA(("Model"))then
+if model and model:IsA(("Model"))then
 local ok,ext=pcall(model.GetExtentsSize,model)
 if ok and typeof(ext)==("Vector3")then half=math.max(half,math.max(ext.X ,ext.Z )*.5)
 end
-for _,d in ipairs(model:GetDescendants())do
-if d:IsA(("BasePart"))then
-local n=string.lower(d.Name)
-if string.find(n,("hitbox"),1,true)or string.find(n,("attack"),1,true)or string.find(n,("hurtbox"),1,true)then half=math.max(half,math.max(d.Size .X ,d.Size .Z )*.5)
 end
-end
-end
-end
-local detectR=math.max(tonumber(C.AutoDodgeRadius)or 18,atkRange or(half+8))
-local behindD=math.max(tonumber(C.AutoDodgeDist)or 12,half+4.5)
-return detectR,math.clamp(behindD,4,35)
+local hbR=hitboxPart and(tonumber(hitboxPart:GetAttribute(("Radius")))or(math.max(hitboxPart.Size .X ,hitboxPart.Size .Z )*.5))or 0
+local detectR=math.max(tonumber(C.AutoDodgeRadius)or 18,hbR+4,half+6)
+local behindD=math.max(tonumber(C.AutoDodgeDist)or 12,half+hbR+3)
+return detectR,math.clamp(behindD,4,40),hbR
 end
 local
-function adTryStep(ch,hrp,p,targetPos,excl)
+function adTryStep(hrp,p,targetPos,excl)
 local delta=Vector3.new(targetPos.X -p.X ,0,targetPos.Z -p.Z )
 local mag=delta.Magnitude
 if mag<=1 then
@@ -172,7 +242,7 @@ if d2>r*r then
 return
 end
 adLast=now
-local dist=math.clamp(distOverride or tonumber(C.AutoDodgeDist)or 12,4,35)
+local dist=math.clamp(distOverride or tonumber(C.AutoDodgeDist)or 12,4,40)
 local excl={ch}
 if threatPart and threatPart.Parent then excl[2]=threatPart.Parent
 end
@@ -188,7 +258,7 @@ Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-(back*.75-right*.65)*dist,
 Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-(back*.75+right*.65)*dist,
 }
 for _,cand in ipairs(candidates)do
-local dest,step,mag=adTryStep(ch,hrp,p,cand,excl)
+local dest,step,mag=adTryStep(hrp,p,cand,excl)
 if dest and step>=math.min(4,mag*.5)then
 hrp.AssemblyLinearVelocity =Vector3.zero
 hrp.CFrame =CFrame.lookAt(dest,Vector3.new(threatPos.X ,dest.Y ,threatPos.Z ))
@@ -198,34 +268,47 @@ end
 end
 end
 local dir=(d2<.01)and hrp.CFrame .RightVector or(Vector3.new(dx,0,dz)).Unit
-local dest,step=adTryStep(ch,hrp,p,p+dir*dist,excl)
+local dest,step=adTryStep(hrp,p,p+dir*dist,excl)
 if dest and step>1 then
 hrp.AssemblyLinearVelocity =Vector3.zero
 hrp.CFrame =CFrame.new(dest)*(hrp.CFrame -hrp.CFrame .Position)
 end
 end
 local
-function adIsAttackAnim(track)
-if not track then
-return false
+function adOnHitbox(obj)
+if not C.AutoDodgeEnabled or not adIsRedHitbox(obj)then
+return
 end
-local anim=track.Animation
-local nm=string.lower(tostring((anim and anim.Name)or track.Name or ("")))
-for k in pairs(adSkip)do
-if string.find(nm,k,1,true)then
-return false
+local ch=l.Character
+local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
+if not hrp then
+return
+end
+local em,eroot=adFindEnemyForHitbox(obj)
+local detectR,behindD,hbR=adGetHitboxDist(em,eroot,obj)
+local dObj=obj.Position -hrp.Position
+local inHb=(dObj.X *dObj.X +dObj.Z *dObj.Z )<=math.max(detectR,hbR+5)^2
+if not inHb then
+return
+end
+if eroot and eroot.Parent then
+adDodgeFrom(eroot.Position,eroot,detectR,behindD)
+else
+adDodgeFrom(obj.Position,nil,detectR,math.max(tonumber(C.AutoDodgeDist)or 12,hbR+5))
 end
 end
-local prio=track.Priority
-if prio==Enum.AnimationPriority .Action or prio==Enum.AnimationPriority .Action2 or prio==Enum.AnimationPriority .Action3 or prio==Enum.AnimationPriority .Action4 then
-return true
+local
+function adWatchPart(obj)
+if not obj:IsA(("BasePart"))then
+return
 end
-for _,kw in ipairs(adAtkKw)do
-if string.find(nm,kw,1,true)then
-return true
+if adIsRedHitbox(obj)then adOnHitbox(obj)
 end
+adTrack(obj:GetPropertyChangedSignal(("Transparency")):Connect(
+function()
+if C.AutoDodgeEnabled and obj.Transparency <.95 then adOnHitbox(obj)
 end
-return prio~=Enum.AnimationPriority .Core and prio~=Enum.AnimationPriority .Idle and prio~=Enum.AnimationPriority .Movement
+end))
 end
 local
 function adHookMob(model)
@@ -235,22 +318,19 @@ end
 if c:GetPlayerFromCharacter(model)then
 return
 end
-local hum=model:IsA(("Humanoid"))and model or model:FindFirstChildOfClass(("Humanoid"))
-local root=hum and(hum.Parent and(hum.Parent :FindFirstChild(("HumanoidRootPart"))or hum.Parent .PrimaryPart))or(model:IsA(("Model"))and model.PrimaryPart)
-local anim=hum and(hum:FindFirstChildOfClass(("Animator"))or hum)
-if anim and anim.AnimationPlayed then
-adTrack(anim.AnimationPlayed :Connect(
-function(track)
-if C.AutoDodgeEnabled and root and root.Parent and adIsAttackAnim(track)then
-local hp=tonumber(model:GetAttribute(("Health")))
-if(hp and hp<=0)or model:GetAttribute(("_Dying"))or(hum and hum.Health <=0)then
-return
+for _,d in ipairs(model:GetDescendants())do
+if d:IsA(("BasePart"))then
+local nm=string.lower(d.Name)
+local col=d.Color
+if(col.R >.55 and col.G <.45 and col.B <.45)or string.find(nm,("hitbox"),1,true)or string.find(nm,("telegraph"),1,true)or string.find(nm,("aoe"),1,true)then adWatchPart(d)
 end
-local detectR,behindD=adGetHitboxInfo(hum and hum.Parent or model,root)
-adDodgeFrom(root.Position,root,detectR,behindD)
+end
+end
+adTrack(model.DescendantAdded :Connect(
+function(d)
+if C.AutoDodgeEnabled and d:IsA(("BasePart"))then adWatchPart(d)
 end
 end))
-end
 end
 local
 function adSet(v)
@@ -266,38 +346,7 @@ adTrack(b:GetInstanceAddedSignal(("Mob")):Connect(adHookMob))
 adTrack(b:GetInstanceAddedSignal(("Combatant")):Connect(adHookMob))
 adTrack(workspace.DescendantAdded :Connect(
 function(obj)
-if not C.AutoDodgeEnabled or not obj:IsA(("BasePart"))then
-return
-end
-if obj.Size .Magnitude <2 then
-return
-end
-local ch=l.Character
-if ch and obj:IsDescendantOf(ch)then
-return
-end
-local nm=string.lower(obj.Name)
-local hit=obj:GetAttribute(("CobraVFXKind"))~=nil or obj:GetAttribute(("Hitbox"))~=nil or obj:GetAttribute(("Damage"))~=nil
-if not hit then
-for _,kw in ipairs(adVfx)do
-if string.find(nm,kw,1,true)then hit=true break
-end
-end
-end
-if not hit and not obj.CanCollide and obj.Material ==Enum.Material .Neon and obj.Transparency >=.15 and obj.Transparency <.95 then
-local col=obj.Color
-if col.R >.65 and col.G <.45 then hit=true
-end
-end
-if hit then
-local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
-if hrp then
-local pad=tonumber(obj:GetAttribute(("Radius")))or(math.max(obj.Size .X ,obj.Size .Z )*.5)
-local detectR=math.max(tonumber(C.AutoDodgeRadius)or 18,pad+4)
-local d=obj.Position -hrp.Position
-if d.X *d.X +d.Z *d.Z <=detectR*detectR then adDodgeFrom(obj.Position,nil,detectR,math.max(tonumber(C.AutoDodgeDist)or 12,pad+5))
-end
-end
+if C.AutoDodgeEnabled and obj:IsA(("BasePart"))then adOnHitbox(obj)
 end
 end))
 f:Notify({Title =("Auto Dodge"),Content =("Activated"),Duration =2})
