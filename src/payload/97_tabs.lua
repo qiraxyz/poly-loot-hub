@@ -311,6 +311,18 @@ function(f)i(f)
 end})o:Slider({Title =("Stiffness (Density)"),Step =10,Value ={Min =10,Max =1000,Default =C.AntiKnockbackDensity },Callback =
 function(f)C.AntiKnockbackDensity =f s()T()
 end})
+local adSec=f:Section({Title =("Auto Dodge"),Box =true,BoxBorder =true,Opened =true})
+local adGrp=adSec:Group({})t.AutoDodgeEnabled =adGrp:Toggle({Title =("Enable Auto Dodge"),Value =C.AutoDodgeEnabled ==true,Callback =
+function(v)Z.AutoDodge(v)
+end})adGrp:Space()Z.Kb(adGrp,{Title =("Auto Dodge Key"),Value =C.AutoDodgeBind ,Callback =
+function(v)C.AutoDodgeBind =v s()
+end})adSec:Slider({Title =("Detect Radius"),Step =1,Value ={Min =6,Max =40,Default =C.AutoDodgeRadius },Callback =
+function(v)C.AutoDodgeRadius =v s()
+end})adSec:Slider({Title =("Dodge Distance"),Step =1,Value ={Min =4,Max =30,Default =C.AutoDodgeDist },Callback =
+function(v)C.AutoDodgeDist =v s()
+end})adSec:Slider({Title =("Cooldown (s)"),Step =.1,Value ={Min =.2,Max =3,Default =math.clamp(tonumber(C.AutoDodgeCooldown)or .8,.2,3)},Callback =
+function(v)C.AutoDodgeCooldown =v s()
+end})
 end))()
 end task.wait ()do((
 function()

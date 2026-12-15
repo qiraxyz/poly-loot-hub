@@ -367,6 +367,7 @@ local D={FlyEnabled =false;
 [("NoclipEnabled")]=false;
 [("NoclipBind")]=("None"),AutoLootEnabled =false,AutoCastEnabled =false,AutoCastRadius =40;
 [("AutoCastBind")]=("None"),CastPick ={};
+[("AutoDodgeEnabled")]=false,AutoDodgeBind =("None"),AutoDodgeRadius =18,AutoDodgeDist =12,AutoDodgeCooldown =.8;
 [("TabsOff")]={};
 [("LazyTabs")]=true,AutoSellOn =false;
 [("AutoSellRarity")]={Common =false;
@@ -1624,6 +1625,140 @@ if K.akChar then K.akChar :Disconnect()K.akChar =nil
 end f:Notify({Title =("Anti Knockback");
 [("Content")]=("Deactivated");
 [("Duration")]=2})
+end
+end
+do
+local adConns={}
+local adLast=0
+local adSkip={["idle"]=true,["walk"]=true,["run"]=true,["move"]=true,["jump"]=true,["fall"]=true,["swim"]=true,["climb"]=true,["sit"]=true,["death"]=true,["die"]=true,["hurt"]=true,["hit"]=true,["stun"]=true,["spawn"]=true}
+local adVfx={("telegraph"),("aoe"),("danger"),("warning"),("hitbox"),("slam"),("shockwave"),("meteor"),("strike"),("laser"),("beam"),("circle"),("ring"),("slash"),("blast")}
+local
+function adClearConns()
+for _,cn in ipairs(adConns)do pcall(
+function()cn:Disconnect()
+end)
+end
+adConns={}
+end
+local
+function adTrack(cn)
+if cn then adConns[#adConns+1]=KILL.track(cn)
+end
+return cn
+end
+local
+function adDodgeFrom(threatPos)
+if not C.AutoDodgeEnabled then
+return
+end
+local now=os.clock()
+local cd=math.clamp(tonumber(C.AutoDodgeCooldown)or .8,.2,3)
+if now-adLast<cd then
+return
+end
+local ch=l.Character
+local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
+local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
+if not hrp or not hum or hum.Health <=0 then
+return
+end
+local p=hrp.Position
+local dx,dz=p.X -threatPos.X ,p.Z -threatPos.Z
+local d2=dx*dx+dz*dz
+local r=tonumber(C.AutoDodgeRadius)or 18
+if d2>r*r then
+return
+end
+adLast=now
+local dir
+if d2<.01 then dir=hrp.CFrame .RightVector
+else dir=(Vector3.new(dx,0,dz)).Unit
+end
+local dist=math.clamp(tonumber(C.AutoDodgeDist)or 12,4,30)
+local rp=RaycastParams.new()
+rp.FilterType =Enum.RaycastFilterType .Exclude
+rp.FilterDescendantsInstances ={ch}
+local res=workspace:Raycast(p,dir*dist,rp)
+local step=res and math.max(0,(res.Position -p).Magnitude -2)or dist
+if step>1 then hrp.CFrame =hrp.CFrame +(dir*step)
+end
+end
+local
+function adIsAttackAnim(track)
+local anim=track and track.Animation
+local nm=string.lower(tostring((anim and anim.Name)or (track and track.Name)or ("")))
+for k in pairs(adSkip)do
+if string.find(nm,k,1,true)then
+return false
+end
+end
+return true
+end
+local
+function adHookMob(model)
+if not C.AutoDodgeEnabled or not model or model==l.Character then
+return
+end
+if c:GetPlayerFromCharacter(model)then
+return
+end
+local hum=model:IsA(("Humanoid"))and model or model:FindFirstChildOfClass(("Humanoid"))
+local root=hum and(hum.Parent and(hum.Parent :FindFirstChild(("HumanoidRootPart"))or hum.Parent .PrimaryPart))or(model:IsA(("Model"))and model.PrimaryPart)
+local anim=hum and(hum:FindFirstChildOfClass(("Animator"))or hum)
+if anim and anim.AnimationPlayed then
+adTrack(anim.AnimationPlayed :Connect(
+function(track)
+if C.AutoDodgeEnabled and root and root.Parent and adIsAttackAnim(track)then adDodgeFrom(root.Position)
+end
+end))
+end
+end
+local
+function adSet(v)
+adClearConns()
+C.AutoDodgeEnabled =v and true or false
+s()
+if C.AutoDodgeEnabled then
+for _,m in ipairs(b:GetTagged(("Mob")))do adHookMob(m)
+end
+for _,m in ipairs(b:GetTagged(("Combatant")))do adHookMob(m)
+end
+adTrack(b:GetInstanceAddedSignal(("Mob")):Connect(adHookMob))
+adTrack(b:GetInstanceAddedSignal(("Combatant")):Connect(adHookMob))
+adTrack(workspace.DescendantAdded :Connect(
+function(obj)
+if not C.AutoDodgeEnabled or not obj:IsA(("BasePart"))then
+return
+end
+local ch=l.Character
+if ch and obj:IsDescendantOf(ch)then
+return
+end
+local nm=string.lower(obj.Name)
+local hit=obj:GetAttribute(("CobraVFXKind"))~=nil
+if not hit then
+for _,kw in ipairs(adVfx)do
+if string.find(nm,kw,1,true)then hit=true break
+end
+end
+end
+if hit then
+local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
+if hrp then
+local pad=math.max(obj.Size .X ,obj.Size .Z )*.5
+local r=(tonumber(C.AutoDodgeRadius)or 18)+pad
+local d=obj.Position -hrp.Position
+if d.X *d.X +d.Z *d.Z <=r*r then adDodgeFrom(obj.Position)
+end
+end
+end
+end))
+f:Notify({Title =("Auto Dodge"),Content =("Activated"),Duration =2})
+else
+f:Notify({Title =("Auto Dodge"),Content =("Deactivated"),Duration =2})
+end
+end
+Z.AutoDodge =function(v)adSet(v)j(("AutoDodgeEnabled"),C.AutoDodgeEnabled )
 end
 end
 local
@@ -5630,6 +5765,18 @@ function(f)i(f)
 end})o:Slider({Title =("Stiffness (Density)"),Step =10,Value ={Min =10,Max =1000,Default =C.AntiKnockbackDensity },Callback =
 function(f)C.AntiKnockbackDensity =f s()T()
 end})
+local adSec=f:Section({Title =("Auto Dodge"),Box =true,BoxBorder =true,Opened =true})
+local adGrp=adSec:Group({})t.AutoDodgeEnabled =adGrp:Toggle({Title =("Enable Auto Dodge"),Value =C.AutoDodgeEnabled ==true,Callback =
+function(v)Z.AutoDodge(v)
+end})adGrp:Space()Z.Kb(adGrp,{Title =("Auto Dodge Key"),Value =C.AutoDodgeBind ,Callback =
+function(v)C.AutoDodgeBind =v s()
+end})adSec:Slider({Title =("Detect Radius"),Step =1,Value ={Min =6,Max =40,Default =C.AutoDodgeRadius },Callback =
+function(v)C.AutoDodgeRadius =v s()
+end})adSec:Slider({Title =("Dodge Distance"),Step =1,Value ={Min =4,Max =30,Default =C.AutoDodgeDist },Callback =
+function(v)C.AutoDodgeDist =v s()
+end})adSec:Slider({Title =("Cooldown (s)"),Step =.1,Value ={Min =.2,Max =3,Default =math.clamp(tonumber(C.AutoDodgeCooldown)or .8,.2,3)},Callback =
+function(v)C.AutoDodgeCooldown =v s()
+end})
 end))()
 end task.wait ()do((
 function()
@@ -6874,7 +7021,7 @@ local f={{("Fly"),("FlyBind");
 {("Auto Collect"),("AutoCollectBind"),("AutoCollectEnabled")};
 {("Inf Jump"),("InfJumpBind");
 ("InfJumpEnabled")},{("Auto Cast");
-("AutoCastBind"),("AutoCastEnabled")},{("Noclip"),("NoclipBind"),("NoclipEnabled")};
+("AutoCastBind"),("AutoCastEnabled")},{("Auto Dodge"),("AutoDodgeBind"),("AutoDodgeEnabled")},{("Noclip"),("NoclipBind"),("NoclipEnabled")};
 {("Vex"),("VXBind");
 ("VXEnabled")},{("Captain");
 ("CPBind");
@@ -6922,6 +7069,9 @@ local f=not C.InfJumpEnabled j(("InfJumpEnabled"),f)Z.InfJump (f)
 end
 if I==C.AutoCastBind and C.AutoCastBind ~=("None")then
 local f=not C.AutoCastEnabled C.AutoCastEnabled =f s()j(("AutoCastEnabled"),f)
+end
+if I==C.AutoDodgeBind and C.AutoDodgeBind ~=("None")then
+local f=not C.AutoDodgeEnabled j(("AutoDodgeEnabled"),f)Z.AutoDodge (f)
 end
 if I==C.NoclipBind and C.NoclipBind ~=("None")then
 local f=not C.NoclipEnabled j(("NoclipEnabled"),f)Z.Noclip (f)
@@ -6977,6 +7127,8 @@ pcall(R,false);
 pcall(Q,false);
 pcall(N,false);
 pcall(i,false);
+if Z.AutoDodge then pcall(Z.AutoDodge ,false)
+end
 pcall(cd,false);
 pcall(Ed,false);
 pcall(bd,false);
@@ -7017,6 +7169,8 @@ end
 if C.NoclipEnabled then N(true)j(("NoclipEnabled"),true)
 end
 if C.AntiKnockbackEnabled then i(true)j(("AntiKnockbackEnabled"),true)
+end
+if C.AutoDodgeEnabled and Z.AutoDodge then Z.AutoDodge (true)
 end
 if C.AutoSellOn and Z.SellInit then pcall(Z.SellInit ,true)j(("AutoSellOn"),true)
 end

@@ -93,6 +93,140 @@ end f:Notify({Title =("Anti Knockback");
 [("Duration")]=2})
 end
 end
+do
+local adConns={}
+local adLast=0
+local adSkip={["idle"]=true,["walk"]=true,["run"]=true,["move"]=true,["jump"]=true,["fall"]=true,["swim"]=true,["climb"]=true,["sit"]=true,["death"]=true,["die"]=true,["hurt"]=true,["hit"]=true,["stun"]=true,["spawn"]=true}
+local adVfx={("telegraph"),("aoe"),("danger"),("warning"),("hitbox"),("slam"),("shockwave"),("meteor"),("strike"),("laser"),("beam"),("circle"),("ring"),("slash"),("blast")}
+local
+function adClearConns()
+for _,cn in ipairs(adConns)do pcall(
+function()cn:Disconnect()
+end)
+end
+adConns={}
+end
+local
+function adTrack(cn)
+if cn then adConns[#adConns+1]=KILL.track(cn)
+end
+return cn
+end
+local
+function adDodgeFrom(threatPos)
+if not C.AutoDodgeEnabled then
+return
+end
+local now=os.clock()
+local cd=math.clamp(tonumber(C.AutoDodgeCooldown)or .8,.2,3)
+if now-adLast<cd then
+return
+end
+local ch=l.Character
+local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
+local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
+if not hrp or not hum or hum.Health <=0 then
+return
+end
+local p=hrp.Position
+local dx,dz=p.X -threatPos.X ,p.Z -threatPos.Z
+local d2=dx*dx+dz*dz
+local r=tonumber(C.AutoDodgeRadius)or 18
+if d2>r*r then
+return
+end
+adLast=now
+local dir
+if d2<.01 then dir=hrp.CFrame .RightVector
+else dir=(Vector3.new(dx,0,dz)).Unit
+end
+local dist=math.clamp(tonumber(C.AutoDodgeDist)or 12,4,30)
+local rp=RaycastParams.new()
+rp.FilterType =Enum.RaycastFilterType .Exclude
+rp.FilterDescendantsInstances ={ch}
+local res=workspace:Raycast(p,dir*dist,rp)
+local step=res and math.max(0,(res.Position -p).Magnitude -2)or dist
+if step>1 then hrp.CFrame =hrp.CFrame +(dir*step)
+end
+end
+local
+function adIsAttackAnim(track)
+local anim=track and track.Animation
+local nm=string.lower(tostring((anim and anim.Name)or (track and track.Name)or ("")))
+for k in pairs(adSkip)do
+if string.find(nm,k,1,true)then
+return false
+end
+end
+return true
+end
+local
+function adHookMob(model)
+if not C.AutoDodgeEnabled or not model or model==l.Character then
+return
+end
+if c:GetPlayerFromCharacter(model)then
+return
+end
+local hum=model:IsA(("Humanoid"))and model or model:FindFirstChildOfClass(("Humanoid"))
+local root=hum and(hum.Parent and(hum.Parent :FindFirstChild(("HumanoidRootPart"))or hum.Parent .PrimaryPart))or(model:IsA(("Model"))and model.PrimaryPart)
+local anim=hum and(hum:FindFirstChildOfClass(("Animator"))or hum)
+if anim and anim.AnimationPlayed then
+adTrack(anim.AnimationPlayed :Connect(
+function(track)
+if C.AutoDodgeEnabled and root and root.Parent and adIsAttackAnim(track)then adDodgeFrom(root.Position)
+end
+end))
+end
+end
+local
+function adSet(v)
+adClearConns()
+C.AutoDodgeEnabled =v and true or false
+s()
+if C.AutoDodgeEnabled then
+for _,m in ipairs(b:GetTagged(("Mob")))do adHookMob(m)
+end
+for _,m in ipairs(b:GetTagged(("Combatant")))do adHookMob(m)
+end
+adTrack(b:GetInstanceAddedSignal(("Mob")):Connect(adHookMob))
+adTrack(b:GetInstanceAddedSignal(("Combatant")):Connect(adHookMob))
+adTrack(workspace.DescendantAdded :Connect(
+function(obj)
+if not C.AutoDodgeEnabled or not obj:IsA(("BasePart"))then
+return
+end
+local ch=l.Character
+if ch and obj:IsDescendantOf(ch)then
+return
+end
+local nm=string.lower(obj.Name)
+local hit=obj:GetAttribute(("CobraVFXKind"))~=nil
+if not hit then
+for _,kw in ipairs(adVfx)do
+if string.find(nm,kw,1,true)then hit=true break
+end
+end
+end
+if hit then
+local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
+if hrp then
+local pad=math.max(obj.Size .X ,obj.Size .Z )*.5
+local r=(tonumber(C.AutoDodgeRadius)or 18)+pad
+local d=obj.Position -hrp.Position
+if d.X *d.X +d.Z *d.Z <=r*r then adDodgeFrom(obj.Position)
+end
+end
+end
+end))
+f:Notify({Title =("Auto Dodge"),Content =("Activated"),Duration =2})
+else
+f:Notify({Title =("Auto Dodge"),Content =("Deactivated"),Duration =2})
+end
+end
+Z.AutoDodge =function(v)adSet(v)j(("AutoDodgeEnabled"),C.AutoDodgeEnabled )
+end
+end
 local
 function Q(c)
 if K.inf then K.inf :Disconnect()K.inf =nil
