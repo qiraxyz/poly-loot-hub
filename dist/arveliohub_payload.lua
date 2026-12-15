@@ -368,7 +368,7 @@ local D={FlyEnabled =false;
 [("NoclipBind")]=("None"),AutoLootEnabled =false,AutoCastEnabled =false,AutoCastRadius =40;
 [("AutoCastBind")]=("None"),CastPick ={};
 [("AutoDodgeEnabled")]=false,AutoDodgeBind =("None"),AutoDodgeRadius =18,AutoDodgeDist =12,AutoDodgeCooldown =.8;
-[("MagnetFarmEnabled")]=false,MagnetFarmBind =("None"),MagnetRadius =120,MagnetSpeed =45,MagnetDist =8,MagnetPick ={};
+[("MagnetFarmEnabled")]=false,MagnetFarmBind =("None"),MagnetRadius =2000,MagnetSpeed =45,MagnetDist =8,MagnetPick ={};
 [("TabsOff")]={};
 [("LazyTabs")]=true,AutoSellOn =false;
 [("AutoSellRarity")]={Common =false;
@@ -1768,7 +1768,7 @@ KILL.spawn(
 function()
 local elapsed=0
 while elapsed<dur do
-if adDashId~=myId or not C.AutoDodgeEnabled or not hrp.Parent or not ch.Parent then
+if adDashId~=myId or(not C.AutoDodgeEnabled and not C.MagnetFarmEnabled)or not hrp.Parent or not ch.Parent then
 return
 end
 local dt=I.Heartbeat :Wait()
@@ -1936,6 +1936,12 @@ end
 end
 do
 local mfConn
+local mfSkip={}
+local mfLastGood=nil
+local mfProgPos=nil
+local mfProgAt=0
+local mfStuckCount=0
+local mfNoclipUntil=0
 local
 function mfFindTarget()
 local ch=l.Character
@@ -1943,8 +1949,9 @@ local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
 if not hrp then
 return nil
 end
+local now=os.clock()
 local p=hrp.Position
-local maxR=tonumber(C.MagnetRadius)or 120
+local maxR=tonumber(C.MagnetRadius)or 2000
 local bestR2=maxR*maxR
 local bestRoot,bestPos=nil,nil
 for _,tag in ipairs({("Mob"),("Combatant")})do
@@ -1955,7 +1962,8 @@ if m and m.Parent and m~=ch and not c:GetPlayerFromCharacter(m)then
 local hp=tonumber(m:GetAttribute(("Health")))
 if(not hp or hp>0)and not m:GetAttribute(("_Dying"))and(not hum or hum.Health >0)then
 local root=m:FindFirstChild(("HumanoidRootPart"))or(m:IsA(("Model"))and m.PrimaryPart)
-if root then
+if root and(not mfSkip[root]or now>=mfSkip[root])then
+mfSkip[root]=nil
 local d=root.Position -p
 local d2=d.X *d.X +d.Z *d.Z
 if d2<=bestR2 and(not Z.MagnetFilter or Z.MagnetFilter(m))then
@@ -1974,6 +1982,13 @@ local
 function mfSet(v)
 if mfConn then mfConn:Disconnect()mfConn=nil
 end
+K.farmNoclip(("magnet"),false)
+mfSkip={}
+mfLastGood=nil
+mfProgPos=nil
+mfProgAt=0
+mfStuckCount=0
+mfNoclipUntil=0
 C.MagnetFarmEnabled =v and true or false
 s()
 if C.MagnetFarmEnabled then
@@ -1986,7 +2001,10 @@ function()
 if not C.MagnetFarmEnabled then
 return
 end
-if os.clock()-((Z._adLast or 0))<.6 then
+local now=os.clock()
+if K.fo [("magnet")]and now>=mfNoclipUntil then K.farmNoclip(("magnet"),false)
+end
+if now-((Z._adLast or 0))<.6 then
 return
 end
 local ch=l.Character
@@ -1997,6 +2015,8 @@ return
 end
 local tRoot,tPos=mfFindTarget()
 if not tRoot or not tRoot.Parent then
+mfProgPos=nil
+mfStuckCount=0
 return
 end
 local hold=math.clamp(tonumber(C.MagnetDist)or 8,2,25)
@@ -2008,6 +2028,34 @@ local dx,dz=goal.X -p.X ,goal.Z -p.Z
 local distXZ=math.sqrt(dx*dx+dz*dz)
 hrp.CFrame =CFrame.lookAt(p,Vector3.new(tPos.X ,p.Y ,tPos.Z ))
 if distXZ>1.8 then
+if not mfProgPos then
+mfProgPos=p
+mfProgAt=now
+mfLastGood=mfLastGood or p
+elseif now-mfProgAt>=.45 then
+local moved=Vector3.new(p.X -mfProgPos.X ,0,p.Z -mfProgPos.Z ).Magnitude
+mfProgPos=p
+mfProgAt=now
+if moved<1.5 then
+mfStuckCount=mfStuckCount+1
+mfNoclipUntil=now+.65
+K.farmNoclip(("magnet"),true)
+hum.Jump =true
+if mfStuckCount>=2 then
+mfSkip[tRoot]=now+6
+mfStuckCount=0
+if mfLastGood then
+local backD=Vector3.new(mfLastGood.X -p.X ,0,mfLastGood.Z -p.Z ).Magnitude
+if backD>1.5 and backD<80 then adDashTo(ch,hrp,mfLastGood,nil)
+end
+end
+return
+end
+else
+mfStuckCount=0
+mfLastGood=p
+end
+end
 local dir=Vector3.new(dx/distXZ,0,dz/distXZ)
 local spd=math.clamp(tonumber(C.MagnetSpeed)or 45,15,120)
 hum:MoveTo(Vector3.new(goal.X ,p.Y ,goal.Z ))
@@ -2016,6 +2064,9 @@ hrp.AssemblyLinearVelocity =Vector3.new(dir.X *spd,curV.Y ,dir.Z *spd)
 if distXZ>4 and(curV.X *curV.X +curV.Z *curV.Z )<9 then hum.Jump =true
 end
 else
+mfProgPos=nil
+mfStuckCount=0
+mfLastGood=p
 hum:MoveTo(p)
 hrp.AssemblyLinearVelocity =Vector3.new(0,hrp.AssemblyLinearVelocity .Y ,0)
 end
@@ -6058,7 +6109,7 @@ local mfGrp=mfSec:Group({})t.MagnetFarmEnabled =mfGrp:Toggle({Title =("Enable Ma
 function(v)Z.MagnetFarm(v)
 end})mfGrp:Space()Z.Kb(mfGrp,{Title =("Magnet Farm Key"),Value =C.MagnetFarmBind ,Callback =
 function(v)C.MagnetFarmBind =v s()
-end})mfSec:Slider({Title =("Search Radius"),Step =5,Value ={Min =20,Max =300,Default =C.MagnetRadius },Callback =
+end})mfSec:Slider({Title =("Search Radius"),Step =25,Value ={Min =20,Max =5000,Default =math.clamp(tonumber(C.MagnetRadius)or 2000,20,5000)},Callback =
 function(v)C.MagnetRadius =v s()
 end})mfSec:Slider({Title =("Move Speed"),Step =5,Value ={Min =15,Max =120,Default =C.MagnetSpeed },Callback =
 function(v)C.MagnetSpeed =v s()
