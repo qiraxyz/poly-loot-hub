@@ -228,6 +228,8 @@ if Z.SetAccent then pcall(Z.SetAccent ,C.AccentCol or("DC3232"))
 end
 j(("NotifyEnabled"),C.NotifyEnabled ==true);
 j(("KeyWidget"),C.KeyWidget ==true);
+j(("AutoHideMenu"),C.AutoHideMenu ==true);
+j(("AutoExec"),C.AutoExec ==true);
 if t.KW and t.KW .refresh then pcall(t.KW .refresh )
 end
 end
@@ -289,6 +291,12 @@ end
 task.defer (
 function()
 Z.Restore ()
+if C.AutoHideMenu then
+local key=(C.MenuBind ==("Zero")and ("0"))or tostring (C.MenuBind or ("0"))
+pcall(
+function()dd:Notify({Title =("arveliohub"),Content =("Menu hidden. Press [%s] to open."):format(key),Duration =5,Force =true})
+end)
+end
 if C.AutoExec then pcall(Z.QueueExec)
 end
 local f=(getgenv()).ARVELIOHUB_LOADED_CONFIG 

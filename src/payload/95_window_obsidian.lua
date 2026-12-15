@@ -608,8 +608,8 @@ local realWindow = library:CreateWindow({
   Icon = "crosshair",
   NotifySide = "Right",
   Size = UDim2.fromOffset(width, height),
-  ToggleKeybind = Enum.KeyCode[C.MenuBind] or Enum.KeyCode.RightControl,
-  AutoShow = C.AutoHideMenu == false,
+  ToggleKeybind = Enum.KeyCode[C.MenuBind] or Enum.KeyCode.Zero,
+  AutoShow = C.AutoHideMenu ~= true,
 })
 
 local dd = setmetatable({

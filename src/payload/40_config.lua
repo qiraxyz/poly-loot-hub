@@ -101,7 +101,7 @@ local D={FlyEnabled =false;
 [("MerchBuyOn")]=false,MerchBuyKeys ={},MerchPos ={};
 [("StaffWatch")]=false,StaffNotify =false;
 [("StaffLeave")]=false;
-[("MenuBind")]=("RightControl");
+[("MenuBind")]=("Zero");
 [("NotifyEnabled")]=false;
 [("KeyWidget")]=false,KeyWidgetX =.99,KeyWidgetY =.35,BossWidget =false;
 [("BossWidgetX")]=.99,BossWidgetY =.55;
@@ -112,7 +112,7 @@ local D={FlyEnabled =false;
 [("EspDist")]=1000,EspVexCol =("36E07A"),EspKrakenCol =("2F8CFF"),AccentCol =("DC3232");
 [("EspArrows")]=false;
 [("EspArrowR")]=90,EspArrowD =15000,BossSignPos ={},MenuW =0;
-[("MenuH")]=0,AutoHideMenu =true,AutoExec =false;
+[("MenuH")]=0,AutoHideMenu =false,AutoExec =false;
 [("AutoExecURL")]=("")}
 for f,c in pairs(D)do
 (getgenv())[f]=c

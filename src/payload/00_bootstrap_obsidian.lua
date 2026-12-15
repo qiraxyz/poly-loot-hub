@@ -42,7 +42,7 @@ local f = arveliohubRequire(arveliohubObsidianURL)
 do
   local notify = f.Notify
   f.Notify = function(self, info)
-    if not (getgenv()).NotifyEnabled then
+    if not (getgenv()).NotifyEnabled and not (type(info) == "table" and info.Force) then
       return nil
     end
     if type(info) == "table" then

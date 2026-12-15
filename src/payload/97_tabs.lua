@@ -10,7 +10,7 @@ return dd:Section({Title =f;
 end)I=(E and Y)or false Z._folds [f]=I
 end
 return I or dd
-end dd:SetToggleKey(Enum.KeyCode [C.MenuBind ]or Enum.KeyCode .RightControl )KILL.spawn(
+end dd:SetToggleKey(Enum.KeyCode [C.MenuBind ]or Enum.KeyCode .Zero )KILL.spawn(
 function()
 local f,c
 while task.wait (2)do
@@ -1239,7 +1239,7 @@ local I=c:Section({Title =("Menu");
 [("Box")]=true,BoxBorder =true;
 [("Opened")]=true})Z.Kb (I,{Title =("Menu Toggle Key"),Value =C.MenuBind ,Callback =
 function(f)C.MenuBind =f s()pcall(
-function()dd:SetToggleKey(Enum.KeyCode [f]or Enum.KeyCode .RightControl )
+function()dd:SetToggleKey(Enum.KeyCode [f]or Enum.KeyCode .Zero )
 end)
 end})
 local E=I:Group({})t.NotifyEnabled =E:Toggle({Title =("Notifications"),Value =C.NotifyEnabled ==true,Callback =
@@ -1510,8 +1510,12 @@ function()cfgAutoloadSet (nil)cfgRefresh ()cfgDone (f,("Config"),("Autoload clea
 end})M:Space()M:Button({Title =("Refresh config list"),Icon =("refresh-cw"),Justify =("Center"),Callback =
 function()cfgRefresh ()cfgDone (f,("Config"),("List refreshed"))
 end})
-local p=X:Group({})t.AutoHideMenu =p:Toggle({Title =("Hide menu on load"),Desc =("The menu starts closed every time the script loads"),Value =C.AutoHideMenu ~=false,Callback =
-function(f)C.AutoHideMenu =f s()
+local p=X:Group({})t.AutoHideMenu =p:Toggle({Title =("Hide menu on load"),Desc =("The menu starts closed every time the script loads"),Value =C.AutoHideMenu ==true,Callback =
+function(v)C.AutoHideMenu =v s()
+local key=(C.MenuBind ==("Zero")and ("0"))or tostring (C.MenuBind or ("0"))
+pcall(
+function()f:Notify({Title =("Hide menu on load"),Content =v and (("Menu will start hidden. Press [%s] to open."):format(key))or ("Menu will open on load."),Duration =3,Force =true})
+end)
 end})p:Space()t.AutoExec =p:Toggle({Title =("Auto execute after teleport"),Desc =("Re-runs the script on the next server and autoloads your saved config"),Value =C.AutoExec ==true,Callback =
 function(v)
 C.AutoExec =v s()
