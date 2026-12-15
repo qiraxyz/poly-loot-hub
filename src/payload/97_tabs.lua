@@ -332,6 +332,8 @@ end})mfSec:Slider({Title =("Search Radius"),Step =5,Value ={Min =20,Max =300,Def
 function(v)C.MagnetRadius =v s()
 end})mfSec:Slider({Title =("Move Speed"),Step =5,Value ={Min =15,Max =120,Default =C.MagnetSpeed },Callback =
 function(v)C.MagnetSpeed =v s()
+end})mfSec:Slider({Title =("Safe Distance (studs)"),Desc =("Distance behind target to stay while attacking"),Step =1,Value ={Min =2,Max =25,Default =C.MagnetDist },Callback =
+function(v)C.MagnetDist =v s()
 end})do
 local vals={("Chicken"),("Sheep"),("Cow"),("Pig"),("Wolf"),("Bear"),("Bat"),("Skeleton"),("Snail"),("Silverfish"),("Gargoyle"),("Frog"),("Tiger"),("Crocodile"),("Cobra"),("Gorilla"),("Moth"),("Phantom Dog"),("Chupacabra"),("Specter"),("Haunted Tree"),("Coral Turtle"),("Divecrab"),("Bloomlotl"),("Octopus"),("Reef Lobster"),("Coral Knight"),("Crow"),("Mimic"),("Wraith"),("King Chicken"),("Spider"),("Triple Head Cobra"),("Cursed Owl"),("Skullcrab"),("Pumpkin Golem"),("Headless Horseman"),("Living Pumpkin"),("Vex (Archmage)"),("Captain Blackpowder"),("Abyssor (Kraken)"),("Other enemies")}
 local cur={}

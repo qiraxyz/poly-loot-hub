@@ -542,7 +542,7 @@ local D={FlyEnabled =false;
 [("NoclipBind")]=("None"),AutoLootEnabled =false,AutoCastEnabled =false,AutoCastRadius =40;
 [("AutoCastBind")]=("None"),CastPick ={};
 [("AutoDodgeEnabled")]=false,AutoDodgeBind =("None"),AutoDodgeRadius =18,AutoDodgeDist =12,AutoDodgeCooldown =.8;
-[("MagnetFarmEnabled")]=false,MagnetFarmBind =("None"),MagnetRadius =120,MagnetSpeed =45,MagnetPick ={};
+[("MagnetFarmEnabled")]=false,MagnetFarmBind =("None"),MagnetRadius =120,MagnetSpeed =45,MagnetDist =8,MagnetPick ={};
 [("TabsOff")]={};
 [("LazyTabs")]=true,AutoSellOn =false;
 [("AutoSellRarity")]={Common =false;
@@ -2120,7 +2120,7 @@ function(dt)
 if not C.MagnetFarmEnabled then
 return
 end
-if os.clock()-((Z._adLast or 0))<.35 then
+if os.clock()-((Z._adLast or 0))<.6 then
 return
 end
 local ch=l.Character
@@ -2133,15 +2133,16 @@ local tRoot,tPos=mfFindTarget()
 if not tRoot or not tRoot.Parent then
 return
 end
+local hold=math.clamp(tonumber(C.MagnetDist)or 8,2,25)
 local lv=tRoot.CFrame .LookVector
 local flat=Vector3.new(lv.X ,0,lv.Z )
-local goal=flat.Magnitude >.01 and(tPos-flat.Unit *4)or tPos
+local goal=flat.Magnitude >.01 and(tPos-flat.Unit *hold)or tPos
 local p=hrp.Position
 local delta=Vector3.new(goal.X -p.X ,goal.Y -p.Y ,goal.Z -p.Z )
 local dist=delta.Magnitude
 local spd=math.clamp(tonumber(C.MagnetSpeed)or 45,15,120)
 local step=math.min(dist,spd*math.min(dt,.1))
-local nextPos=(dist<=4)and goal or(p+delta.Unit *step)
+local nextPos=(dist<=1.5)and goal or(p+delta.Unit *step)
 hrp.AssemblyLinearVelocity =Vector3.zero
 hrp.CFrame =CFrame.lookAt(nextPos,Vector3.new(tPos.X ,nextPos.Y ,tPos.Z ))
 end))
@@ -6182,6 +6183,8 @@ end})mfSec:Slider({Title =("Search Radius"),Step =5,Value ={Min =20,Max =300,Def
 function(v)C.MagnetRadius =v s()
 end})mfSec:Slider({Title =("Move Speed"),Step =5,Value ={Min =15,Max =120,Default =C.MagnetSpeed },Callback =
 function(v)C.MagnetSpeed =v s()
+end})mfSec:Slider({Title =("Safe Distance (studs)"),Desc =("Distance behind target to stay while attacking"),Step =1,Value ={Min =2,Max =25,Default =C.MagnetDist },Callback =
+function(v)C.MagnetDist =v s()
 end})do
 local vals={("Chicken"),("Sheep"),("Cow"),("Pig"),("Wolf"),("Bear"),("Bat"),("Skeleton"),("Snail"),("Silverfish"),("Gargoyle"),("Frog"),("Tiger"),("Crocodile"),("Cobra"),("Gorilla"),("Moth"),("Phantom Dog"),("Chupacabra"),("Specter"),("Haunted Tree"),("Coral Turtle"),("Divecrab"),("Bloomlotl"),("Octopus"),("Reef Lobster"),("Coral Knight"),("Crow"),("Mimic"),("Wraith"),("King Chicken"),("Spider"),("Triple Head Cobra"),("Cursed Owl"),("Skullcrab"),("Pumpkin Golem"),("Headless Horseman"),("Living Pumpkin"),("Vex (Archmage)"),("Captain Blackpowder"),("Abyssor (Kraken)"),("Other enemies")}
 local cur={}

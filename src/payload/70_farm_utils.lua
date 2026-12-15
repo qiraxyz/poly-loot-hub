@@ -411,7 +411,7 @@ function(dt)
 if not C.MagnetFarmEnabled then
 return
 end
-if os.clock()-((Z._adLast or 0))<.35 then
+if os.clock()-((Z._adLast or 0))<.6 then
 return
 end
 local ch=l.Character
@@ -424,15 +424,16 @@ local tRoot,tPos=mfFindTarget()
 if not tRoot or not tRoot.Parent then
 return
 end
+local hold=math.clamp(tonumber(C.MagnetDist)or 8,2,25)
 local lv=tRoot.CFrame .LookVector
 local flat=Vector3.new(lv.X ,0,lv.Z )
-local goal=flat.Magnitude >.01 and(tPos-flat.Unit *4)or tPos
+local goal=flat.Magnitude >.01 and(tPos-flat.Unit *hold)or tPos
 local p=hrp.Position
 local delta=Vector3.new(goal.X -p.X ,goal.Y -p.Y ,goal.Z -p.Z )
 local dist=delta.Magnitude
 local spd=math.clamp(tonumber(C.MagnetSpeed)or 45,15,120)
 local step=math.min(dist,spd*math.min(dt,.1))
-local nextPos=(dist<=4)and goal or(p+delta.Unit *step)
+local nextPos=(dist<=1.5)and goal or(p+delta.Unit *step)
 hrp.AssemblyLinearVelocity =Vector3.zero
 hrp.CFrame =CFrame.lookAt(nextPos,Vector3.new(tPos.X ,nextPos.Y ,tPos.Z ))
 end))
