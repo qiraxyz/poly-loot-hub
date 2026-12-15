@@ -51,7 +51,7 @@ end S.sf ={on =false;
 [("center")]=nil;
 [("startedAt")]=0;
 [("channel")]=5,wr =6.5;
-[("retreat")]=false}task.spawn (
+[("retreat")]=false}KILL.spawn(
 function()
 local f=F:WaitForChild(("Quest_Engine"),30)
 local c=f and f:WaitForChild(("Remotes"),10)
@@ -289,7 +289,7 @@ function()f:Notify({Title =("Archmage Vex"),Content =tostring(c);
 [("Duration")]=5})
 end)
 end
-end task.spawn (
+end KILL.spawn(
 function()
 local f=F:WaitForChild(("Quest_Engine"),30)
 local c=f and f:WaitForChild(("Remotes"),10)
@@ -527,7 +527,7 @@ end
 end)
 end
 local
-function h()I.busy =true I.lastSummon =os.clock ()task.spawn (
+function h()I.busy =true I.lastSummon =os.clock ()KILL.spawn(
 function()
 local f,c=pcall(
 function()
@@ -734,7 +734,7 @@ end
 if d-I.lastSummon <8 then
 return
 end h()
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.1)do pcall(u)
 end

@@ -67,7 +67,7 @@ end f:Notify({Title =("Auto Attack");
 [("Duration")]=2})
 end
 function Z.AutoAttack(f)L(f)j(("AutoAttackEnabled"),f)
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.1)do
 if C.AutoAttackEnabled and not(getgenv()).kw_atk_on then pcall(

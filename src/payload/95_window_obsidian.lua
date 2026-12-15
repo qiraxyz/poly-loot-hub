@@ -585,6 +585,7 @@ local realWindow = library:CreateWindow({
   NotifySide = "Right",
   Size = UDim2.fromOffset(width, height),
   ToggleKeybind = Enum.KeyCode[C.MenuBind] or Enum.KeyCode.RightControl,
+  AutoShow = C.AutoHideMenu == false,
 })
 
 local dd = setmetatable({
@@ -768,7 +769,7 @@ do
     return node
   end
 
-  task.spawn(function()
+  KILL.spawn(function()
     while task.wait(0.5) do
       local list = Z._lazyList
       for index = #list, 1, -1 do
@@ -779,7 +780,7 @@ do
         end)
         if selected then
           table.remove(list, index)
-          task.spawn(function()
+          KILL.spawn(function()
             pcall(applyRoot, node)
           end)
         end

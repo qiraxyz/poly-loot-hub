@@ -2,7 +2,8 @@
 
 Source satu file ±6.000 baris sudah dipecah menjadi modul-modul kecil, ditambah
 **library loader** dan **build script** yang menyatukannya kembali menjadi satu
-payload. Seluruh branding menu sekarang memakai nama **arveliohub**.
+payload. Seluruh branding menu memakai nama **arveliohub** dan UI-nya memakai
+**Obsidian** (varian WindUI sudah dihapus).
 
 > Script ini adalah cheat/exploit Roblox. Repo ini hanya berisi hasil analisis
 > statis + refactor; tidak dijalankan di Roblox. Pemakaian melanggar ToS Roblox
@@ -12,28 +13,27 @@ payload. Seluruh branding menu sekarang memakai nama **arveliohub**.
 
 ```
 lib/loader.lua              library loader (fetch, cache, retry, compose, run)
-lib/ObsidianOld.luau        library menu Obsidian (dipakai varian Obsidian)
+lib/ObsidianOld.luau        library menu Obsidian (satu-satunya UI)
 src/loader_entry.lua        entrypoint loader: ambil payload lalu jalankan
-src/manifest.json           urutan modul untuk build WindUI
-src/manifest_obsidian.json  urutan modul untuk build Obsidian
-src/payload/*.lua           modul payload (21 file, tiap file valid Lua)
+src/manifest.json           urutan modul untuk build
+src/payload/*.lua           modul payload (19 file, tiap file valid Lua)
 tools/build.py              gabungkan modul -> dist/*.lua (single file)
-dist/arveliohub_payload.lua    payload WindUI jadi satu code
+dist/arveliohub_payload.lua    payload Obsidian jadi satu code
 dist/arveliohub_loader.lua     loader satu file (ambil payload via URL)
-dist/arveliohub_all_in_one.lua loader + payload WindUI tertanam
-dist/arveliohub_obsidian.lua   payload varian Obsidian jadi satu code
-dist/arveliohub_obsidian_all_in_one.lua loader + payload Obsidian tertanam
+dist/arveliohub_all_in_one.lua loader + payload tertanam
+dist/arveliohub_obsidian.lua / arveliohub_obsidian_all_in_one.lua
+                               alias kompatibilitas untuk dua file di atas
 ```
 
 ## Urutan modul
 
 | # | Modul | Isi |
 |---|-------|-----|
-| 00 | `00_bootstrap` / `00_bootstrap_obsidian` | fetch WindUI, atau fetch Obsidian + patch `Notify` + palet hitam |
-| 10 | `10_services` | service, LocalPlayer, Camera |
+| 00 | `00_bootstrap_obsidian` | fetch Obsidian, patch `Notify`, palet hitam |
+| 10 | `10_services` | service, LocalPlayer, Camera, registry kill-switch |
 | 20 | `20_hud` | HUD AFK/FPS + anti-idle |
 | 30 | `30_remote` | remote `WeaponAttack` |
-| 40 | `40_config` | default config + save/load |
+| 40 | `40_config` | default config, named configs, autoload |
 | 50 | `50_core` | state inti, proxy `getgenv`, helper notify/keybind |
 | 60 | `60_collect` | item DB + auto collect |
 | 70 | `70_farm_utils` | cek lock dungeon + noclip farm |
@@ -44,16 +44,16 @@ dist/arveliohub_obsidian_all_in_one.lua loader + payload Obsidian tertanam
 | 92 | `92_dark_dungeon` | auto farm Dark Dungeon |
 | 93 | `93_pumpkin_dungeon` | auto farm Pumpkin (Halloween) |
 | 94 | `94_dungeon_retry` | listener hasil dungeon / auto repeat |
-| 95 | `95_window` / `95_window_obsidian` | window WindUI, atau window Obsidian + adapter kompatibel |
+| 95 | `95_window_obsidian` | window Obsidian + adapter API ala WindUI |
 | 96 | `96_tab_api` | helper tab/section |
-| 97 | `97_tabs` | isi semua tab + watcher |
-| 99 | `99_finalize` | init sesi + restore config |
+| 97 | `97_tabs` | isi semua tab, watcher, dan config manager |
+| 99 | `99_finalize` | restore fitur, auto execute, kill script |
 
 Semua modul **compile bersih satu per satu** (`load()` OK). Saat runtime mereka
 berbagi satu chunk, jadi modul awal mendefinisikan local yang dipakai modul
 berikutnya — sama seperti source aslinya, hanya dipisah per file.
 
-`97_tabs.lua` tetap besar (≈1.400 baris) karena di source asli memang **satu
+`97_tabs.lua` tetap besar (≈1.500 baris) karena di source asli memang **satu
 fungsi** (`Z.fold`) yang membangun seluruh isi tab. Memecahnya lagi butuh
 refactor semantik (memindahkan closure/upvalue), bukan sekadar potong file.
 
@@ -67,22 +67,20 @@ Menghasilkan lima file di `dist/`:
 
 | File | Ukuran | Keterangan |
 |------|--------|------------|
-| `arveliohub_payload.lua` | ±171 KB | seluruh payload WindUI dalam satu file |
-| `arveliohub_loader.lua` | ±5.4 KB | loader yang mengunduh payload |
-| `arveliohub_all_in_one.lua` | ±172 KB | loader + payload WindUI tertanam |
-| `arveliohub_obsidian.lua` | ±183 KB | seluruh payload varian Obsidian dalam satu file |
-| `arveliohub_obsidian_all_in_one.lua` | ±188 KB | loader + payload Obsidian tertanam |
+| `arveliohub_payload.lua` | ±198 KB | seluruh payload Obsidian dalam satu file |
+| `arveliohub_loader.lua` | ±5.7 KB | loader yang mengunduh payload |
+| `arveliohub_all_in_one.lua` | ±203 KB | loader + payload tertanam |
+| `arveliohub_obsidian.lua` | ±198 KB | alias payload utama |
+| `arveliohub_obsidian_all_in_one.lua` | ±203 KB | alias all-in-one |
 
 Build script menulis ulang kelima output di `dist/` pada setiap build.
 
-## Varian menu Obsidian
+## Adapter Obsidian
 
-Payload WindUI tetap tersedia. Varian Obsidian memakai `lib/ObsidianOld.luau`
-untuk window, tab, section, dan seluruh kontrol, tetapi isi tab di
-`97_tabs.lua` tidak ditulis ulang: `95_window_obsidian.lua` adalah adapter yang
-memetakan API WindUI ke Obsidian.
+Isi tab di `97_tabs.lua` tidak ditulis ulang: `95_window_obsidian.lua` adalah
+adapter yang memetakan API WindUI ke Obsidian.
 
-| WindUI (dipakai `97_tabs.lua`) | Adapter Obsidian |
+| API yang dipakai `97_tabs.lua` | Adapter Obsidian |
 |--------------------------------|------------------|
 | `window:Section{...}:Tab{...}` | folder adapter -> `Window:AddTab` |
 | `tab:Section{Title,Icon}` | `Tab:AddGroupbox` (kolom kiri/kanan bergantian) |
@@ -102,24 +100,66 @@ Detail penting:
   mengubahnya menjadi array string agar callback di `97_tabs.lua` tetap benar.
 - Tab Obsidian tidak punya `.Selected`; adapter menghitungnya dari
   `Library.ActiveTab`, sehingga lazy-tab tetap bekerja.
-- `option:Set(value, false)` versi WindUI dipetakan ke `SetValue` Obsidian
-  tanpa memicu callback (dipakai saat reset/restore config).
+- `option:Set(value, false)` dipetakan ke `SetValue` Obsidian tanpa memicu
+  callback (dipakai saat refresh daftar config).
+
+## Config manager
+
+Tab **Settings → Configurations** berisi:
+
+- **Create / save current settings** — simpan seluruh nilai setting ke config
+  bernama.
+- **Select config** — dropdown daftar config yang tersimpan.
+- **Load selected config** — terapkan nilai config ke sesi sekarang dan
+  hidupkan/matikan fitur sesuai isinya.
+- **Overwrite selected config** — timpa config yang sudah ada dengan setting
+  saat ini.
+- **Delete selected config** — hapus file config (sekaligus membersihkan
+  autoload jika menunjuk ke config itu).
+- **Set selected as autoload** / **Clear autoload** — pilih config yang
+  diterapkan otomatis setiap script dijalankan.
+- **Refresh config list** — pindai ulang folder config.
+
+Penyimpanan:
+
+```
+kw_free/configs/<nama>.json   snapshot semua key setting
+kw_free/autoload.txt          nama config yang di-autoload
+kw_free/config.json           config lama (tetap dibaca untuk kompatibilitas)
+```
+
+Saat script start, urutannya: default → `config.json` → config autoload. Jadi
+setelah rejoin/teleport, setting langsung kembali tanpa diatur manual.
+
+## Auto execute, auto hide, dan kill
+
+- **Auto execute after teleport** memakai `queue_on_teleport` (fallback:
+  `queueonteleport` / `syn.queue_on_teleport`) untuk menjalankan ulang payload di
+  server berikutnya. Karena config autoload sudah tersimpan, setting ikut pulih.
+- **Script URL** opsional. Kosongkan untuk memakai URL payload default; loader
+  juga mengisi `getgenv().ARVELIOHUB_SELF_URL` supaya URL asal terdeteksi.
+- **Hide menu on load** (default aktif) membuat menu selalu mulai tertutup;
+  Obsidian dipanggil dengan `AutoShow = false`.
+- **Kill Script** menghentikan seluruh fitur, membatalkan task/connection yang
+  dilacak, meng-unload Obsidian, menghapus HUD/keybind widget, dan membersihkan
+  antrean auto execute.
 
 ## Tema dan performa
 
 - **Background hitam**: `00_bootstrap_obsidian.lua` menulis `Library.Scheme`
   langsung — `BackgroundColor = (0,0,0)`, `MainColor = (18,18,18)`,
-  `OutlineColor = (45,45,45)`, `FontColor` terang. Varian WindUI memakai tema
-  `arveliohub` turunan `Dark` dengan background `(0,0,0)`.
+  `OutlineColor = (45,45,45)`, `FontColor` terang.
 - **Accent berwarna**: `AccentColor = (125,85,255)` dipakai untuk toggle aktif,
-  slider, tombol, dan highlight di kedua varian.
+  slider, tombol, dan highlight.
 - **Tanpa snow/winter**: seluruh hook overlay snow, frost, cursor sparkle, dan
   palet winter sudah dihapus dari payload. Tidak ada lagi `Heartbeat` loop yang
   membuat/menganimasikan part salju.
+- **Tanpa WindUI**: menu tidak lagi mengunduh library eksternal WindUI; hanya
+  Obsidian yang dipakai.
 - **Lazy tabs**: tab berat baru dibangun saat pertama kali dibuka. Interval
-  polling lazy tab dilonggarkan ke 0.5 detik agar idle cost lebih kecil.
-- **Tanpa update tema berulang**: palet dipasang sekali saat bootstrap, bukan
-  setiap kali config di-reset.
+  polling lazy tab 0.5 detik agar idle cost kecil.
+- **Kill switch ringan**: task dan connection hanya didaftarkan, tidak menambah
+  loop baru.
 
 Library Obsidian diambil saat runtime dari
 `https://raw.githubusercontent.com/qiraxyz/poly-loot-hub/main/lib/ObsidianOld.luau`
@@ -127,24 +167,7 @@ Library Obsidian diambil saat runtime dari
 memakai Lucide yang diunduh library tersebut; tanpa koneksi ikon saja yang
 hilang, menu tetap tampil.
 
-Build varian Obsidian:
-
-```powershell
-python tools/build.py
-# hasil: dist/arveliohub_obsidian.lua
-```
-
-Pemakaian:
-
-```lua
-loadstring(game:HttpGet("https://host/arveliohub_obsidian.lua"))()
--- atau tanpa loader tambahan:
-loadstring(game:HttpGet("https://host/arveliohub_obsidian_all_in_one.lua"))()
-```
-
 ## Pakai loader
-
-Loader satu file (payload diambil dari URL):
 
 ```lua
 -- default: raw.githubusercontent.com/qiraxyz/poly-loot-hub/main/dist/arveliohub_payload.lua
@@ -187,10 +210,10 @@ berprefix `[nama-loader]`.
 
 - Setiap `src/payload/*.lua`, `lib/loader.lua`, `src/loader_entry.lua`, dan
   kelima file `dist/` sudah dicek dengan `load()` (Lua 5.5) -> semua valid.
-- Loader diuji dengan mock `game:HttpGet` + `getgenv` -> berhasil fetch,
-  compose, dan run payload.
+- Config manager diuji runtime: create/save, list, load, autoload, apply, dan
+  delete (termasuk pembersihan autoload).
 - Adapter Obsidian diuji dengan mock library: tab, section, group, toggle,
   slider, dropdown single/multi, input, button, keybind, colorpicker,
   paragraph, notify, `SetToggleKey`, `Size`, dan lazy stub.
 - Tidak ada webhook/`PostAsync`/exfiltrasi; satu-satunya URL runtime adalah
-  WindUI/Obsidian dan (opsional) lokasi payload.
+  library Obsidian dan (opsional) lokasi payload.

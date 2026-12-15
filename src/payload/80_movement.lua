@@ -86,7 +86,7 @@ if f.KeyCode ==Enum.KeyCode .E and x.vertical ==1 then x.vertical =0
 end
 if f.KeyCode ==Enum.KeyCode .Q and x.vertical ==-1 then x.vertical =0
 end
-end)task.spawn (
+end)KILL.spawn(
 function()
 while x.active do I.RenderStepped :Wait()
 local f=l.Character 

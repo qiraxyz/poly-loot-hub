@@ -194,6 +194,10 @@ local env = entryEnv()
 local payloadUrl = env.ARVELIOHUB_PAYLOAD_URL
   or "https://raw.githubusercontent.com/qiraxyz/poly-loot-hub/main/dist/arveliohub_payload.lua"
 
+-- Let the payload know where it came from so "Auto execute after teleport" can
+-- queue the same script without the user filling in a URL.
+env.ARVELIOHUB_SELF_URL = payloadUrl
+
 local loader = Loader.new({
   name = "arveliohub",
   url = payloadUrl,

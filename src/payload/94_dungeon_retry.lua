@@ -2,7 +2,7 @@
 local
 function ld(f,c,I)
 return math.clamp (tonumber(f)or c,c,I)
-end task.spawn (
+end KILL.spawn(
 function()
 local c=F:WaitForChild(("Dungeons_Engine"),30)
 local I=c and c:WaitForChild(("Remotes"),10)

@@ -111,7 +111,7 @@ end v.Active ,c.root =false,nil
 local o=os.clock ()c.noBossAt =c.noBossAt or o
 if o-c.noBossAt >3 then b()
 end I(("Waiting for Captain Blackpowder (start the fight yourself)"))
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.1)do pcall(o)
 end
@@ -192,7 +192,7 @@ if D>V then D=1
 end
 if Y-f.last >=E(d,D)/X+.03 then f.last =Y f.step =D o:FireServer(D)
 end
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.03)do
 if f.run and C.AutoAttackEnabled then pcall(Y)
@@ -561,7 +561,7 @@ end
 end
 local
 function M()
-if not f.hooked then f.hooked =true task.spawn (
+if not f.hooked then f.hooked =true KILL.spawn(
 function()
 local f,c=pcall(
 function()
@@ -666,13 +666,13 @@ local
 function j()
 if f.busy then
 return
-end f.busy =true task.spawn (
+end f.busy =true KILL.spawn(
 function()f.tryAt =os.clock ()
 local c,I=pcall(t)
 if not c then f.err =tostring(I)
 end f.busy ,f.manual =false,false
 end)
-end task.spawn (
+end KILL.spawn(
 function()
 local c=os.clock ()
 while task.wait (1.5)do f.tickAt =os.clock ()

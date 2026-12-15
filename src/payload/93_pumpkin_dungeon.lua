@@ -123,7 +123,7 @@ local
 function R(f)
 if os.clock ()-H<3 then
 return
-end H=os.clock ()task.spawn (
+end H=os.clock ()KILL.spawn(
 function()pcall(
 function()l:RequestStreamAroundAsync(f,2)
 end)
@@ -300,7 +300,7 @@ if C.DFProne then o=CFrame.lookAt (I,I+l)*CFrame.Angles (-math.pi /2,0,0)
 elseif E.face and C.DFFace then o=CFrame.lookAt (I,I+l)
 end
 return b+Vector3.new (0,F,0),o
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.1)do pcall(h)
 if A.Active then pcall(U)
@@ -315,14 +315,14 @@ end
 else A.Active =false K.farmNoclip (("DF"),false)fd()
 end f:Notify({Title =("Dungeon Farm"),Content =c and ("Activated (works inside the dungeon)")or ("Deactivated");
 [("Duration")]=2})
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.2)do
 local f=C.DFEnabled and(((C.DFNoclip or E.stuck or E.underFloor ))and A.Active )pcall(K.farmNoclip ,("DF"),f and true or false)
 end
 end)
 function Z.DungeonFarm(f)T(f)j(("DFEnabled"),f)
-end task.spawn (
+end KILL.spawn(
 function()
 local f=F:WaitForChild(("HalloweenDungeon_Engine"),30)
 local c=f and f:WaitForChild(("Remotes"),10)

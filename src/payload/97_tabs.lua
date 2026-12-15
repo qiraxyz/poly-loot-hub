@@ -10,7 +10,7 @@ return dd:Section({Title =f;
 end)I=(E and Y)or false Z._folds [f]=I
 end
 return I or dd
-end dd:SetToggleKey(Enum.KeyCode [C.MenuBind ]or Enum.KeyCode .RightControl )task.spawn (
+end dd:SetToggleKey(Enum.KeyCode [C.MenuBind ]or Enum.KeyCode .RightControl )KILL.spawn(
 function()
 local f,c
 while task.wait (2)do
@@ -36,7 +36,7 @@ local c=f:Section({Title =("Free version"),Box =true,BoxBorder =true,Opened =tru
 - Heroes: Archmage Vex and Captain Blackpowder auto kill\
 - Dungeon Pumpkin (Halloween): Pumpkin dungeon auto farm\
 - Dungeon Dark: Dark Dungeon auto farm (auto repeat, Effigy)\
-- Settings: menu key, notifications, keybind widget, save / reset config\
+- Settings: menu key, notifications, keybind widget, named configs + autoload, auto execute, kill script\
 Boss Farm, World Farm, Fishing, Auto Heal, Staff Watch and Server Search are available in the full version.")})
 local I=("Unknown")pcall(
 function()
@@ -80,7 +80,7 @@ local V=f:Section({Title =("Privacy");
 function(f)C.HideNick =f s()
 end})
 local X={}
-local D=false task.spawn (
+local D=false KILL.spawn(
 function()
 while task.wait (.7)do pcall(
 function()
@@ -201,7 +201,7 @@ end
 end
 end C.CastPick =c s()
 end})
-end task.spawn (
+end KILL.spawn(
 function()
 local f=0 pcall(
 function()
@@ -467,7 +467,7 @@ if I then pcall(
 function()I:SetDesc(f)
 end)
 end
-end task.spawn (
+end KILL.spawn(
 function()
 local f=V..("/lootstats.json")
 local c=getgenv()
@@ -600,7 +600,7 @@ else l=true
 end
 end
 end
-end)task.spawn (
+end)KILL.spawn(
 function()
 local f,c=pcall(
 function()
@@ -613,7 +613,7 @@ local I=getgenv()
 if I.kw_rewardHook then
 return
 end
-if not f or type(c)~=("table")or type(c.Show )~=("function")then I.kw_rewardHook =true task.spawn (
+if not f or type(c)~=("table")or type(c.Show )~=("function")then I.kw_rewardHook =true KILL.spawn(
 function()
 local f=l:WaitForChild(("PlayerGui"),30)
 local c=f and f:WaitForChild(("RewardScreen"),30)
@@ -1337,30 +1337,145 @@ end s()f:Notify({Title =("ESP");
 [("Content")]=("Colors reset.");
 [("Duration")]=2})
 end})
-local X=c:Section({Title =("Config");
+local X=c:Section({Title =("Configurations");
 [("Box")]=true,BoxBorder =true;
 [("Opened")]=true})
-local M=X:Group({})M:Button({Title =("Save Config"),Icon =("save"),Justify =("Center"),Callback =
-function()s()f:Notify({Title =("Config");
-[("Content")]=("Saved.");
-[("Duration")]=2})
-end})M:Space()M:Button({Title =("Reset Defaults"),Icon =("rotate-ccw");
-[("Justify")]=("Center");
-[("Callback")]=
+X:Paragraph({Title =("Config manager");
+[("Desc")]=("Save your whole setup as a named config, then load it again without redoing every setting. Autoload applies the selected config automatically after a rejoin or teleport.")})
+local cfgName=X:Input({Title =("Config name");
+[("Value")]=(""),Placeholder =("e.g. farm-main")})
+local cfgPick=X:Dropdown({Title =("Select config");
+[("Values")]={"(no configs)"};
+[("Value")]=("(no configs)")})
+local
+function cfgSelected()
+local f=cfgPick and cfgPick.Value 
+if type(f)==("table")then f=f[1]
+end f=tostring (f or(""))
+if f==("(no configs)")then
+return ""
+end
+return f
+end
+local
+function cfgCurrent()
+return cfgClean (cfgName and cfgName.Value or(""))
+end
+local cfgDesc=X:Paragraph({Title =(""),
+[("Desc")]=("")})
+local
+function cfgRefresh(pick)
+local f=cfgList ()
+local c={}
+if#f==0 then c={"(no configs)"}
+else
+for I,name in ipairs(f)do c[#c+1]=name
+end
+end pcall(
+function()cfgPick:SetValues (c)
+end)
+local I=cfgAutoloadName ()
+if#f==0 then
+pcall(
+function()cfgPick:Set ("(no configs)",false)
+end)
+elseif pick and(pick~=(""))then
+pcall(
+function()cfgPick:Set (pick,false)
+end)
+else
+pcall(
+function()cfgPick:Set (f[1],false)
+end)
+end cfgDesc:SetTitle (("Autoload: ")..(I~=("")and I or ("none")))cfgDesc:SetDesc (("Stored configs: ")..(tostring (#f)))
+end
+local
+function cfgDone(f,c,I)
+task.defer (
+function()f:Notify({Title =c,Content =I,Duration =3})
+end)
+end
+local M=X:Group({})M:Button({Title =("Create / save current settings"),Icon =("save"),Justify =("Center"),Callback =
 function()
-for f,c in pairs(D)do(getgenv())[f]=c
-end s()j(("FlyEnabled"),false)j(("SpeedEnabled"),false)j(("AutoAttackEnabled"),false)j(("AutoCollectEnabled"),false)j(("InfJumpEnabled"),false)j(("NoclipEnabled"),false)j(("AutoLootEnabled"),false)j(("AutoCastEnabled"),false)j(("AntiKnockbackEnabled"),false)j(("CPEnabled"),false)j(("DFEnabled"),false)j(("DKEnabled"),false)
-if Z.PortalEsp then pcall(Z.PortalEsp ,false)
+local c=cfgCurrent ()
+if not c then f:Notify({Title =("Config"),Content =("Enter a config name first."),Duration =3})return
 end
-if Z.PortalArrows then pcall(Z.PortalArrows ,false)
-end j(("NotifyEnabled"),true)j(("AutoAttackSync"),true)C.AutoSellOn =false j(("AutoSellOn"),false)
-if Z.SellInit then pcall(Z.SellInit ,false)
-end j(("KeyWidget"),true)do
-local f=t.KW 
-if f and f.reset then pcall(f.reset )
+local I,E=cfgSave (c)
+if I then cfgRefresh (c)cfgDone (f,("Config"),("Saved: ")..(tostring (E)))
+else f:Notify({Title =("Config"),Content =tostring (E),Duration =3})
 end
-end G(false)W(false)L(false)R(false)Q(false)N(false)i(false)Ed(false)bd(false)Yd(false)
-f:Notify({Title =("Config"),Content =("Reset to defaults."),Duration =3})
+end})M:Space()M:Button({Title =("Load selected config"),Icon =("download"),Justify =("Center"),Callback =
+function()
+local I,E=cfgSelected ()
+if I==("")then f:Notify({Title =("Config"),Content =("Select a config first."),Duration =3})return
+end
+if not isfile(cfgPath (I))then f:Notify({Title =("Config"),Content =("Config not found."),Duration =3})return
+end
+if Z.StopAll then pcall(Z.StopAll)
+end
+local ok,res=cfgLoad (I)
+if not ok then f:Notify({Title =("Config"),Content =tostring (res),Duration =3})return
+end
+if Z.Restore then pcall(Z.Restore)
+end cfgRefresh (I)cfgDone (f,("Config"),("Loaded: ")..(tostring (res)))
+end})M:Space()M:Button({Title =("Overwrite selected config"),Icon =("file-down"),Justify =("Center"),Callback =
+function()
+local c=cfgSelected ()
+if c==("")then f:Notify({Title =("Config"),Content =("Select a config first."),Duration =3})return
+end
+if not isfile(cfgPath (c))then f:Notify({Title =("Config"),Content =("Config not found."),Duration =3})return
+end
+local I,E=cfgSave (c)
+if I then cfgRefresh (c)cfgDone (f,("Config"),("Overwritten: ")..(tostring (E)))
+else f:Notify({Title =("Config"),Content =tostring (E),Duration =3})
+end
+end})M:Space()M:Button({Title =("Delete selected config"),Icon =("trash-2"),Risky =true,Justify =("Center"),Callback =
+function()
+local c=cfgSelected ()
+if c==("")then f:Notify({Title =("Config"),Content =("Select a config first."),Duration =3})return
+end
+local I,E=cfgDelete (c)
+if I then cfgRefresh ()cfgDone (f,("Config"),("Deleted: ")..(tostring (c)))
+else f:Notify({Title =("Config"),Content =tostring (E),Duration =3})
+end
+end})M:Space()M:Button({Title =("Set selected as autoload"),Icon =("pin"),Justify =("Center"),Callback =
+function()
+local c=cfgSelected ()
+if c==("")then f:Notify({Title =("Config"),Content =("Select a config first."),Duration =3})return
+end
+if not isfile(cfgPath (c))then f:Notify({Title =("Config"),Content =("Config not found."),Duration =3})return
+end
+local I,E=cfgAutoloadSet (c)
+if I then cfgRefresh (c)cfgDone (f,("Config"),("Autoload: ")..(tostring (c)))
+else f:Notify({Title =("Config"),Content =tostring (E),Duration =3})
+end
+end})M:Space()M:Button({Title =("Clear autoload"),Icon =("pin-off"),Justify =("Center"),Callback =
+function()cfgAutoloadSet (nil)cfgRefresh ()cfgDone (f,("Config"),("Autoload cleared"))
+end})M:Space()M:Button({Title =("Refresh config list"),Icon =("refresh-cw"),Justify =("Center"),Callback =
+function()cfgRefresh ()cfgDone (f,("Config"),("List refreshed"))
 end})
+local p=X:Group({})t.AutoHideMenu =p:Toggle({Title =("Hide menu on load"),Desc =("The menu starts closed every time the script loads"),Value =C.AutoHideMenu ~=false,Callback =
+function(f)C.AutoHideMenu =f s()
+end})p:Space()t.AutoExec =p:Toggle({Title =("Auto execute after teleport"),Desc =("Re-runs the script on the next server and autoloads your saved config"),Value =C.AutoExec ==true,Callback =
+function(v)
+C.AutoExec =v s()
+if v then
+local c,I=false,nil
+if Z.QueueExec then c,I=Z.QueueExec ()
+end
+if c then f:Notify({Title =("Auto Execute"),Content =("Queued for the next server."),Duration =3})
+else f:Notify({Title =("Auto Execute"),Content =tostring (I or ("queue_on_teleport is not supported here.")),Duration =4})
+end
+elseif Z.ClearQueue then pcall(Z.ClearQueue)
+end
+end})p:Space()t.AutoExecURL =p:Input({Title =("Script URL"),Desc =("Leave empty to use the default arveliohub payload URL"),Value =tostring (C.AutoExecURL or("")),Placeholder =("https://..."),Callback =
+function(c)C.AutoExecURL =tostring (c or(""))s()
+if C.AutoExec and Z.QueueExec then pcall(Z.QueueExec)
+end
+end})X:Space()X:Button({Title =("Kill Script"),Desc =("Unload the menu and stop every running feature"),Icon =("power"),Risky =true,Justify =("Center"),Callback =
+function()
+if Z.Kill then Z.Kill ()
+end
+end})cfgRefresh ()
 end))()
 end

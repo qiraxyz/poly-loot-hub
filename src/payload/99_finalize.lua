@@ -40,7 +40,7 @@ end)
 function o.refresh()X.Enabled =C[b]~=false
 end
 function o.reset()D,M=Y,F C[c],C[I]=D,M p.Position =UDim2.new (D,0,M,0)s()
-end o.refresh ()task.spawn (
+end o.refresh ()KILL.spawn (
 function()
 local f
 while task.wait (.25)do
@@ -127,8 +127,68 @@ end
 if I==C.CPBind and C.CPBind ~=("None")then
 local f=not C.CPEnabled j(("CPEnabled"),f)Z.Captain (f)
 end
-end)task.defer (
+end)
+local
+function destroyNamedGui(name)
+local roots={}
+if gethui then
+local ok,h=pcall(gethui)
+if ok and h then roots[#roots+1]=h
+end
+end
+local ok,cg=pcall(
 function()
+return game:GetService(("CoreGui"))
+end)
+if ok and cg then roots[#roots+1]=cg
+end
+local ok2,pg=pcall(
+function()
+return l.PlayerGui 
+end)
+if ok2 and pg then roots[#roots+1]=pg
+end
+for f,root in ipairs(roots)do
+local gui=root and root:FindFirstChild(name)
+if gui then pcall(
+function()gui:Destroy()
+end)
+end
+end
+end
+function Z.StopAll()
+local prev=(getgenv()).NotifyEnabled;
+(getgenv()).NotifyEnabled =false
+pcall(G,false);
+pcall(W,false);
+pcall(L,false);
+pcall(R,false);
+pcall(Q,false);
+pcall(N,false);
+pcall(i,false);
+pcall(cd,false);
+pcall(Ed,false);
+pcall(bd,false);
+pcall(Yd,false);
+C.AutoSellOn =false
+if Z.SellInit then pcall(Z.SellInit ,false)
+end
+if Z.PortalEsp then pcall(Z.PortalEsp ,false)
+end
+if Z.PortalArrows then pcall(Z.PortalArrows ,false)
+end
+pcall(j,("AutoSellOn"),false);
+m.flyByFarm =false;
+for key in pairs(D)do
+if key:match(("Enabled$"))then(getgenv())[key]=false
+end
+end;
+(getgenv()).NotifyEnabled =prev
+end
+function Z.Restore()
+if(getgenv()).ARVELIOHUB_KILLED then
+return
+end
 if C.FlyEnabled and((C.VXEnabled or C.CPEnabled ))then m.flyByFarm =true
 end
 if C.FlyEnabled then k()j(("FlyEnabled"),true)
@@ -158,5 +218,71 @@ end
 if C.EspPortals then Z.PortalEsp (true)
 end
 if C.EspArrows then Z.PortalArrows (true)
+end
+end
+function Z.ExecURL()
+local f=tostring (C.AutoExecURL or(""))
+if f==("")then
+local c=(getgenv()).ARVELIOHUB_PAYLOAD_URL or(getgenv()).ARVELIOHUB_SELF_URL 
+f=tostring (c or(""))
+end
+if f==("")then
+f=("https://raw.githubusercontent.com/qiraxyz/poly-loot-hub/main/dist/arveliohub_payload.lua")
+end
+return f
+end
+local
+function queueFn()
+return queue_on_teleport or queueonteleport or(syn and syn.queue_on_teleport)
+end
+function Z.QueueExec()
+local f=queueFn ()
+if type(f)~=("function")then
+return false,("queue_on_teleport is not supported by this executor")
+end
+local c=("loadstring(game:HttpGet(%q))()"):format(Z.ExecURL ())
+local I,E=pcall(f,c)
+return I,E
+end
+function Z.ClearQueue()
+local f=queueFn ()
+if type(f)==("function")then pcall(f,(""))
+end
+end
+function Z.Kill()
+if(getgenv()).ARVELIOHUB_KILLED then
+return
+end
+(getgenv()).ARVELIOHUB_KILLED =true
+pcall(Z.StopAll);
+pcall(Z.ClearQueue);
+pcall(
+function()f:Notify({Title =("arveliohub"),Content =("Script stopped."),Duration =2})
+end)
+task.delay (.35,
+function()
+if KILL then pcall(KILL.off)
+end
+pcall(
+function()
+if f.Unload then f:Unload()
+end
+end)
+destroyNamedGui (("kw_hud"));
+destroyNamedGui (("kw_keys"));
+destroyNamedGui (("FlyBtns"));
+destroyNamedGui (("kw_portal_arrows"));
+Z.Win =nil
+end)
+end
+task.defer (
+function()
+Z.Restore ()
+if C.AutoExec then pcall(Z.QueueExec)
+end
+local f=(getgenv()).ARVELIOHUB_LOADED_CONFIG 
+if type(f)==("string")and f~=("")then pcall(
+function()dd:Notify({Title =("Config"),Content =("Autoloaded: ")..f,Duration =3})
+end)
 end
 end)

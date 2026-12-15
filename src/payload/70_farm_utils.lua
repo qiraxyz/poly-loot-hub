@@ -120,7 +120,7 @@ else f:Notify({Title =("Noclip");
 end
 end
 function Z.Noclip(f)N(f)j(("NoclipEnabled"),C.NoclipEnabled )
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.25)do
 if K.locked ()then

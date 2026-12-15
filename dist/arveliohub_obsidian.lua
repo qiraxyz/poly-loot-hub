@@ -93,6 +93,43 @@ local F=game:GetService(("ReplicatedStorage"))
 local b=game:GetService(("CollectionService"))
 local l=c.LocalPlayer 
 
+-- Kill switch registry: every long-lived task/connection the payload creates is
+-- registered here so "Kill Script" can stop it without touching other scripts.
+if type(getgenv)==("function")then
+local ok,env=pcall(getgenv)
+if ok and type(env)==("table")then env.ARVELIOHUB_KILLED=nil
+end
+end
+local KILL={conns={},threads={},killed=false}
+function KILL.track(conn)
+if conn then KILL.conns[#KILL.conns+1]=conn
+end
+return conn
+end
+function KILL.spawn(fn,...)
+local co=task.spawn(fn,...)
+if co then KILL.threads[#KILL.threads+1]=co
+end
+return co
+end
+function KILL.off()
+KILL.killed=true
+for i=#KILL.conns,1,-1 do
+local conn=KILL.conns[i]
+pcall(
+function()
+if conn.Connected then conn:Disconnect()
+end
+end)
+end KILL.conns={}
+local current=coroutine.running()
+for i=#KILL.threads,1,-1 do
+local co=KILL.threads[i]
+if co and co~=current then pcall(task.cancel,co)
+end
+end KILL.threads={}
+end
+
 -- module: 20_hud
 -- 20_hud: AFK timer + FPS overlay and anti-idle
 local d=workspace.CurrentCamera do
@@ -124,13 +161,13 @@ local o=Instance.new (("UICorner"))o.CornerRadius =UDim.new (0,6)o.Parent =d
 local V=Instance.new (("UIPadding"))V.PaddingLeft =UDim.new (0,8)V.PaddingRight =UDim.new (0,8)V.PaddingTop =UDim.new (0,4)V.PaddingBottom =UDim.new (0,4)V.Parent =d
 local X=Instance.new (("TextLabel"))X.AutomaticSize =Enum.AutomaticSize .XY X.Size =UDim2.new (0,0,0,0)X.BackgroundTransparency =1 X.Font =Enum.Font .Code X.TextSize =13 X.TextColor3 =Color3.new (1,1,1)X.TextTransparency =.1 X.Text =("AFK 00:00:00  |  -- FPS")X.Parent =d
 local D=os.clock ()
-local M,p=0,0 I.Heartbeat :Connect(
+local M,p=0,0 KILL.track(I.Heartbeat :Connect(
 function(f)M=M+1 p=p+f
 if p>=.5 then
 local f=math.floor (M/p+.5)M,p=0,0
 local c=math.floor (os.clock ()-D)X.Text =string.format (("AFK %02d:%02d:%02d  |  %d FPS"),math.floor (c/3600),math.floor (((c%3600))/60),c%60,f)
 end
-end)
+end))
 end)
 if not c then warn(("[kw] hud/afk error: ")..tostring(E))
 end
@@ -257,7 +294,8 @@ local D={FlyEnabled =false;
 [("EspDist")]=1000,EspVexCol =("36E07A"),EspKrakenCol =("2F8CFF");
 [("EspArrows")]=false;
 [("EspArrowR")]=90,EspArrowD =15000,BossSignPos ={},MenuW =0;
-[("MenuH")]=0}
+[("MenuH")]=0,AutoHideMenu =true,AutoExec =false;
+[("AutoExecURL")]=("")}
 for f,c in pairs(D)do
 if(getgenv())[f]==nil then(getgenv())[f]=c
 end
@@ -300,6 +338,175 @@ end
 end
 return true
 end a()
+-- Config manager: named configs live in kw_free/configs/<name>.json, and the
+-- autoload marker in kw_free/autoload.txt makes the chosen config load
+-- automatically every time the script starts (including after a teleport).
+local CFG_DIR=V.."/configs"
+local AUTOLOAD_FILE=V.."/autoload.txt"
+local
+function cfgClean(name)
+name=tostring(name or("")):match(("^%s*(.-)%s*$"))
+name=(name:gsub(("[^%w _%-%.]"),("")))
+name=name:match(("^%s*(.-)%s*$"))
+if name==("")then
+return nil
+end
+if#name>48 then name=name:sub(1,48)
+end
+return name
+end
+local
+function cfgDir()
+M()
+if not isfolder(CFG_DIR)then pcall(makefolder,CFG_DIR)
+end
+end
+local
+function cfgPath(name)
+return CFG_DIR.."/"..name..".json"
+end
+local
+function cfgList()
+cfgDir()
+local out={}
+local ok,files=pcall(
+function()
+return listfiles(CFG_DIR)
+end)
+if ok and type(files)==("table")then
+for f,path in ipairs(files)do
+local name=tostring(path):match(("([^/\\]+)%.json$"))
+if name then out[#out+1]=name
+end
+end
+end
+table.sort (out)
+return out
+end
+local
+function cfgApply(data)
+if type(data)~=("table")then
+return false,("invalid config data")
+end
+for key,default in pairs(D)do
+if data[key]~=nil then(getgenv())[key]=data[key]
+else(getgenv())[key]=default
+end
+end
+return true
+end
+local
+function cfgLoad(name)
+name=cfgClean(name)
+if not name then
+return false,("invalid config name")
+end
+cfgDir()
+local path=cfgPath(name)
+if not isfile(path)then
+return false,("config not found")
+end
+local ok,data=pcall(
+function()
+return Y:JSONDecode(readfile(path))
+end)
+if not ok then
+return false,("failed to read config")
+end
+local applied,err=cfgApply(data)
+if not applied then
+return false,err
+end
+getgenv().ARVELIOHUB_LOADED_CONFIG=name
+return true,name
+end
+local
+function cfgSave(name)
+name=cfgClean(name)
+if not name then
+return false,("invalid config name")
+end
+cfgDir()
+local snapshot={}
+for key in pairs(D)do snapshot[key]=(getgenv())[key]
+end
+local ok,err=pcall(
+function()
+writefile(cfgPath(name),Y:JSONEncode(snapshot))
+end)
+if not ok then
+return false,tostring(err)
+end
+return true,name
+end
+local
+function cfgAutoloadName()
+local ok,data=pcall(
+function()
+return readfile(AUTOLOAD_FILE)
+end)
+if ok and type(data)==("string")then
+local name=cfgClean(data)
+return name or("")
+end
+return ""
+end
+local
+function cfgAutoloadSet(name)
+cfgDir()
+name=cfgClean(name)
+if not name then
+local ok,err=pcall(
+function()
+if type(delfile)==("function")then delfile(AUTOLOAD_FILE)
+else writefile(AUTOLOAD_FILE,(""))
+end
+end)
+getgenv().ARVELIOHUB_AUTOLOAD=("")
+return ok,err
+end
+local ok,err=pcall(
+function()
+writefile(AUTOLOAD_FILE,name)
+end)
+if ok then getgenv().ARVELIOHUB_AUTOLOAD=name
+end
+return ok,err
+end
+local
+function cfgDelete(name)
+name=cfgClean(name)
+if not name then
+return false,("invalid config name")
+end
+local path=cfgPath(name)
+if not isfile(path)then
+return false,("config not found")
+end
+local ok,err=pcall(
+function()
+if type(delfile)==("function")then delfile(path)
+else writefile(path,(""))
+end
+end)
+if not ok then
+return false,tostring(err)
+end
+if cfgAutoloadName()==name then cfgAutoloadSet(nil)
+end
+return true
+end
+local
+function cfgAutoApply()
+local name=cfgAutoloadName()
+if name==("")then
+return
+end
+local ok=cfgLoad(name)
+if ok then getgenv().ARVELIOHUB_LOADED_CONFIG=name
+else getgenv().ARVELIOHUB_LOADED_CONFIG=nil
+end
+end cfgAutoApply ()
 for f,c in ipairs({("DFHeight1"),("DFHeight2"),("DFHeight3"),("DFHeight4")})do(getgenv())[c]=math.clamp (tonumber((getgenv())[c])or 0,-10,20)
 end;
 (getgenv()).VXHeight =math.clamp (tonumber((getgenv()).VXHeight )or 10,0,10);
@@ -393,7 +600,7 @@ end f:Notify({Title =("Auto Attack");
 [("Duration")]=2})
 end
 function Z.AutoAttack(f)L(f)j(("AutoAttackEnabled"),f)
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.1)do
 if C.AutoAttackEnabled and not(getgenv()).kw_atk_on then pcall(
@@ -1168,7 +1375,7 @@ end
 if I-E.at >.7 then E.at =I E.tries =E.tries +1
 if E.tries >5 then R.skip [f.model ]=true
 return
-end task.spawn (H,f.prompt )
+end KILL.spawn(H,f.prompt )
 end
 end
 end
@@ -1202,7 +1409,7 @@ end
 end
 return P(c)
 end
-local y=setmetatable({},{__mode =("k")})task.spawn (
+local y=setmetatable({},{__mode =("k")})KILL.spawn(
 function()
 while task.wait (.15)do
 if C.AutoCollectEnabled then pcall(
@@ -1217,7 +1424,7 @@ local l=Y
 if not C.CollectIgnoreRange then l=math.min (Y,((b.prompt .MaxActivationDistance or 10))-1)
 end l=math.max (1,l)
 if b.dist <=l then c=true
-if f-((y[b.model ]or 0))>.8 then y[b.model ]=f task.spawn (p,b.prompt )
+if f-((y[b.model ]or 0))>.8 then y[b.model ]=f KILL.spawn(p,b.prompt )
 end
 elseif not I and(C.CollectWalk and b.dist <=E)then I=b
 end
@@ -1372,7 +1579,7 @@ else f:Notify({Title =("Noclip");
 end
 end
 function Z.Noclip(f)N(f)j(("NoclipEnabled"),C.NoclipEnabled )
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.25)do
 if K.locked ()then
@@ -1473,7 +1680,7 @@ if f.KeyCode ==Enum.KeyCode .E and x.vertical ==1 then x.vertical =0
 end
 if f.KeyCode ==Enum.KeyCode .Q and x.vertical ==-1 then x.vertical =0
 end
-end)task.spawn (
+end)KILL.spawn(
 function()
 while x.active do I.RenderStepped :Wait()
 local f=l.Character 
@@ -1679,7 +1886,7 @@ end S.sf ={on =false;
 [("center")]=nil;
 [("startedAt")]=0;
 [("channel")]=5,wr =6.5;
-[("retreat")]=false}task.spawn (
+[("retreat")]=false}KILL.spawn(
 function()
 local f=F:WaitForChild(("Quest_Engine"),30)
 local c=f and f:WaitForChild(("Remotes"),10)
@@ -1917,7 +2124,7 @@ function()f:Notify({Title =("Archmage Vex"),Content =tostring(c);
 [("Duration")]=5})
 end)
 end
-end task.spawn (
+end KILL.spawn(
 function()
 local f=F:WaitForChild(("Quest_Engine"),30)
 local c=f and f:WaitForChild(("Remotes"),10)
@@ -2155,7 +2362,7 @@ end
 end)
 end
 local
-function h()I.busy =true I.lastSummon =os.clock ()task.spawn (
+function h()I.busy =true I.lastSummon =os.clock ()KILL.spawn(
 function()
 local f,c=pcall(
 function()
@@ -2362,7 +2569,7 @@ end
 if d-I.lastSummon <8 then
 return
 end h()
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.1)do pcall(u)
 end
@@ -2498,7 +2705,7 @@ end v.Active ,c.root =false,nil
 local o=os.clock ()c.noBossAt =c.noBossAt or o
 if o-c.noBossAt >3 then b()
 end I(("Waiting for Captain Blackpowder (start the fight yourself)"))
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.1)do pcall(o)
 end
@@ -2579,7 +2786,7 @@ if D>V then D=1
 end
 if Y-f.last >=E(d,D)/X+.03 then f.last =Y f.step =D o:FireServer(D)
 end
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.03)do
 if f.run and C.AutoAttackEnabled then pcall(Y)
@@ -2948,7 +3155,7 @@ end
 end
 local
 function M()
-if not f.hooked then f.hooked =true task.spawn (
+if not f.hooked then f.hooked =true KILL.spawn(
 function()
 local f,c=pcall(
 function()
@@ -3053,13 +3260,13 @@ local
 function j()
 if f.busy then
 return
-end f.busy =true task.spawn (
+end f.busy =true KILL.spawn(
 function()f.tryAt =os.clock ()
 local c,I=pcall(t)
 if not c then f.err =tostring(I)
 end f.busy ,f.manual =false,false
 end)
-end task.spawn (
+end KILL.spawn(
 function()
 local c=os.clock ()
 while task.wait (1.5)do f.tickAt =os.clock ()
@@ -3355,7 +3562,7 @@ local V=b+Vector3.new (0,F,0)
 if V.Magnitude >c then V=V.Unit *c
 end
 return V,o
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.1)do pcall(P)
 if w.Active then pcall(U)
@@ -3372,12 +3579,12 @@ end f:Notify({Title =("Dark Dungeon"),Content =c and ("Activated (works inside t
 [("Duration")]=2})
 end
 function Z.DarkFarm(f)y(f)j(("DKEnabled"),f)
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.2)do
 local f=C.DKEnabled and(C.DKNoclip and w.Active )pcall(K.farmNoclip ,("DK"),f and true or false)
 end
-end)task.spawn (
+end)KILL.spawn(
 function()
 local f=F:WaitForChild(("Dungeon_Engine"),30)
 local c=f and f:WaitForChild(("Remotes"),10)
@@ -3619,11 +3826,11 @@ for f in pairs(f.items )do
 if not o[f]then X(f)
 end
 end
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.25)do pcall(a)
 end
-end)task.spawn (
+end)KILL.spawn(
 function()
 while task.wait (2)do
 if C.EspPortals or C.EspArrows then
@@ -3906,7 +4113,7 @@ local
 function R(f)
 if os.clock ()-H<3 then
 return
-end H=os.clock ()task.spawn (
+end H=os.clock ()KILL.spawn(
 function()pcall(
 function()l:RequestStreamAroundAsync(f,2)
 end)
@@ -4083,7 +4290,7 @@ if C.DFProne then o=CFrame.lookAt (I,I+l)*CFrame.Angles (-math.pi /2,0,0)
 elseif E.face and C.DFFace then o=CFrame.lookAt (I,I+l)
 end
 return b+Vector3.new (0,F,0),o
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.1)do pcall(h)
 if A.Active then pcall(U)
@@ -4098,14 +4305,14 @@ end
 else A.Active =false K.farmNoclip (("DF"),false)fd()
 end f:Notify({Title =("Dungeon Farm"),Content =c and ("Activated (works inside the dungeon)")or ("Deactivated");
 [("Duration")]=2})
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.2)do
 local f=C.DFEnabled and(((C.DFNoclip or E.stuck or E.underFloor ))and A.Active )pcall(K.farmNoclip ,("DF"),f and true or false)
 end
 end)
 function Z.DungeonFarm(f)T(f)j(("DFEnabled"),f)
-end task.spawn (
+end KILL.spawn(
 function()
 local f=F:WaitForChild(("HalloweenDungeon_Engine"),30)
 local c=f and f:WaitForChild(("Remotes"),10)
@@ -4136,7 +4343,7 @@ end
 local
 function ld(f,c,I)
 return math.clamp (tonumber(f)or c,c,I)
-end task.spawn (
+end KILL.spawn(
 function()
 local c=F:WaitForChild(("Dungeons_Engine"),30)
 local I=c and c:WaitForChild(("Remotes"),10)
@@ -4773,6 +4980,7 @@ local realWindow = library:CreateWindow({
   NotifySide = "Right",
   Size = UDim2.fromOffset(width, height),
   ToggleKeybind = Enum.KeyCode[C.MenuBind] or Enum.KeyCode.RightControl,
+  AutoShow = C.AutoHideMenu == false,
 })
 
 local dd = setmetatable({
@@ -4956,7 +5164,7 @@ do
     return node
   end
 
-  task.spawn(function()
+  KILL.spawn(function()
     while task.wait(0.5) do
       local list = Z._lazyList
       for index = #list, 1, -1 do
@@ -4967,7 +5175,7 @@ do
         end)
         if selected then
           table.remove(list, index)
-          task.spawn(function()
+          KILL.spawn(function()
             pcall(applyRoot, node)
           end)
         end
@@ -5001,7 +5209,7 @@ return dd:Section({Title =f;
 end)I=(E and Y)or false Z._folds [f]=I
 end
 return I or dd
-end dd:SetToggleKey(Enum.KeyCode [C.MenuBind ]or Enum.KeyCode .RightControl )task.spawn (
+end dd:SetToggleKey(Enum.KeyCode [C.MenuBind ]or Enum.KeyCode .RightControl )KILL.spawn(
 function()
 local f,c
 while task.wait (2)do
@@ -5027,7 +5235,7 @@ local c=f:Section({Title =("Free version"),Box =true,BoxBorder =true,Opened =tru
 - Heroes: Archmage Vex and Captain Blackpowder auto kill\
 - Dungeon Pumpkin (Halloween): Pumpkin dungeon auto farm\
 - Dungeon Dark: Dark Dungeon auto farm (auto repeat, Effigy)\
-- Settings: menu key, notifications, keybind widget, save / reset config\
+- Settings: menu key, notifications, keybind widget, named configs + autoload, auto execute, kill script\
 Boss Farm, World Farm, Fishing, Auto Heal, Staff Watch and Server Search are available in the full version.")})
 local I=("Unknown")pcall(
 function()
@@ -5071,7 +5279,7 @@ local V=f:Section({Title =("Privacy");
 function(f)C.HideNick =f s()
 end})
 local X={}
-local D=false task.spawn (
+local D=false KILL.spawn(
 function()
 while task.wait (.7)do pcall(
 function()
@@ -5192,7 +5400,7 @@ end
 end
 end C.CastPick =c s()
 end})
-end task.spawn (
+end KILL.spawn(
 function()
 local f=0 pcall(
 function()
@@ -5458,7 +5666,7 @@ if I then pcall(
 function()I:SetDesc(f)
 end)
 end
-end task.spawn (
+end KILL.spawn(
 function()
 local f=V..("/lootstats.json")
 local c=getgenv()
@@ -5591,7 +5799,7 @@ else l=true
 end
 end
 end
-end)task.spawn (
+end)KILL.spawn(
 function()
 local f,c=pcall(
 function()
@@ -5604,7 +5812,7 @@ local I=getgenv()
 if I.kw_rewardHook then
 return
 end
-if not f or type(c)~=("table")or type(c.Show )~=("function")then I.kw_rewardHook =true task.spawn (
+if not f or type(c)~=("table")or type(c.Show )~=("function")then I.kw_rewardHook =true KILL.spawn(
 function()
 local f=l:WaitForChild(("PlayerGui"),30)
 local c=f and f:WaitForChild(("RewardScreen"),30)
@@ -6328,31 +6536,146 @@ end s()f:Notify({Title =("ESP");
 [("Content")]=("Colors reset.");
 [("Duration")]=2})
 end})
-local X=c:Section({Title =("Config");
+local X=c:Section({Title =("Configurations");
 [("Box")]=true,BoxBorder =true;
 [("Opened")]=true})
-local M=X:Group({})M:Button({Title =("Save Config"),Icon =("save"),Justify =("Center"),Callback =
-function()s()f:Notify({Title =("Config");
-[("Content")]=("Saved.");
-[("Duration")]=2})
-end})M:Space()M:Button({Title =("Reset Defaults"),Icon =("rotate-ccw");
-[("Justify")]=("Center");
-[("Callback")]=
+X:Paragraph({Title =("Config manager");
+[("Desc")]=("Save your whole setup as a named config, then load it again without redoing every setting. Autoload applies the selected config automatically after a rejoin or teleport.")})
+local cfgName=X:Input({Title =("Config name");
+[("Value")]=(""),Placeholder =("e.g. farm-main")})
+local cfgPick=X:Dropdown({Title =("Select config");
+[("Values")]={"(no configs)"};
+[("Value")]=("(no configs)")})
+local
+function cfgSelected()
+local f=cfgPick and cfgPick.Value 
+if type(f)==("table")then f=f[1]
+end f=tostring (f or(""))
+if f==("(no configs)")then
+return ""
+end
+return f
+end
+local
+function cfgCurrent()
+return cfgClean (cfgName and cfgName.Value or(""))
+end
+local cfgDesc=X:Paragraph({Title =(""),
+[("Desc")]=("")})
+local
+function cfgRefresh(pick)
+local f=cfgList ()
+local c={}
+if#f==0 then c={"(no configs)"}
+else
+for I,name in ipairs(f)do c[#c+1]=name
+end
+end pcall(
+function()cfgPick:SetValues (c)
+end)
+local I=cfgAutoloadName ()
+if#f==0 then
+pcall(
+function()cfgPick:Set ("(no configs)",false)
+end)
+elseif pick and(pick~=(""))then
+pcall(
+function()cfgPick:Set (pick,false)
+end)
+else
+pcall(
+function()cfgPick:Set (f[1],false)
+end)
+end cfgDesc:SetTitle (("Autoload: ")..(I~=("")and I or ("none")))cfgDesc:SetDesc (("Stored configs: ")..(tostring (#f)))
+end
+local
+function cfgDone(f,c,I)
+task.defer (
+function()f:Notify({Title =c,Content =I,Duration =3})
+end)
+end
+local M=X:Group({})M:Button({Title =("Create / save current settings"),Icon =("save"),Justify =("Center"),Callback =
 function()
-for f,c in pairs(D)do(getgenv())[f]=c
-end s()j(("FlyEnabled"),false)j(("SpeedEnabled"),false)j(("AutoAttackEnabled"),false)j(("AutoCollectEnabled"),false)j(("InfJumpEnabled"),false)j(("NoclipEnabled"),false)j(("AutoLootEnabled"),false)j(("AutoCastEnabled"),false)j(("AntiKnockbackEnabled"),false)j(("CPEnabled"),false)j(("DFEnabled"),false)j(("DKEnabled"),false)
-if Z.PortalEsp then pcall(Z.PortalEsp ,false)
+local c=cfgCurrent ()
+if not c then f:Notify({Title =("Config"),Content =("Enter a config name first."),Duration =3})return
 end
-if Z.PortalArrows then pcall(Z.PortalArrows ,false)
-end j(("NotifyEnabled"),true)j(("AutoAttackSync"),true)C.AutoSellOn =false j(("AutoSellOn"),false)
-if Z.SellInit then pcall(Z.SellInit ,false)
-end j(("KeyWidget"),true)do
-local f=t.KW 
-if f and f.reset then pcall(f.reset )
+local I,E=cfgSave (c)
+if I then cfgRefresh (c)cfgDone (f,("Config"),("Saved: ")..(tostring (E)))
+else f:Notify({Title =("Config"),Content =tostring (E),Duration =3})
 end
-end G(false)W(false)L(false)R(false)Q(false)N(false)i(false)Ed(false)bd(false)Yd(false)
-f:Notify({Title =("Config"),Content =("Reset to defaults."),Duration =3})
+end})M:Space()M:Button({Title =("Load selected config"),Icon =("download"),Justify =("Center"),Callback =
+function()
+local I,E=cfgSelected ()
+if I==("")then f:Notify({Title =("Config"),Content =("Select a config first."),Duration =3})return
+end
+if not isfile(cfgPath (I))then f:Notify({Title =("Config"),Content =("Config not found."),Duration =3})return
+end
+if Z.StopAll then pcall(Z.StopAll)
+end
+local ok,res=cfgLoad (I)
+if not ok then f:Notify({Title =("Config"),Content =tostring (res),Duration =3})return
+end
+if Z.Restore then pcall(Z.Restore)
+end cfgRefresh (I)cfgDone (f,("Config"),("Loaded: ")..(tostring (res)))
+end})M:Space()M:Button({Title =("Overwrite selected config"),Icon =("file-down"),Justify =("Center"),Callback =
+function()
+local c=cfgSelected ()
+if c==("")then f:Notify({Title =("Config"),Content =("Select a config first."),Duration =3})return
+end
+if not isfile(cfgPath (c))then f:Notify({Title =("Config"),Content =("Config not found."),Duration =3})return
+end
+local I,E=cfgSave (c)
+if I then cfgRefresh (c)cfgDone (f,("Config"),("Overwritten: ")..(tostring (E)))
+else f:Notify({Title =("Config"),Content =tostring (E),Duration =3})
+end
+end})M:Space()M:Button({Title =("Delete selected config"),Icon =("trash-2"),Risky =true,Justify =("Center"),Callback =
+function()
+local c=cfgSelected ()
+if c==("")then f:Notify({Title =("Config"),Content =("Select a config first."),Duration =3})return
+end
+local I,E=cfgDelete (c)
+if I then cfgRefresh ()cfgDone (f,("Config"),("Deleted: ")..(tostring (c)))
+else f:Notify({Title =("Config"),Content =tostring (E),Duration =3})
+end
+end})M:Space()M:Button({Title =("Set selected as autoload"),Icon =("pin"),Justify =("Center"),Callback =
+function()
+local c=cfgSelected ()
+if c==("")then f:Notify({Title =("Config"),Content =("Select a config first."),Duration =3})return
+end
+if not isfile(cfgPath (c))then f:Notify({Title =("Config"),Content =("Config not found."),Duration =3})return
+end
+local I,E=cfgAutoloadSet (c)
+if I then cfgRefresh (c)cfgDone (f,("Config"),("Autoload: ")..(tostring (c)))
+else f:Notify({Title =("Config"),Content =tostring (E),Duration =3})
+end
+end})M:Space()M:Button({Title =("Clear autoload"),Icon =("pin-off"),Justify =("Center"),Callback =
+function()cfgAutoloadSet (nil)cfgRefresh ()cfgDone (f,("Config"),("Autoload cleared"))
+end})M:Space()M:Button({Title =("Refresh config list"),Icon =("refresh-cw"),Justify =("Center"),Callback =
+function()cfgRefresh ()cfgDone (f,("Config"),("List refreshed"))
 end})
+local p=X:Group({})t.AutoHideMenu =p:Toggle({Title =("Hide menu on load"),Desc =("The menu starts closed every time the script loads"),Value =C.AutoHideMenu ~=false,Callback =
+function(f)C.AutoHideMenu =f s()
+end})p:Space()t.AutoExec =p:Toggle({Title =("Auto execute after teleport"),Desc =("Re-runs the script on the next server and autoloads your saved config"),Value =C.AutoExec ==true,Callback =
+function(v)
+C.AutoExec =v s()
+if v then
+local c,I=false,nil
+if Z.QueueExec then c,I=Z.QueueExec ()
+end
+if c then f:Notify({Title =("Auto Execute"),Content =("Queued for the next server."),Duration =3})
+else f:Notify({Title =("Auto Execute"),Content =tostring (I or ("queue_on_teleport is not supported here.")),Duration =4})
+end
+elseif Z.ClearQueue then pcall(Z.ClearQueue)
+end
+end})p:Space()t.AutoExecURL =p:Input({Title =("Script URL"),Desc =("Leave empty to use the default arveliohub payload URL"),Value =tostring (C.AutoExecURL or("")),Placeholder =("https://..."),Callback =
+function(c)C.AutoExecURL =tostring (c or(""))s()
+if C.AutoExec and Z.QueueExec then pcall(Z.QueueExec)
+end
+end})X:Space()X:Button({Title =("Kill Script"),Desc =("Unload the menu and stop every running feature"),Icon =("power"),Risky =true,Justify =("Center"),Callback =
+function()
+if Z.Kill then Z.Kill ()
+end
+end})cfgRefresh ()
 end))()
 end
 
@@ -6399,7 +6722,7 @@ end)
 function o.refresh()X.Enabled =C[b]~=false
 end
 function o.reset()D,M=Y,F C[c],C[I]=D,M p.Position =UDim2.new (D,0,M,0)s()
-end o.refresh ()task.spawn (
+end o.refresh ()KILL.spawn (
 function()
 local f
 while task.wait (.25)do
@@ -6486,8 +6809,68 @@ end
 if I==C.CPBind and C.CPBind ~=("None")then
 local f=not C.CPEnabled j(("CPEnabled"),f)Z.Captain (f)
 end
-end)task.defer (
+end)
+local
+function destroyNamedGui(name)
+local roots={}
+if gethui then
+local ok,h=pcall(gethui)
+if ok and h then roots[#roots+1]=h
+end
+end
+local ok,cg=pcall(
 function()
+return game:GetService(("CoreGui"))
+end)
+if ok and cg then roots[#roots+1]=cg
+end
+local ok2,pg=pcall(
+function()
+return l.PlayerGui 
+end)
+if ok2 and pg then roots[#roots+1]=pg
+end
+for f,root in ipairs(roots)do
+local gui=root and root:FindFirstChild(name)
+if gui then pcall(
+function()gui:Destroy()
+end)
+end
+end
+end
+function Z.StopAll()
+local prev=(getgenv()).NotifyEnabled;
+(getgenv()).NotifyEnabled =false
+pcall(G,false);
+pcall(W,false);
+pcall(L,false);
+pcall(R,false);
+pcall(Q,false);
+pcall(N,false);
+pcall(i,false);
+pcall(cd,false);
+pcall(Ed,false);
+pcall(bd,false);
+pcall(Yd,false);
+C.AutoSellOn =false
+if Z.SellInit then pcall(Z.SellInit ,false)
+end
+if Z.PortalEsp then pcall(Z.PortalEsp ,false)
+end
+if Z.PortalArrows then pcall(Z.PortalArrows ,false)
+end
+pcall(j,("AutoSellOn"),false);
+m.flyByFarm =false;
+for key in pairs(D)do
+if key:match(("Enabled$"))then(getgenv())[key]=false
+end
+end;
+(getgenv()).NotifyEnabled =prev
+end
+function Z.Restore()
+if(getgenv()).ARVELIOHUB_KILLED then
+return
+end
 if C.FlyEnabled and((C.VXEnabled or C.CPEnabled ))then m.flyByFarm =true
 end
 if C.FlyEnabled then k()j(("FlyEnabled"),true)
@@ -6517,6 +6900,72 @@ end
 if C.EspPortals then Z.PortalEsp (true)
 end
 if C.EspArrows then Z.PortalArrows (true)
+end
+end
+function Z.ExecURL()
+local f=tostring (C.AutoExecURL or(""))
+if f==("")then
+local c=(getgenv()).ARVELIOHUB_PAYLOAD_URL or(getgenv()).ARVELIOHUB_SELF_URL 
+f=tostring (c or(""))
+end
+if f==("")then
+f=("https://raw.githubusercontent.com/qiraxyz/poly-loot-hub/main/dist/arveliohub_payload.lua")
+end
+return f
+end
+local
+function queueFn()
+return queue_on_teleport or queueonteleport or(syn and syn.queue_on_teleport)
+end
+function Z.QueueExec()
+local f=queueFn ()
+if type(f)~=("function")then
+return false,("queue_on_teleport is not supported by this executor")
+end
+local c=("loadstring(game:HttpGet(%q))()"):format(Z.ExecURL ())
+local I,E=pcall(f,c)
+return I,E
+end
+function Z.ClearQueue()
+local f=queueFn ()
+if type(f)==("function")then pcall(f,(""))
+end
+end
+function Z.Kill()
+if(getgenv()).ARVELIOHUB_KILLED then
+return
+end
+(getgenv()).ARVELIOHUB_KILLED =true
+pcall(Z.StopAll);
+pcall(Z.ClearQueue);
+pcall(
+function()f:Notify({Title =("arveliohub"),Content =("Script stopped."),Duration =2})
+end)
+task.delay (.35,
+function()
+if KILL then pcall(KILL.off)
+end
+pcall(
+function()
+if f.Unload then f:Unload()
+end
+end)
+destroyNamedGui (("kw_hud"));
+destroyNamedGui (("kw_keys"));
+destroyNamedGui (("FlyBtns"));
+destroyNamedGui (("kw_portal_arrows"));
+Z.Win =nil
+end)
+end
+task.defer (
+function()
+Z.Restore ()
+if C.AutoExec then pcall(Z.QueueExec)
+end
+local f=(getgenv()).ARVELIOHUB_LOADED_CONFIG 
+if type(f)==("string")and f~=("")then pcall(
+function()dd:Notify({Title =("Config"),Content =("Autoloaded: ")..f,Duration =3})
+end)
 end
 end)
 

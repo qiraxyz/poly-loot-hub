@@ -1,7 +1,7 @@
 [
   {
-    "name": "00_bootstrap",
-    "file": "src/payload/00_bootstrap.lua"
+    "name": "00_bootstrap_obsidian",
+    "file": "src/payload/00_bootstrap_obsidian.lua"
   },
   {
     "name": "10_services",
@@ -60,8 +60,8 @@
     "file": "src/payload/94_dungeon_retry.lua"
   },
   {
-    "name": "95_window",
-    "file": "src/payload/95_window.lua"
+    "name": "95_window_obsidian",
+    "file": "src/payload/95_window_obsidian.lua"
   },
   {
     "name": "96_tab_api",

@@ -112,7 +112,8 @@ local D={FlyEnabled =false;
 [("EspDist")]=1000,EspVexCol =("36E07A"),EspKrakenCol =("2F8CFF");
 [("EspArrows")]=false;
 [("EspArrowR")]=90,EspArrowD =15000,BossSignPos ={},MenuW =0;
-[("MenuH")]=0}
+[("MenuH")]=0,AutoHideMenu =true,AutoExec =false;
+[("AutoExecURL")]=("")}
 for f,c in pairs(D)do
 if(getgenv())[f]==nil then(getgenv())[f]=c
 end
@@ -155,6 +156,175 @@ end
 end
 return true
 end a()
+-- Config manager: named configs live in kw_free/configs/<name>.json, and the
+-- autoload marker in kw_free/autoload.txt makes the chosen config load
+-- automatically every time the script starts (including after a teleport).
+local CFG_DIR=V.."/configs"
+local AUTOLOAD_FILE=V.."/autoload.txt"
+local
+function cfgClean(name)
+name=tostring(name or("")):match(("^%s*(.-)%s*$"))
+name=(name:gsub(("[^%w _%-%.]"),("")))
+name=name:match(("^%s*(.-)%s*$"))
+if name==("")then
+return nil
+end
+if#name>48 then name=name:sub(1,48)
+end
+return name
+end
+local
+function cfgDir()
+M()
+if not isfolder(CFG_DIR)then pcall(makefolder,CFG_DIR)
+end
+end
+local
+function cfgPath(name)
+return CFG_DIR.."/"..name..".json"
+end
+local
+function cfgList()
+cfgDir()
+local out={}
+local ok,files=pcall(
+function()
+return listfiles(CFG_DIR)
+end)
+if ok and type(files)==("table")then
+for f,path in ipairs(files)do
+local name=tostring(path):match(("([^/\\]+)%.json$"))
+if name then out[#out+1]=name
+end
+end
+end
+table.sort (out)
+return out
+end
+local
+function cfgApply(data)
+if type(data)~=("table")then
+return false,("invalid config data")
+end
+for key,default in pairs(D)do
+if data[key]~=nil then(getgenv())[key]=data[key]
+else(getgenv())[key]=default
+end
+end
+return true
+end
+local
+function cfgLoad(name)
+name=cfgClean(name)
+if not name then
+return false,("invalid config name")
+end
+cfgDir()
+local path=cfgPath(name)
+if not isfile(path)then
+return false,("config not found")
+end
+local ok,data=pcall(
+function()
+return Y:JSONDecode(readfile(path))
+end)
+if not ok then
+return false,("failed to read config")
+end
+local applied,err=cfgApply(data)
+if not applied then
+return false,err
+end
+getgenv().ARVELIOHUB_LOADED_CONFIG=name
+return true,name
+end
+local
+function cfgSave(name)
+name=cfgClean(name)
+if not name then
+return false,("invalid config name")
+end
+cfgDir()
+local snapshot={}
+for key in pairs(D)do snapshot[key]=(getgenv())[key]
+end
+local ok,err=pcall(
+function()
+writefile(cfgPath(name),Y:JSONEncode(snapshot))
+end)
+if not ok then
+return false,tostring(err)
+end
+return true,name
+end
+local
+function cfgAutoloadName()
+local ok,data=pcall(
+function()
+return readfile(AUTOLOAD_FILE)
+end)
+if ok and type(data)==("string")then
+local name=cfgClean(data)
+return name or("")
+end
+return ""
+end
+local
+function cfgAutoloadSet(name)
+cfgDir()
+name=cfgClean(name)
+if not name then
+local ok,err=pcall(
+function()
+if type(delfile)==("function")then delfile(AUTOLOAD_FILE)
+else writefile(AUTOLOAD_FILE,(""))
+end
+end)
+getgenv().ARVELIOHUB_AUTOLOAD=("")
+return ok,err
+end
+local ok,err=pcall(
+function()
+writefile(AUTOLOAD_FILE,name)
+end)
+if ok then getgenv().ARVELIOHUB_AUTOLOAD=name
+end
+return ok,err
+end
+local
+function cfgDelete(name)
+name=cfgClean(name)
+if not name then
+return false,("invalid config name")
+end
+local path=cfgPath(name)
+if not isfile(path)then
+return false,("config not found")
+end
+local ok,err=pcall(
+function()
+if type(delfile)==("function")then delfile(path)
+else writefile(path,(""))
+end
+end)
+if not ok then
+return false,tostring(err)
+end
+if cfgAutoloadName()==name then cfgAutoloadSet(nil)
+end
+return true
+end
+local
+function cfgAutoApply()
+local name=cfgAutoloadName()
+if name==("")then
+return
+end
+local ok=cfgLoad(name)
+if ok then getgenv().ARVELIOHUB_LOADED_CONFIG=name
+else getgenv().ARVELIOHUB_LOADED_CONFIG=nil
+end
+end cfgAutoApply ()
 for f,c in ipairs({("DFHeight1"),("DFHeight2"),("DFHeight3"),("DFHeight4")})do(getgenv())[c]=math.clamp (tonumber((getgenv())[c])or 0,-10,20)
 end;
 (getgenv()).VXHeight =math.clamp (tonumber((getgenv()).VXHeight )or 10,0,10);

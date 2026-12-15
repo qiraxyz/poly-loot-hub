@@ -248,7 +248,7 @@ local V=b+Vector3.new (0,F,0)
 if V.Magnitude >c then V=V.Unit *c
 end
 return V,o
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.1)do pcall(P)
 if w.Active then pcall(U)
@@ -265,12 +265,12 @@ end f:Notify({Title =("Dark Dungeon"),Content =c and ("Activated (works inside t
 [("Duration")]=2})
 end
 function Z.DarkFarm(f)y(f)j(("DKEnabled"),f)
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.2)do
 local f=C.DKEnabled and(C.DKNoclip and w.Active )pcall(K.farmNoclip ,("DK"),f and true or false)
 end
-end)task.spawn (
+end)KILL.spawn(
 function()
 local f=F:WaitForChild(("Dungeon_Engine"),30)
 local c=f and f:WaitForChild(("Remotes"),10)
@@ -512,11 +512,11 @@ for f in pairs(f.items )do
 if not o[f]then X(f)
 end
 end
-end task.spawn (
+end KILL.spawn(
 function()
 while task.wait (.25)do pcall(a)
 end
-end)task.spawn (
+end)KILL.spawn(
 function()
 while task.wait (2)do
 if C.EspPortals or C.EspArrows then

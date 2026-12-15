@@ -758,7 +758,7 @@ end
 if I-E.at >.7 then E.at =I E.tries =E.tries +1
 if E.tries >5 then R.skip [f.model ]=true
 return
-end task.spawn (H,f.prompt )
+end KILL.spawn(H,f.prompt )
 end
 end
 end
@@ -792,7 +792,7 @@ end
 end
 return P(c)
 end
-local y=setmetatable({},{__mode =("k")})task.spawn (
+local y=setmetatable({},{__mode =("k")})KILL.spawn(
 function()
 while task.wait (.15)do
 if C.AutoCollectEnabled then pcall(
@@ -807,7 +807,7 @@ local l=Y
 if not C.CollectIgnoreRange then l=math.min (Y,((b.prompt .MaxActivationDistance or 10))-1)
 end l=math.max (1,l)
 if b.dist <=l then c=true
-if f-((y[b.model ]or 0))>.8 then y[b.model ]=f task.spawn (p,b.prompt )
+if f-((y[b.model ]or 0))>.8 then y[b.model ]=f KILL.spawn(p,b.prompt )
 end
 elseif not I and(C.CollectWalk and b.dist <=E)then I=b
 end
