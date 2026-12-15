@@ -1930,6 +1930,7 @@ Z.AutoDodge =function(v)adSet(v)j(("AutoDodgeEnabled"),C.AutoDodgeEnabled )
 end
 end
 do
+local pfs=game:GetService(("PathfindingService"))
 local mfConn
 local mfSkip={}
 local mfTarget=nil
@@ -1939,6 +1940,10 @@ local mfProgPos=nil
 local mfProgAt=0
 local mfStuckCount=0
 local mfReturnUntil=0
+local mfWps=nil
+local mfWpIdx=2
+local mfPathAt=0
+local mfPathGoal=nil
 local
 function mfResolveMob(m,ch,rm,now)
 if not m or not m.Parent or m==ch or c:GetPlayerFromCharacter(m)then
@@ -2021,6 +2026,56 @@ end
 mfTarget=bestM
 return bestRoot,bestPos,bestKey
 end
+local mfPathBusy=false
+local
+function mfBlocked(ch,tModel,p,dir,dist)
+local rp=RaycastParams.new()
+rp.FilterType =Enum.RaycastFilterType .Exclude
+rp.FilterDescendantsInstances =tModel and{ch,tModel}or{ch}
+rp.RespectCanCollide =true
+local rayLen=math.min(dist,8)
+local r1=workspace:Raycast(p,dir*rayLen,rp)
+if r1 then
+return true
+end
+local r2=workspace:Raycast(p-Vector3.new(0,1.4,0),dir*rayLen,rp)
+return r2~=nil
+end
+local
+function mfUpdatePath(p,goal,tKey,now)
+if mfPathBusy then
+return
+end
+if mfWps and mfPathGoal and(goal-mfPathGoal).Magnitude <12 and now-mfPathAt<.75 then
+return
+end
+mfPathBusy=true
+mfPathAt=now
+mfPathGoal=goal
+KILL.spawn(
+function()
+local path=pfs:CreatePath({AgentRadius =2.5,AgentHeight =5,AgentCanJump =true,AgentCanClimb =true})
+local ok=pcall(path.ComputeAsync,path,p,goal)
+mfPathBusy=false
+if not C.MagnetFarmEnabled then
+return
+end
+if ok and path.Status ==Enum.PathStatus .Success then
+local wps=path:GetWaypoints()
+if wps and #wps>=2 then
+mfWps=wps
+mfWpIdx=2
+return
+end
+end
+mfWps=nil
+if tKey then mfSkip[tKey]=os.clock()+10
+end
+mfTarget=nil
+if mfLastGood then mfReturnUntil=os.clock()+.45
+end
+end)
+end
 local
 function mfSet(v)
 if mfConn then mfConn:Disconnect()mfConn=nil
@@ -2033,6 +2088,11 @@ mfProgPos=nil
 mfProgAt=0
 mfStuckCount=0
 mfReturnUntil=0
+mfWps=nil
+mfWpIdx=2
+mfPathAt=0
+mfPathGoal=nil
+mfPathBusy=false
 C.MagnetFarmEnabled =v and true or false
 s()
 if C.MagnetFarmEnabled then
@@ -2072,14 +2132,18 @@ local tRoot,tPos,tKey=mfFindTarget()
 if not tPos then
 mfProgPos=nil
 mfStuckCount=0
+mfWps=nil
 return
 end
+local tModel=mfTarget
 local hold=math.clamp(tonumber(C.MagnetDist)or 8,2,25)
 local flat=tRoot and Vector3.new(tRoot.CFrame .LookVector .X ,0,tRoot.CFrame .LookVector .Z )or Vector3.zero
 local goal=flat.Magnitude >.01 and(tPos-flat.Unit *hold)or tPos
 local dx,dz=goal.X -p.X ,goal.Z -p.Z
 local distXZ=math.sqrt(dx*dx+dz*dz)
 if distXZ>1.8 then
+local directDir=Vector3.new(dx/distXZ,0,dz/distXZ)
+local blocked=mfBlocked(ch,tModel,p,directDir,distXZ)
 if not mfProgPos then
 mfProgPos=p
 mfProgAt=now
@@ -2091,8 +2155,9 @@ mfProgAt=now
 if moved<1.5 then
 mfStuckCount=mfStuckCount+1
 hum.Jump =true
+mfWps=nil
 if mfStuckCount>=2 then
-if tKey then mfSkip[tKey]=now+6
+if tKey then mfSkip[tKey]=now+8
 end
 mfTarget=nil
 mfStuckCount=0
@@ -2102,21 +2167,50 @@ hum:MoveTo(mfLastGood)
 end
 return
 end
-else
+elseif not blocked then
 mfStuckCount=0
 mfLastGood=p
 end
 end
-local dir=Vector3.new(dx/distXZ,0,dz/distXZ)
+local movePos=Vector3.new(goal.X ,p.Y ,goal.Z )
+if distXZ>25 or blocked then
+mfUpdatePath(p,goal,tKey,now)
+if mfWps then
+while mfWpIdx<#mfWps do
+local wp=mfWps[mfWpIdx].Position
+local wdx,wdz=wp.X -p.X ,wp.Z -p.Z
+if(wdx*wdx+wdz*wdz)<12 then mfWpIdx=mfWpIdx+1
+else
+break
+end
+end
+local wpNode=mfWps[mfWpIdx]
+if wpNode then
+movePos=wpNode.Position
+if wpNode.Action ==Enum.PathWaypointAction .Jump then hum.Jump =true
+end
+end
+end
+else
+mfWps=nil
+end
+local mdx,mdz=movePos.X -p.X ,movePos.Z -p.Z
+local md=math.sqrt(mdx*mdx+mdz*mdz)
+if md>.5 then
+local mdir=Vector3.new(mdx/md,0,mdz/md)
 local spd=math.clamp(tonumber(C.MagnetSpeed)or 35,15,60)
-hum:MoveTo(Vector3.new(goal.X ,p.Y ,goal.Z ))
+hum:MoveTo(movePos)
 local curV=hrp.AssemblyLinearVelocity
-hrp.AssemblyLinearVelocity =Vector3.new(dir.X *spd,curV.Y ,dir.Z *spd)
-if distXZ>4 and(curV.X *curV.X +curV.Z *curV.Z )<9 then hum.Jump =true
+if not mfBlocked(ch,tModel,p,mdir,md)then
+hrp.AssemblyLinearVelocity =Vector3.new(mdir.X *spd,curV.Y ,mdir.Z *spd)
+end
+if md>4 and(curV.X *curV.X +curV.Z *curV.Z )<9 then hum.Jump =true
+end
 end
 else
 mfProgPos=nil
 mfStuckCount=0
+mfWps=nil
 mfLastGood=p
 hum:MoveTo(p)
 hrp.CFrame =CFrame.lookAt(p,Vector3.new(tPos.X ,p.Y ,tPos.Z ))
