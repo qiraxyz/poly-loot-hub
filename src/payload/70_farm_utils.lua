@@ -486,6 +486,23 @@ local mfConn
 local mfSkip={}
 local mfTarget=nil
 local mfTargetAt=0
+local mfBossKw={("boss"),("king"),("mageboss"),("archmage"),("vex"),("piratecaptain"),("blackpowder"),("kraken"),("abyssor"),("horseman"),("golem"),("livingpumpkin"),("triplecobra"),("guardian"),("warden"),("infernorex"),("infernodragon"),("demonlord"),("magmaserpent"),("tanukitroll"),("sandworm"),("scarabgod"),("ancientelephant"),("steelrhino"),("titanscorpion"),("yulemammoth"),("nutcracker"),("presentboss"),("yulecat"),("grinch"),("yeti"),("dracula")}
+local
+function mfIsBoss(m,hum)
+if b:HasTag(m,("Boss"))or b:HasTag(m,("WorldBoss"))or b:HasTag(m,("DungeonBoss"))or b:HasTag(m,("Combatant"))or(hum and b:HasTag(hum,("Combatant")))then
+return true
+end
+if m:GetAttribute(("IsBoss"))==true or m:GetAttribute(("Boss"))==true or m:GetAttribute(("_Boss"))==true then
+return true
+end
+local nm=string.lower(tostring(m:GetAttribute(("CharacterId"))or m:GetAttribute(("Animal"))or m.Name or (""))):gsub("[%s_%-]","")
+for _,kw in ipairs(mfBossKw)do
+if string.find(nm,kw,1,true)then
+return true
+end
+end
+return false
+end
 local
 function mfResolveMob(m,ch,rm,now)
 if not m or not m.Parent or m==ch or c:GetPlayerFromCharacter(m)then
@@ -497,6 +514,13 @@ end
 local hum=m:FindFirstChildOfClass(("Humanoid"))
 local hp=tonumber(m:GetAttribute(("Health")))
 if(hp and hp<=0)or m:GetAttribute(("_Dying"))or(hum and hum.Health <=0)then
+return nil
+end
+local mode=C.MagnetMode or ("Nearest All")
+if mode==("Nearest Mob")and mfIsBoss(m,hum)then
+return nil
+end
+if mode==("Nearest Boss")and not mfIsBoss(m,hum)then
 return nil
 end
 if Z.MagnetFilter and not Z.MagnetFilter(m)then
@@ -681,6 +705,8 @@ f:Notify({Title =("Magnet Farm"),Content =("Deactivated"),Duration =2})
 end
 end
 Z.MagnetFarm =function(v)mfSet(v)j(("MagnetFarmEnabled"),C.MagnetFarmEnabled )
+end
+Z.MagnetReset =function()mfTarget=nil mfTargetAt=0 mfExpectedPos=nil
 end
 end
 local

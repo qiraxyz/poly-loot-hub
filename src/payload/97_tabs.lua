@@ -334,6 +334,13 @@ end})mfSec:Slider({Title =("Move Speed"),Step =5,Value ={Min =15,Max =120,Defaul
 function(v)C.MagnetSpeed =v s()
 end})mfSec:Slider({Title =("Safe Distance (studs)"),Desc =("Distance behind target to stay while attacking"),Step =1,Value ={Min =2,Max =25,Default =C.MagnetDist },Callback =
 function(v)C.MagnetDist =v s()
+end})mfSec:Dropdown({Title =("Target Mode"),Desc =("Choose whether to farm nearest mob, nearest boss, or all"),Values ={("Nearest All"),("Nearest Mob"),("Nearest Boss")},Value =C.MagnetMode or ("Nearest All"),Multi =false,AllowNone =false,Callback =
+function(v)
+if type(v)==("table")then v=v.Title or v.Name or v.Value or next(v)
+end
+C.MagnetMode =tostring(v or ("Nearest All"))s()
+if Z.MagnetReset then Z.MagnetReset()
+end
 end})do
 local vals={("Chicken"),("Sheep"),("Cow"),("Pig"),("Wolf"),("Bear"),("Bat"),("Skeleton"),("Snail"),("Silverfish"),("Gargoyle"),("Frog"),("Tiger"),("Crocodile"),("Cobra"),("Gorilla"),("Moth"),("Phantom Dog"),("Chupacabra"),("Specter"),("Haunted Tree"),("Coral Turtle"),("Divecrab"),("Bloomlotl"),("Octopus"),("Reef Lobster"),("Coral Knight"),("Crow"),("Mimic"),("Wraith"),("King Chicken"),("Spider"),("Triple Head Cobra"),("Cursed Owl"),("Skullcrab"),("Pumpkin Golem"),("Headless Horseman"),("Living Pumpkin"),("Vex (Archmage)"),("Captain Blackpowder"),("Abyssor (Kraken)"),("Other enemies")}
 local cur={}

@@ -368,7 +368,7 @@ local D={FlyEnabled =false;
 [("NoclipBind")]=("None"),AutoLootEnabled =false,AutoCastEnabled =false,AutoCastRadius =40;
 [("AutoCastBind")]=("None"),CastPick ={};
 [("AutoDodgeEnabled")]=false,AutoDodgeBind =("None"),AutoDodgeRadius =18,AutoDodgeDist =12,AutoDodgeCooldown =.8;
-[("MagnetFarmEnabled")]=false,MagnetFarmBind =("None"),MagnetRadius =2000,MagnetSpeed =45,MagnetDist =8,MagnetPick ={};
+[("MagnetFarmEnabled")]=false,MagnetFarmBind =("None"),MagnetRadius =2000,MagnetSpeed =45,MagnetDist =8,MagnetMode =("Nearest All"),MagnetPick ={};
 [("TabsOff")]={};
 [("LazyTabs")]=true,AutoSellOn =false;
 [("AutoSellRarity")]={Common =false;
@@ -2014,6 +2014,23 @@ local mfConn
 local mfSkip={}
 local mfTarget=nil
 local mfTargetAt=0
+local mfBossKw={("boss"),("king"),("mageboss"),("archmage"),("vex"),("piratecaptain"),("blackpowder"),("kraken"),("abyssor"),("horseman"),("golem"),("livingpumpkin"),("triplecobra"),("guardian"),("warden"),("infernorex"),("infernodragon"),("demonlord"),("magmaserpent"),("tanukitroll"),("sandworm"),("scarabgod"),("ancientelephant"),("steelrhino"),("titanscorpion"),("yulemammoth"),("nutcracker"),("presentboss"),("yulecat"),("grinch"),("yeti"),("dracula")}
+local
+function mfIsBoss(m,hum)
+if b:HasTag(m,("Boss"))or b:HasTag(m,("WorldBoss"))or b:HasTag(m,("DungeonBoss"))or b:HasTag(m,("Combatant"))or(hum and b:HasTag(hum,("Combatant")))then
+return true
+end
+if m:GetAttribute(("IsBoss"))==true or m:GetAttribute(("Boss"))==true or m:GetAttribute(("_Boss"))==true then
+return true
+end
+local nm=string.lower(tostring(m:GetAttribute(("CharacterId"))or m:GetAttribute(("Animal"))or m.Name or (""))):gsub("[%s_%-]","")
+for _,kw in ipairs(mfBossKw)do
+if string.find(nm,kw,1,true)then
+return true
+end
+end
+return false
+end
 local
 function mfResolveMob(m,ch,rm,now)
 if not m or not m.Parent or m==ch or c:GetPlayerFromCharacter(m)then
@@ -2025,6 +2042,13 @@ end
 local hum=m:FindFirstChildOfClass(("Humanoid"))
 local hp=tonumber(m:GetAttribute(("Health")))
 if(hp and hp<=0)or m:GetAttribute(("_Dying"))or(hum and hum.Health <=0)then
+return nil
+end
+local mode=C.MagnetMode or ("Nearest All")
+if mode==("Nearest Mob")and mfIsBoss(m,hum)then
+return nil
+end
+if mode==("Nearest Boss")and not mfIsBoss(m,hum)then
 return nil
 end
 if Z.MagnetFilter and not Z.MagnetFilter(m)then
@@ -2209,6 +2233,8 @@ f:Notify({Title =("Magnet Farm"),Content =("Deactivated"),Duration =2})
 end
 end
 Z.MagnetFarm =function(v)mfSet(v)j(("MagnetFarmEnabled"),C.MagnetFarmEnabled )
+end
+Z.MagnetReset =function()mfTarget=nil mfTargetAt=0 mfExpectedPos=nil
 end
 end
 local
@@ -6242,6 +6268,13 @@ end})mfSec:Slider({Title =("Move Speed"),Step =5,Value ={Min =15,Max =120,Defaul
 function(v)C.MagnetSpeed =v s()
 end})mfSec:Slider({Title =("Safe Distance (studs)"),Desc =("Distance behind target to stay while attacking"),Step =1,Value ={Min =2,Max =25,Default =C.MagnetDist },Callback =
 function(v)C.MagnetDist =v s()
+end})mfSec:Dropdown({Title =("Target Mode"),Desc =("Choose whether to farm nearest mob, nearest boss, or all"),Values ={("Nearest All"),("Nearest Mob"),("Nearest Boss")},Value =C.MagnetMode or ("Nearest All"),Multi =false,AllowNone =false,Callback =
+function(v)
+if type(v)==("table")then v=v.Title or v.Name or v.Value or next(v)
+end
+C.MagnetMode =tostring(v or ("Nearest All"))s()
+if Z.MagnetReset then Z.MagnetReset()
+end
 end})do
 local vals={("Chicken"),("Sheep"),("Cow"),("Pig"),("Wolf"),("Bear"),("Bat"),("Skeleton"),("Snail"),("Silverfish"),("Gargoyle"),("Frog"),("Tiger"),("Crocodile"),("Cobra"),("Gorilla"),("Moth"),("Phantom Dog"),("Chupacabra"),("Specter"),("Haunted Tree"),("Coral Turtle"),("Divecrab"),("Bloomlotl"),("Octopus"),("Reef Lobster"),("Coral Knight"),("Crow"),("Mimic"),("Wraith"),("King Chicken"),("Spider"),("Triple Head Cobra"),("Cursed Owl"),("Skullcrab"),("Pumpkin Golem"),("Headless Horseman"),("Living Pumpkin"),("Vex (Archmage)"),("Captain Blackpowder"),("Abyssor (Kraken)"),("Other enemies")}
 local cur={}
