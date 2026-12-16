@@ -24,6 +24,10 @@
     "file": "src/payload/50_core.lua"
   },
   {
+    "name": "55_perf",
+    "file": "src/payload/55_perf.lua"
+  },
+  {
     "name": "60_collect",
     "file": "src/payload/60_collect.lua"
   },

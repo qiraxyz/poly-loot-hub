@@ -202,6 +202,8 @@ if Z.PortalEsp then pcall(Z.PortalEsp ,false)
 end
 if Z.PortalArrows then pcall(Z.PortalArrows ,false)
 end
+if Z.PerfReset then pcall(Z.PerfReset)
+end
 pcall(j,("AutoSellOn"),false);
 m.flyByFarm =false;
 for key in pairs(D)do
@@ -253,6 +255,8 @@ end
 if C.EspPortals then Z.PortalEsp (true)
 end
 if C.EspArrows then Z.PortalArrows (true)
+end
+if (C.PerfMode or C.FpsBoost) and Z.PerfSync then pcall(Z.PerfSync)
 end
 if Z.SetAccent then pcall(Z.SetAccent ,C.AccentCol or("DC3232"))
 end

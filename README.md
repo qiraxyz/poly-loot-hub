@@ -19,9 +19,9 @@ src/
 tools/
   build.py                            Bundles src/payload/*.lua + loader into dist/*.lua
 dist/
-  arveliohub_payload.lua              Self-contained Obsidian payload (~242 KB)
+  arveliohub_payload.lua              Self-contained Obsidian payload (~260 KB)
   arveliohub_loader.lua               Single-file remote loader (~9 KB)
-  arveliohub_all_in_one.lua           Loader + embedded payload (~246 KB)
+  arveliohub_all_in_one.lua           Loader + embedded payload (~265 KB)
   arveliohub_obsidian.lua             Compatibility alias for arveliohub_payload.lua
   arveliohub_obsidian_all_in_one.lua  Compatibility alias for arveliohub_all_in_one.lua
 docs/
@@ -42,6 +42,7 @@ All modules compile standalone (`load()` OK) and share one chunk at runtime:
 | 30 | `30_remote` | `WeaponAttack` remote resolver. |
 | 40 | `40_config` | Disabled-by-default config table `D`, named configs (`kw_free/configs/<name>.json`), and autoload marker (`kw_free/autoload.txt`). Auto `config.json` persistence is disabled. |
 | 50 | `50_core` | Core state, `getgenv` proxy, range check `P(f)`, Auto Attack `L(c)` (`Z.AtkInit(c)`), notify/keybind helpers. |
+| 55 | `55_perf` | Misc Performance Mode (`Z.PerfMode`) and Boost FPS (`Z.FpsBoost`) with full restore on disable/unload/kill. |
 | 60 | `60_collect` | Item database and Auto Collect. |
 | 70 | `70_farm_utils` | Dungeon lock checks, farm noclip (`K.farmNoclip`), event-driven Anti Knockback (`ChildAdded`), red-hitbox Auto Dodge (`Z.AutoDodge`, `Z.DodgeStep`), Magnet Auto Farm (`Z.MagnetFarm`, `Z.MagnetStep`), Inf Jump, and Noclip. |
 | 80 | `80_movement` | Fly (`BodyGyro` + `BodyVelocity`), Speed, and movement step hooks. |
@@ -54,7 +55,7 @@ All modules compile standalone (`load()` OK) and share one chunk at runtime:
 | 94 | `94_dungeon_retry` | Dungeon result listener and auto-repeat (`Dungeons_Engine`). |
 | 95 | `95_window_obsidian` | WindUI-to-Obsidian adapter, `Z.SetAccent`, `AutoShow`, version footer. |
 | 96 | `96_tab_api` | Tab and section helpers. |
-| 97 | `97_tabs` | All UI tabs (`Home`, `Combat`, `Movement`, `Other`, `Inventory`, `Collect`, `Dungeon`, `Dungeon Event`, `Heroes`, `Settings`), watchers, and config manager UI. |
+| 97 | `97_tabs` | All UI tabs (`Home`, `Combat`, `Movement`, `Other`, `Inventory`, `Collect`, `Dungeon`, `Dungeon Event`, `Heroes`, `Misc`, `Settings`), watchers, and config manager UI. |
 | 99 | `99_finalize` | `KeyWidget`, `InputBegan` keybinds, `Z.StopAll()`, `Z.Restore()`, destroys `ARVELIOHUB_LOAD_UI`, and `Z.Kill()`. |
 
 ---
@@ -124,6 +125,10 @@ All toggles, buttons, and keybinds default to disabled (`false` / `"None"`), exc
 - **Dungeon Event (`93b_dungeon_event`)**:
   - **Yeti Boss Auto Farm (`DEYetiEnabled`)**: Targets Yeti Boss, The Grinch, Yule Mammoth, Nutcracker King, and event bosses anywhere in range.
   - **Event Dungeon Farm (`DEEnabled`)**: Supports **Yeti Peak** (entrance flight, `The Grinch` `ENTRANCE` follow, boss/mob farm) and **Christmas** (`XmasDungeon_Chain` room pathing, `Yule Mammoth`, and `Nutcracker King` invulnerable safe-ground logic), plus lobby auto-join and Auto Continue/Again.
+
+### Misc (above Settings)
+- **Performance Mode (`PerfMode`, default `false`)**: Disables `Lighting.GlobalShadows`, sets `EnvironmentDiffuseScale` / `EnvironmentSpecularScale` / `ShadowSoftness` / `Terrain` water waves to `0`, and disables post-processing effects (`BlurEffect`, `BloomEffect`, `SunRaysEffect`, `ColorCorrectionEffect`, `DepthOfFieldEffect`) plus world emitters/lights (`ParticleEmitter`, `Smoke`, `Fire`, `Sparkles`, `Trail`, `Beam`, `PointLight`, `SpotLight`, `SurfaceLight`), including newly streamed instances via `DescendantAdded`. Original values are snapshotted and restored when turned off, on config load (`Z.StopAll()`), or when the script is killed.
+- **Boost FPS (`FpsBoost`, default `false`)**: Lowers `settings().Rendering.QualityLevel` to `Level01` and `UserGameSettings.SavedQualityLevel` to `QualityLevel1`, disables `Lighting.GlobalShadows`, and disables post-processing effects; restores the previous quality level and shadows/effects when turned off. Both toggles save into named configs and re-apply on `Z.Restore()`.
 
 ### Settings → Configurations
 - **Create / Save**, **Select**, **Load**, **Overwrite**, **Delete** named configs in `kw_free/configs/<name>.json`.

@@ -36,6 +36,7 @@ local c=f:Section({Title =("Free version"),Box =true,BoxBorder =true,Opened =tru
 - Heroes: Archmage Vex and Captain Blackpowder auto kill\
 - Dungeon: Dark Dungeon (Effigy, auto advance) & Multi-Dungeon auto farm, lobby auto-join, Auto Continue/Again\
 - Dungeon Event: Yeti Boss, Yeti Peak (Grinch ENTRANCE), Xmas Dungeon (Auto Path & Nutcracker King)\
+- Misc: Performance Mode and Boost FPS\
 - Settings: menu key, notifications, keybind widget, named configs + autoload, auto execute, kill script\
 Boss Farm, World Farm, Fishing, Auto Heal, Staff Watch and Server Search are available in the full version.")})
 local I=("Unknown")pcall(
@@ -1243,6 +1244,19 @@ end})f:Space()f:Toggle({Title =("Face the boss");
 function(f)C.CPFace =f s()
 end})
 end
+end))()
+end task.wait ()do((
+function()
+local f=Z.mkTab (dd,{Title =("Misc"),Icon =("gauge")})
+local c=f:Section({Title =("Performance"),Box =true,BoxBorder =true,Opened =true})
+c:Paragraph({Title =("Client optimization"),Desc =("Performance Mode disables shadows, post-processing effects, particles, lights and water waves. Boost FPS lowers Roblox render quality to the lowest level and turns off shadows/effects. Both restore your original settings when turned off, unloaded or when the script is killed.")})
+t.PerfMode =c:Toggle({Title =("Performance Mode"),Desc =("Reduce visual effects for smoother gameplay"),Value =C.PerfMode ==true,Callback =
+function(v)Z.PerfMode (v)
+end})
+c:Space()
+t.FpsBoost =c:Toggle({Title =("Boost FPS"),Desc =("Lower rendering quality and disable shadows/effects"),Value =C.FpsBoost ==true,Callback =
+function(v)Z.FpsBoost (v)
+end})
 end))()
 end task.wait ()do((
 function()

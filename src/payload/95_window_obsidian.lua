@@ -651,6 +651,7 @@ Z.TABS_OPT = {
   "Dungeon",
   "Dungeon Event",
   "Heroes",
+  "Misc",
 }
 Z.LAZY = {
   Inventory = true,
