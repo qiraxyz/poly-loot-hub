@@ -1,219 +1,133 @@
-# poly-loot-hub — arveliohub (refactored)
+# poly-loot-hub — arveliohub
 
-Source satu file ±6.000 baris sudah dipecah menjadi modul-modul kecil, ditambah
-**library loader** dan **build script** yang menyatukannya kembali menjadi satu
-payload. Seluruh branding menu memakai nama **arveliohub** dan UI-nya memakai
-**Obsidian** (varian WindUI sudah dihapus).
+Modular refactored Roblox script built on **Obsidian UI** (`lib/ObsidianOld.luau`), compiled into single-file distributions via `tools/build.py`.
 
-> Script ini adalah cheat/exploit Roblox. Repo ini hanya berisi hasil analisis
-> statis + refactor; tidak dijalankan di Roblox. Pemakaian melanggar ToS Roblox
-> dan berisiko ban.
+> **Disclaimer:** This repository contains static analysis, refactoring, and build tooling only. Usage in Roblox violates Roblox Terms of Service and carries account ban risk.
 
-## Struktur
+---
 
+## Repository Structure
+
+```text
+lib/
+  loader.lua                          Loader library (fetch, cache, retry, compose, run)
+  ObsidianOld.luau                    Obsidian UI library (sole UI dependency)
+src/
+  loader_entry.lua                    Loader entrypoint (creates loading screen, fetches & runs payload)
+  manifest.json                       Ordered module manifest (19 modules)
+  payload/*.lua                       Modular payload sources (each valid Lua 5.1/Luau)
+tools/
+  build.py                            Bundles src/payload/*.lua + loader into dist/*.lua
+dist/
+  arveliohub_payload.lua              Self-contained Obsidian payload (~224 KB)
+  arveliohub_loader.lua               Single-file remote loader (~9 KB)
+  arveliohub_all_in_one.lua           Loader + embedded payload (~229 KB)
+  arveliohub_obsidian.lua             Compatibility alias for arveliohub_payload.lua
+  arveliohub_obsidian_all_in_one.lua  Compatibility alias for arveliohub_all_in_one.lua
+docs/
+  AUDIT.md                            Full documentation & codebase audit report
 ```
-lib/loader.lua              library loader (fetch, cache, retry, compose, run)
-lib/ObsidianOld.luau        library menu Obsidian (satu-satunya UI)
-src/loader_entry.lua        entrypoint loader: ambil payload lalu jalankan
-src/manifest.json           urutan modul untuk build
-src/payload/*.lua           modul payload (19 file, tiap file valid Lua)
-tools/build.py              gabungkan modul -> dist/*.lua (single file)
-dist/arveliohub_payload.lua    payload Obsidian jadi satu code
-dist/arveliohub_loader.lua     loader satu file (ambil payload via URL)
-dist/arveliohub_all_in_one.lua loader + payload tertanam
-dist/arveliohub_obsidian.lua / arveliohub_obsidian_all_in_one.lua
-                               alias kompatibilitas untuk dua file di atas
-```
 
-## Urutan modul
+---
 
-| # | Modul | Isi |
-|---|-------|-----|
-| 00 | `00_bootstrap_obsidian` | fetch Obsidian, patch `Notify`, palet hitam |
-| 10 | `10_services` | service, LocalPlayer, Camera, registry kill-switch |
-| 20 | `20_hud` | HUD AFK/FPS + anti-idle |
-| 30 | `30_remote` | remote `WeaponAttack` |
-| 40 | `40_config` | default config, named configs, autoload |
-| 50 | `50_core` | state inti, proxy `getgenv`, helper notify/keybind |
-| 60 | `60_collect` | item DB + auto collect |
-| 70 | `70_farm_utils` | cek lock dungeon + noclip farm |
-| 80 | `80_movement` | fly / speed / noclip / infinite jump |
-| 85 | `85_farm_movement` | toggle fly/noclip saat farm |
-| 90 | `90_vex` | auto kill Archmage Vex |
-| 91 | `91_captain_blackpowder` | auto kill Captain Blackpowder |
-| 92 | `92_dark_dungeon` | auto farm Dark Dungeon |
-| 93 | `93_pumpkin_dungeon` | auto farm Pumpkin (Halloween) |
-| 94 | `94_dungeon_retry` | listener hasil dungeon / auto repeat |
-| 95 | `95_window_obsidian` | window Obsidian + adapter API ala WindUI |
-| 96 | `96_tab_api` | helper tab/section |
-| 97 | `97_tabs` | isi semua tab, watcher, dan config manager |
-| 99 | `99_finalize` | restore fitur, auto execute, kill script |
+## Module Pipeline (`src/manifest.json`)
 
-Semua modul **compile bersih satu per satu** (`load()` OK). Saat runtime mereka
-berbagi satu chunk, jadi modul awal mendefinisikan local yang dipakai modul
-berikutnya — sama seperti source aslinya, hanya dipisah per file.
+All modules compile standalone (`load()` OK) and share one chunk at runtime:
 
-`97_tabs.lua` tetap besar (≈1.500 baris) karena di source asli memang **satu
-fungsi** (`Z.fold`) yang membangun seluruh isi tab. Memecahnya lagi butuh
-refactor semantik (memindahkan closure/upvalue), bukan sekadar potong file.
+| # | Module | Responsibility |
+|---|--------|----------------|
+| 00 | `00_bootstrap_obsidian` | Fetches `ObsidianOld.luau`, patches `Notify` (`Force` support), applies black/red palette (`DC3232`), creates fallback `arveliohub_loading` UI (`ARVELIOHUB_VERSION`, default `v1.0.0`). |
+| 10 | `10_services` | Roblox services, `LocalPlayer`, `Camera`, and `KILL` registry (`KILL.track`, `KILL.spawn`, `KILL.kill`). |
+| 20 | `20_hud` | Optional AFK/FPS HUD overlay and anti-idle hook. |
+| 30 | `30_remote` | `WeaponAttack` remote resolver. |
+| 40 | `40_config` | Disabled-by-default config table `D`, named configs (`kw_free/configs/<name>.json`), and autoload marker (`kw_free/autoload.txt`). Auto `config.json` persistence is disabled. |
+| 50 | `50_core` | Core state, `getgenv` proxy, range check `P(f)`, Auto Attack `L(c)` (`Z.AtkInit(c)`), notify/keybind helpers. |
+| 60 | `60_collect` | Item database and Auto Collect. |
+| 70 | `70_farm_utils` | Dungeon lock checks, farm noclip (`K.farmNoclip`), event-driven Anti Knockback (`ChildAdded`), red-hitbox Auto Dodge (`Z.AutoDodge`), Magnet Auto Farm (`Z.MagnetFarm`), Inf Jump, Noclip, and `__newindex` / `PivotTo` / `RenderStepped` position-validation countermeasures. |
+| 80 | `80_movement` | Fly (`BodyGyro` + `BodyVelocity`), Speed, and movement step hooks. |
+| 85 | `85_farm_movement` | Farm fly/noclip coordination. |
+| 90 | `90_vex` | Auto kill Archmage Vex. |
+| 91 | `91_captain_blackpowder` | Auto kill Captain Blackpowder (`AutoAttackSync` combo loop). |
+| 92 | `92_dark_dungeon` | Dark Dungeon auto farm and shared target filter (`Z.CastFilter`, `Z.MagnetFilter`). |
+| 93 | `93_pumpkin_dungeon` | Halloween / Pumpkin Dungeon auto farm. |
+| 94 | `94_dungeon_retry` | Dungeon result listener and auto-repeat. |
+| 95 | `95_window_obsidian` | WindUI-to-Obsidian adapter, `Z.SetAccent`, `AutoShow`, version footer. |
+| 96 | `96_tab_api` | Tab and section helpers. |
+| 97 | `97_tabs` | All UI tabs (Combat, Movement, Farm, Dungeons, Misc, Settings), watchers, and config manager UI. |
+| 99 | `99_finalize` | `KeyWidget`, `InputBegan` keybinds, `Z.StopAll()`, `Z.Restore()`, destroys `ARVELIOHUB_LOAD_UI`, and `Z.Kill()`. |
 
-## Build
+---
+
+## Build & Verification
 
 ```powershell
 python tools/build.py
 ```
 
-Menghasilkan lima file di `dist/`:
+`tools/build.py` reads `src/manifest.json` using `latin-1` encoding and writes all 5 files in `dist/`.
 
-| File | Ukuran | Keterangan |
-|------|--------|------------|
-| `arveliohub_payload.lua` | ±198 KB | seluruh payload Obsidian dalam satu file |
-| `arveliohub_loader.lua` | ±5.7 KB | loader yang mengunduh payload |
-| `arveliohub_all_in_one.lua` | ±203 KB | loader + payload tertanam |
-| `arveliohub_obsidian.lua` | ±198 KB | alias payload utama |
-| `arveliohub_obsidian_all_in_one.lua` | ±203 KB | alias all-in-one |
+---
 
-Build script menulis ulang kelima output di `dist/` pada setiap build.
+## Usage
 
-## Adapter Obsidian
-
-Isi tab di `97_tabs.lua` tidak ditulis ulang: `95_window_obsidian.lua` adalah
-adapter yang memetakan API WindUI ke Obsidian.
-
-| API yang dipakai `97_tabs.lua` | Adapter Obsidian |
-|--------------------------------|------------------|
-| `window:Section{...}:Tab{...}` | folder adapter -> `Window:AddTab` |
-| `tab:Section{Title,Icon}` | `Tab:AddGroupbox` (kolom kiri/kanan bergantian) |
-| `section:Group{}` | passthrough ke groupbox yang sama |
-| `:Paragraph` | `AddLabel` (judul + deskripsi wrap) + baris gambar opsional |
-| `:Toggle` / `:Slider` / `:Dropdown` / `:Input` | `AddToggle` / `AddSlider` / `AddDropdown` / `AddInput` |
-| `:Button` | `AddButton{Text,Func}` |
-| `:Space` | `AddDivider` |
-| `:Keybind` | `AddLabel():AddKeyPicker` (`ChangedCallback` -> nama key) |
-| `:Colorpicker` | `AddLabel():AddColorPicker` |
-| `:Notify` | `Library:Notify` |
-| `dd:SetToggleKey(Enum)` | `Library.ToggleKeybind = Enum` |
-
-Detail penting:
-
-- Dropdown multi milik Obsidian mengembalikan `{ [value] = true }`; adapter
-  mengubahnya menjadi array string agar callback di `97_tabs.lua` tetap benar.
-- Tab Obsidian tidak punya `.Selected`; adapter menghitungnya dari
-  `Library.ActiveTab`, sehingga lazy-tab tetap bekerja.
-- `option:Set(value, false)` dipetakan ke `SetValue` Obsidian tanpa memicu
-  callback (dipakai saat refresh daftar config).
-
-## Config manager
-
-Tab **Settings → Configurations** berisi:
-
-- **Create / save current settings** — simpan seluruh nilai setting ke config
-  bernama.
-- **Select config** — dropdown daftar config yang tersimpan.
-- **Load selected config** — terapkan nilai config ke sesi sekarang dan
-  hidupkan/matikan fitur sesuai isinya.
-- **Overwrite selected config** — timpa config yang sudah ada dengan setting
-  saat ini.
-- **Delete selected config** — hapus file config (sekaligus membersihkan
-  autoload jika menunjuk ke config itu).
-- **Set selected as autoload** / **Clear autoload** — pilih config yang
-  diterapkan otomatis setiap script dijalankan.
-- **Refresh config list** — pindai ulang folder config.
-
-Penyimpanan:
-
-```
-kw_free/configs/<nama>.json   snapshot semua key setting
-kw_free/autoload.txt          nama config yang di-autoload
-kw_free/config.json           config lama (tetap dibaca untuk kompatibilitas)
-```
-
-Saat script start, urutannya: default → `config.json` → config autoload. Jadi
-setelah rejoin/teleport, setting langsung kembali tanpa diatur manual.
-
-## Auto execute, auto hide, dan kill
-
-- **Auto execute after teleport** memakai `queue_on_teleport` (fallback:
-  `queueonteleport` / `syn.queue_on_teleport`) untuk menjalankan ulang payload di
-  server berikutnya. Karena config autoload sudah tersimpan, setting ikut pulih.
-- **Script URL** opsional. Kosongkan untuk memakai URL payload default; loader
-  juga mengisi `getgenv().ARVELIOHUB_SELF_URL` supaya URL asal terdeteksi.
-- **Hide menu on load** (default aktif) membuat menu selalu mulai tertutup;
-  Obsidian dipanggil dengan `AutoShow = false`.
-- **Kill Script** menghentikan seluruh fitur, membatalkan task/connection yang
-  dilacak, meng-unload Obsidian, menghapus HUD/keybind widget, dan membersihkan
-  antrean auto execute.
-
-## Tema dan performa
-
-- **Background hitam**: `00_bootstrap_obsidian.lua` menulis `Library.Scheme`
-  langsung — `BackgroundColor = (0,0,0)`, `MainColor = (18,18,18)`,
-  `OutlineColor = (45,45,45)`, `FontColor` terang.
-- **Accent berwarna**: `AccentColor = (125,85,255)` dipakai untuk toggle aktif,
-  slider, tombol, dan highlight.
-- **Tanpa snow/winter**: seluruh hook overlay snow, frost, cursor sparkle, dan
-  palet winter sudah dihapus dari payload. Tidak ada lagi `Heartbeat` loop yang
-  membuat/menganimasikan part salju.
-- **Tanpa WindUI**: menu tidak lagi mengunduh library eksternal WindUI; hanya
-  Obsidian yang dipakai.
-- **Lazy tabs**: tab berat baru dibangun saat pertama kali dibuka. Interval
-  polling lazy tab 0.5 detik agar idle cost kecil.
-- **Kill switch ringan**: task dan connection hanya didaftarkan, tidak menambah
-  loop baru.
-
-Library Obsidian diambil saat runtime dari
-`https://raw.githubusercontent.com/qiraxyz/poly-loot-hub/main/lib/ObsidianOld.luau`
-(bisa dioverride dengan `getgenv().ARVELIOHUB_OBSIDIAN_URL`). Ikon tab/section
-memakai Lucide yang diunduh library tersebut; tanpa koneksi ikon saja yang
-hilang, menu tetap tampil.
-
-## Pakai loader
+### Remote Loader
 
 ```lua
--- default: raw.githubusercontent.com/qiraxyz/poly-loot-hub/main/dist/arveliohub_payload.lua
-loadstring(game:HttpGet("https://host/arveliohub_loader.lua"))()
+-- Default payload: https://raw.githubusercontent.com/qiraxyz/poly-loot-hub/main/dist/arveliohub_payload.lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/qiraxyz/poly-loot-hub/main/dist/arveliohub_loader.lua"))()
 
--- override payload sebelum load:
+-- Optional: override payload or Obsidian UI URL before loading
 getgenv().ARVELIOHUB_PAYLOAD_URL = "https://host/arveliohub_payload.lua"
-loadstring(game:HttpGet("https://host/arveliohub_loader.lua"))()
+getgenv().ARVELIOHUB_OBSIDIAN_URL = "https://host/ObsidianOld.luau"
+loadstring(game:HttpGet("https://raw.githubusercontent.com/qiraxyz/poly-loot-hub/main/dist/arveliohub_loader.lua"))()
 ```
 
-Atau langsung pakai payload satu file (tanpa loader):
+### Direct Payload / All-in-One
 
 ```lua
-loadstring(game:HttpGet("https://host/arveliohub_payload.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/qiraxyz/poly-loot-hub/main/dist/arveliohub_payload.lua"))()
+-- or:
+loadstring(game:HttpGet("https://raw.githubusercontent.com/qiraxyz/poly-loot-hub/main/dist/arveliohub_all_in_one.lua"))()
 ```
 
-## Loader API (`lib/loader.lua`)
+---
 
-```lua
-local Loader = loadstring(game:HttpGet(".../lib/loader.lua"))()
-local L = Loader.new({ name = "arveliohub", retries = 3 })
+## Features & Defaults
 
-L:add("a", "local x = 1")                 -- modul inline
-L:addRemote("b", "https://host/b.lua")    -- modul dari URL (cache + retry)
-L:addFile("c", "local/c.lua")             -- modul dari file lokal (readfile)
+All toggles, buttons, and keybinds default to disabled (`false` / `"None"`), except:
+- `MenuBind = "Zero"` (`0` key toggles menu visibility)
+- `LazyTabs = true` (internal optimization; heavy tabs build on first open)
 
-local source = L:compose()                -- semua modul -> satu string Lua
-L:run(source)                             -- compile + jalankan
--- atau untuk payload remote:
-local R = Loader.new({ url = "https://host/payload.lua" })
-R:load()
-```
+### Startup & UI
+- **Loading Screen (`arveliohub_loading`)**: Displayed in `CoreGui`/`gethui()` with `ARVELIOHUB_VERSION` (`v1.0.0`) during load, automatically destroyed after `Z.Restore()` completes.
+- **Theme**: Pure-black background (`#000000` / `#121212`) with red default accent (`#DC3232`, `220, 50, 50`), customizable via **Settings → Menu → Accent Color**.
+- **Keybinds Widget (`KeyWidget`)**: Disabled by default; toggleable in **Settings → Menu**.
+- **Hide Menu on Load**: Disabled by default (`HideMenuOnLoad = false`). When enabled, starts menu closed and notifies with the toggle keybind (`0`).
 
-Fitur loader: `add`, `addFile`, `addRemote`, `fetch` (cache + retry),
-`compose` (gabung jadi satu source), `run` (compile + execute), `load`
-(remote atau hasil compose), environment `getgenv()` otomatis, dan error
-berprefix `[nama-loader]`.
+### Combat
+- **Auto Attack**: Range-checked attack loop (`Z.AtkInit`), sync combo support (`AutoAttackSync`).
+- **Auto Cast**: Ability Q auto-cast with `KILL.track` connection cleanup.
+- **Anti Knockback**: Event-driven (`ChildAdded`) removal of knockback movers + `CustomPhysicalProperties` density.
+- **Auto Dodge**: Watches `workspace.DescendantAdded` and `Mob`/`Combatant` parts (`Transparency < 0.95`) for red/telegraph hitboxes, auto-computes enemy + hitbox radius, and dashes behind the enemy's back (with left/right wall-raycast fallbacks).
+- **Magnet Auto Farm**:
+  - Target selection via `Z.MagnetFilter` (shared `CastPick` alias matching), ignoring `Workspace.RuntimeMounts`, with target-locking (`mfTarget`) and `GetPivot()` fallback for streamed-out parts.
+  - Auto-enables `AutoDodge` and `AutoAttack`.
+  - Configurable **Safe Distance** (`MagnetDist`, default `8` studs), **Search Radius** (`MagnetRadius`, `20`–`5000`, default `2000`), and **Move Speed** (`MagnetSpeed`, `15`–`120`, default `45`).
+  - Pauses `0.6s` after each dodge (`Z._adLast`).
+  - **Position-validation countermeasures**: `mfCleanForces` (strips external movers/velocities), `mfInstallHook` (`__newindex` hook blocking external `hrp.CFrame`/`Position` writes during active lock), micro-step `ch:PivotTo` (`<= 3.2` studs/frame while `Anchored = true`), and a `1.2s` unanchored `RenderStepped` overwrite hold (`HumanoidStateType.Running`) on arrival/rollback.
 
-## Verifikasi
+### Settings → Configurations
+- **Create / Save**, **Select**, **Load**, **Overwrite**, **Delete** named configs in `kw_free/configs/<name>.json`.
+- **Set / Clear Autoload** in `kw_free/autoload.txt`.
+- **Auto execute after teleport** via `queue_on_teleport` (with `ARVELIOHUB_SELF_URL` detection).
+- **Kill Script (`Z.Kill()`)**: Stops all features, disconnects `KILL`-tracked connections/tasks, unanchors `HumanoidRootPart`, destroys HUD/widgets, and unloads Obsidian.
 
-- Setiap `src/payload/*.lua`, `lib/loader.lua`, `src/loader_entry.lua`, dan
-  kelima file `dist/` sudah dicek dengan `load()` (Lua 5.5) -> semua valid.
-- Config manager diuji runtime: create/save, list, load, autoload, apply, dan
-  delete (termasuk pembersihan autoload).
-- Adapter Obsidian diuji dengan mock library: tab, section, group, toggle,
-  slider, dropdown single/multi, input, button, keybind, colorpicker,
-  paragraph, notify, `SetToggleKey`, `Size`, dan lazy stub.
-- Tidak ada webhook/`PostAsync`/exfiltrasi; satu-satunya URL runtime adalah
-  library Obsidian dan (opsional) lokasi payload.
+---
+
+## Obsidian Adapter (`95_window_obsidian.lua`)
+
+Maps WindUI-style calls in `97_tabs.lua` to `ObsidianOld.luau`:
+- `window:Section{...}:Tab{...}` → `Window:AddTab`
+- `tab:Section{Title, Icon}` → `Tab:AddGroupbox` (alternating left/right columns)
+- `:Toggle` / `:Slider` / `:Dropdown` / `:Input` / `:Button` / `:Keybind` / `:Colorpicker` / `:Space` / `:Paragraph`
+- Multi-dropdown `{ [val] = true }` maps to string arrays; `option:Set(val, false)` maps to `SetValue` without firing callbacks.
