@@ -52,8 +52,12 @@
     "file": "src/payload/92_dark_dungeon.lua"
   },
   {
-    "name": "93_pumpkin_dungeon",
-    "file": "src/payload/93_pumpkin_dungeon.lua"
+    "name": "93_dungeons",
+    "file": "src/payload/93_dungeons.lua"
+  },
+  {
+    "name": "93b_dungeon_event",
+    "file": "src/payload/93b_dungeon_event.lua"
   },
   {
     "name": "94_dungeon_retry",

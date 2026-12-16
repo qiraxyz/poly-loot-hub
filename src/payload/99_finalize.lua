@@ -70,9 +70,10 @@ local f={{("Fly"),("FlyBind");
 {("Vex"),("VXBind");
 ("VXEnabled")},{("Captain");
 ("CPBind");
-("CPEnabled")},{("Dungeon");
-("DFBind"),("DFEnabled")},{("Dark");
-("DKBind"),("DKEnabled")};
+("CPEnabled")},{("Dungeon"),("DGBind"),("DGEnabled")},{("Dark");
+("DKBind"),("DKEnabled")},{("Event");
+("DEBind"),("DEEnabled")},{("Yeti");
+("DEYetiBind"),("DEYetiEnabled")};
 {("Menu");
 ("MenuBind");
 nil}}
@@ -127,11 +128,17 @@ end
 if I==C.VXBind and C.VXBind ~=("None")then
 local f=not C.VXEnabled j(("VXEnabled"),f)Z.Vex (f)
 end
-if I==C.DFBind and C.DFBind ~=("None")then
-local f=not C.DFEnabled j(("DFEnabled"),f)Z.DungeonFarm (f)
+if I==C.DGBind and C.DGBind ~=("None")then
+local f=not C.DGEnabled j(("DGEnabled"),f)Z.DungeonGeneral (f)
 end
 if I==C.DKBind and C.DKBind ~=("None")then
 local f=not C.DKEnabled j(("DKEnabled"),f)Z.DarkFarm (f)
+end
+if I==C.DEBind and C.DEBind ~=("None")then
+local f=not C.DEEnabled j(("DEEnabled"),f)Z.DungeonEvent (f)
+end
+if I==C.DEYetiBind and C.DEYetiBind ~=("None")then
+local f=not C.DEYetiEnabled j(("DEYetiEnabled"),f)Z.YetiBoss (f)
 end
 if I==C.CPBind and C.CPBind ~=("None")then
 local f=not C.CPEnabled j(("CPEnabled"),f)Z.Captain (f)
@@ -181,7 +188,12 @@ if Z.MagnetFarm then pcall(Z.MagnetFarm ,false)
 end
 pcall(cd,false);
 pcall(Ed,false);
-pcall(bd,false);
+if Z.DungeonGeneral then pcall(Z.DungeonGeneral ,false)
+end
+if Z.DungeonEvent then pcall(Z.DungeonEvent ,false)
+end
+if Z.YetiBoss then pcall(Z.YetiBoss ,false)
+end
 pcall(Yd,false);
 C.AutoSellOn =false
 if Z.SellInit then pcall(Z.SellInit ,false)
@@ -204,7 +216,7 @@ function Z.Restore()
 if(getgenv()).ARVELIOHUB_KILLED then
 return
 end
-if C.FlyEnabled and((C.VXEnabled or C.CPEnabled or C.MagnetFarmEnabled ))then m.flyByFarm =true
+if C.FlyEnabled and((C.VXEnabled or C.CPEnabled or C.MagnetFarmEnabled or C.DGEnabled or C.DEEnabled or C.DEYetiEnabled or C.DKEnabled ))then m.flyByFarm =true
 end
 if C.FlyEnabled then k()j(("FlyEnabled"),true)
 end
@@ -230,7 +242,11 @@ if C.VXEnabled then cd(true)j(("VXEnabled"),true)
 end
 if C.CPEnabled then Ed(true)j(("CPEnabled"),true)
 end
-if C.DFEnabled then bd(true)j(("DFEnabled"),true)
+if C.DGEnabled and Z.DungeonGeneral then Z.DungeonGeneral (true)
+end
+if C.DEEnabled and Z.DungeonEvent then Z.DungeonEvent (true)
+end
+if C.DEYetiEnabled and Z.YetiBoss then Z.YetiBoss (true)
 end
 if C.DKEnabled then Yd(true)j(("DKEnabled"),true)
 end

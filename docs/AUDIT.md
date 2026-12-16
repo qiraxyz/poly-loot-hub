@@ -9,7 +9,7 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 
 | Area | Previous Doc State | Actual Codebase State | Status |
 |------|--------------------|-----------------------|--------|
-| Dist file sizes | Listed `±198 KB` / `±5.7 KB` / `±203 KB` | `~224 KB` (`payload`), `~9 KB` (`loader`), `~229 KB` (`all_in_one`) | Fixed |
+| Dist file sizes | Listed `±198 KB` / `±5.7 KB` / `±203 KB` | `~242 KB` (`payload`), `~9 KB` (`loader`), `~246 KB` (`all_in_one`) | Fixed |
 | Default Accent Color | Listed `AccentColor = (125,85,255)` (purple) | Default red `DC3232` (`220, 50, 50`), customizable via `AccentHex` (`00_bootstrap_obsidian.lua`, `40_config.lua`) | Fixed |
 | Config persistence | Claimed `default → config.json → autoload` | Auto `config.json` persistence disabled; explicit save/load/autoload only (`kw_free/configs/*.json`, `kw_free/autoload.txt`) | Fixed |
 | Hide menu on load | Claimed enabled by default (`AutoShow = false`) | Disabled by default (`HideMenuOnLoad = false`); notifies with `0` keybind when enabled | Fixed |
@@ -23,11 +23,12 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 ## 2. Codebase & Architecture Audit
 
 ### Build & Encoding
-- `tools/build.py` reads `src/manifest.json` (19 modules) using `latin-1` encoding and outputs 5 files to `dist/`.
+- `tools/build.py` reads `src/manifest.json` (20 modules) using `latin-1` encoding and outputs 5 files to `dist/`.
 - All `src/payload/*.lua` modules must remain `latin-1` safe (ASCII-only recommended).
 
 ### Untracked / Unused Files
 - `lib/SaveManager.luau` exists in the working tree as an untracked file and is not referenced by `src/manifest.json` or `tools/build.py`. Keep excluded from commits.
+- `dist/poly-test-example.lua` is an untracked Luau reference script (uses `+=` operators) used only as behavioral reference for Dungeon Event mechanics; keep excluded from commits and from Lua 5.5 compile checks.
 
 ### Combat & Movement (`src/payload/70_farm_utils.lua`)
 - **Anti Knockback**: Event-driven via `ChildAdded` (no `Heartbeat` polling).
@@ -43,3 +44,8 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 - `obsidian_adapter_test.lua` — Obsidian UI adapter smoke test passes.
 - `config_manager_test.lua` — Config save/load/overwrite/delete/autoload runtime test passes.
 - `HEAD` check on all 5 raw GitHub `dist/arveliohub_*.lua` URLs — HTTP 200.
+
+### Dungeon Reorganization
+- Removed `93_pumpkin_dungeon.lua` and `"Dungeon Pumpkin"` category.
+- Unified **Dungeon** tab (`93_dungeons.lua` + `92_dark_dungeon.lua`) covers Multi-Dungeon Auto Farm (`Auto (Any)`, `Dark Dungeon`, `Dracula Castle`, `Sand Temple`, `Inferno`, `Jungle / Cobra`), Dark Dungeon specialized mode, lobby auto-join, Auto Continue, and Auto Again.
+- Added **Dungeon Event** tab (`93b_dungeon_event.lua`) covering **Yeti Boss** (`DEYetiEnabled`), **Yeti Peak** (`The Grinch` `ENTRANCE` follow + entrance flight), and **Christmas** (`XmasDungeon_Chain` room pathing + `Nutcracker King` invulnerable safe-ground mode), all using `80_movement.lua` Fly physics and defaulting to `false` / `"None"`.

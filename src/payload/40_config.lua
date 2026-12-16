@@ -15,18 +15,8 @@ local D={FlyEnabled =false;
 [("CollectArmorPieces")]={};
 [("CollectWalk")]=false;
 [("CollectWalkRadius")]=40,CollectItems ={},CollectKnown ={},AntiKnockbackEnabled =false,AntiKnockbackDensity =100;
-[("DFEnabled")]=false;
-[("DFBind")]=("None"),DFBossHeights =false,DFHeight1 =8;
-[("DFHeight2")]=12,DFHeight3 =12,DFHeight4 =12,DFHeightCrow =8;
-[("DFHeightBat")]=10,DFHeightMimic =6;
-[("DFHeightWraith")]=10;
-[("DFPrioCrow")]=1;
-[("DFPrioBat")]=2;
-[("DFPrioMimic")]=3,DFPrioWraith =4,DFRelTarget =false,DFProne =false,DFFace =false;
-[("DFNoclip")]=false;
-[("DFAutoRepeat")]=false;
-[("DFRetryDefeat")]=false;
-[("DFUnstick")]=false,SweepEnabled =false;
+[("DGEnabled")]=false,DGBind =("None"),DGDungeon =("Auto (Any)"),DGSpeed =35,DGHeight =8,DGRelTarget =false,DGFace =false,DGProne =false,DGNoclip =false,DGBossFirst =false,DGAutoJoin =false,DGAutoContinue =false,DGAutoAgain =false,DGRetryDefeat =false;
+[("DEEnabled")]=false,DEBind =("None"),DEDungeon =("Yeti Peak"),DEYetiEnabled =false,DEYetiBind =("None"),DEGrinchFollow =false,DEXmasPath =false,DENutcracker =false,DEXmasWalkSpeed =16,DESpeed =35,DEHeight =8,DEOffset =5,DERelTarget =false,DEFace =false,DEProne =false,DENoclip =false,DEAutoJoin =false,DEAutoContinue =false,DEAutoAgain =false,DERetryDefeat =false,SweepEnabled =false;
 [("SweepRadius")]=80,SweepGrace =2;
 [("SweepMaxTime")]=30;
 [("VXEnabled")]=false;
@@ -296,9 +286,12 @@ local ok=cfgLoad(name)
 if ok then getgenv().ARVELIOHUB_LOADED_CONFIG=name
 else getgenv().ARVELIOHUB_LOADED_CONFIG=nil
 end
-end cfgAutoApply ()
-for f,c in ipairs({("DFHeight1"),("DFHeight2"),("DFHeight3"),("DFHeight4")})do(getgenv())[c]=math.clamp (tonumber((getgenv())[c])or 0,-10,20)
-end;
+end cfgAutoApply ();
+(getgenv()).DGHeight =math.clamp (tonumber((getgenv()).DGHeight )or 8,-10,20);
+(getgenv()).DEHeight =math.clamp (tonumber((getgenv()).DEHeight )or 8,-10,20);
+(getgenv()).DGSpeed =math.clamp (tonumber((getgenv()).DGSpeed )or 35,5,40);
+(getgenv()).DESpeed =math.clamp (tonumber((getgenv()).DESpeed )or 35,5,40);
+(getgenv()).DEOffset =math.clamp (tonumber((getgenv()).DEOffset )or 5,0,15);
 (getgenv()).VXHeight =math.clamp (tonumber((getgenv()).VXHeight )or 10,0,10);
 (getgenv()).HealStart =math.clamp (tonumber((getgenv()).HealStart )or 50,5,95);
 (getgenv()).HealStop =math.clamp (tonumber((getgenv()).HealStop )or 90,10,100)

@@ -17,13 +17,13 @@ if c~=("state")or type(I)~=("table")then
 return
 end
 local E,F
-local d=C.DFEnabled and C.DFAutoRepeat 
+local dg=C.DGEnabled and C.DGAutoAgain 
+local de=C.DEEnabled and C.DEAutoAgain 
 local o=C.DKEnabled and C.DKAutoRepeat 
-if I.key ==("DraculaCastle")then
-return
-elseif I.key ==("Dark")then E,F=o,C.DKRetryDefeat 
-elseif I.key ~=nil then E,F=d,C.DFRetryDefeat 
-else E,F=(d or o),(C.DFRetryDefeat or C.DKRetryDefeat )
+if I.key ==("Dark")then E,F=(o or dg),(C.DKRetryDefeat or C.DGRetryDefeat )
+elseif I.key ==("Xmas")or I.key ==("YetiPeak")or I.key ==("Grinch")or I.key ==("Christmas")then E,F=de,C.DERetryDefeat 
+elseif I.key ~=nil then E,F=(dg or de),(C.DGRetryDefeat or C.DERetryDefeat )
+else E,F=(dg or de or o),(C.DGRetryDefeat or C.DERetryDefeat or C.DKRetryDefeat )
 end
 if not E then
 return

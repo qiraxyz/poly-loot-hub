@@ -53,10 +53,7 @@ return nil
 end
 local
 function b()v.Active =false
-if m.flyByFarm and not((C.DFEnabled or C.VXEnabled or C.DKEnabled or C.BSEnabled or C.CPEnabled ))then m.flyByFarm =false
-if C.FlyEnabled then G(false)j(("FlyEnabled"),false)
-end
-end
+fd()
 end
 function v.Step(f,I)
 local E=c.root 

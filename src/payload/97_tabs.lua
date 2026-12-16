@@ -34,8 +34,8 @@ local c=f:Section({Title =("Free version"),Box =true,BoxBorder =true,Opened =tru
 - Other: Infinite Jump, Noclip, Auto Loot, loot stats\
 - Collect: Auto Collect with item filter\
 - Heroes: Archmage Vex and Captain Blackpowder auto kill\
-- Dungeon Pumpkin (Halloween): Pumpkin dungeon auto farm\
-- Dungeon Dark: Dark Dungeon auto farm (auto repeat, Effigy)\
+- Dungeon: Dark Dungeon (Effigy, auto advance) & Multi-Dungeon auto farm, lobby auto-join, Auto Continue/Again\
+- Dungeon Event: Yeti Boss, Yeti Peak (Grinch ENTRANCE), Xmas Dungeon (Auto Path & Nutcracker King)\
 - Settings: menu key, notifications, keybind widget, named configs + autoload, auto execute, kill script\
 Boss Farm, World Farm, Fishing, Auto Heal, Staff Watch and Server Search are available in the full version.")})
 local I=("Unknown")pcall(
@@ -1002,99 +1002,48 @@ end task.wait ()do((
 function()
 local f=Z.mkTab (
 function()
-return Z.fold (("Halloween"),("ghost"))
-end,{Title =("Dungeon Pumpkin"),Icon =("skull")})
-local c=f:Section({Title =("Dungeon Auto Farm"),Box =true,BoxBorder =true;
-[("Opened")]=true})c:Paragraph({Title =("Before you start");
-[("Desc")]=("Enter the first room yourself; the farm starts inside.")})
-local I=c:Group({})t.DFEnabled =I:Toggle({Title =("Enable Dungeon Farm"),Value =C.DFEnabled ;
-[("Callback")]=
-function(f)bd(f)
-end})I:Space()Z.Kb (I,{Title =("Dungeon Farm Key"),Value =C.DFBind ,Callback =
-function(f)C.DFBind =f s()
-end})
-local E=f:Section({Title =("Heights"),Box =true,BoxBorder =true;
-[("Opened")]=false})do
-local f=E:Group({})f:Toggle({Title =("Separate heights for bosses");
-[("Value")]=C.DFBossHeights ;
-[("Callback")]=
-function(f)C.DFBossHeights =f s()
-end})f:Space()f:Toggle({Title =("Relative height");
-[("Desc")]=("Measured from the enemy, not the floor"),Value =C.DFRelTarget ;
-[("Callback")]=
-function(f)C.DFRelTarget =f s()
-end})
-end
-local Y={}
-local F={{key =("DFHeight1"),title =("Default / between waves")};
-{key =("DFHeightCrow");
-[("title")]=("Zombie Crow")};
-{key =("DFHeightBat"),title =("Vampire Bat")};
-{key =("DFHeightMimic"),title =("Mimic Chest")};
-{key =("DFHeightWraith"),title =("Wraith (ghost)")}}
-local b,l={},{}
-for f,c in ipairs(F)do b[c.title ]=c.key table.insert (l,c.title )Y[c.key ]=E:Slider({Title =c.title ,Step =1,Value ={Min =-10,Max =20,Default =r(C[c.key ])},Callback =
-function(f)C[c.key ]=f s()
-end})
-end
-local d=f:Section({Title =("Boss heights"),Box =true;
-[("BoxBorder")]=true;
-[("Opened")]=false})
-local o={{key =("DFHeight2"),title =("Boss 1 · Pumpkin Golem")},{key =("DFHeight3");
-[("title")]=("Boss 2 · Headless Horseman")},{key =("DFHeight4");
-[("title")]=("Boss 3 · Living Pumpkin")}}
-for f,c in ipairs(o)do d:Slider({Title =c.title ;
-[("Step")]=1;
-[("Value")]={Min =-10;
-[("Max")]=20,Default =r(C[c.key ])};
-[("Callback")]=
-function(f)C[c.key ]=f s()
-end})
-end
-local V=f:Section({Title =("Target priority (1 = first)");
-[("Box")]=true,BoxBorder =true,Opened =false})
-local X={{key =("DFPrioCrow");
-[("title")]=("Zombie Crow")},{key =("DFPrioBat"),title =("Vampire Bat")};
-{key =("DFPrioMimic");
-[("title")]=("Mimic Chest")},{key =("DFPrioWraith"),title =("Wraith (ghost)")}}
-for f,c in ipairs(X)do V:Slider({Title =c.title ;
-[("Step")]=1;
-[("Value")]={Min =1,Max =4,Default =math.clamp (tonumber(C[c.key ])or f,1,4)},Callback =
-function(f)C[c.key ]=f s()
-end})
-end
-local D=f:Section({Title =("Options"),Box =true,BoxBorder =true;
-[("Opened")]=true})do
-local f=D:Group({})f:Toggle({Title =("Lie flat"),Desc =("Body horizontal, weapon down"),Value =C.DFProne ,Callback =
-function(f)C.DFProne =f s()
-end})f:Space()f:Toggle({Title =("Face the enemy"),Value =C.DFFace ;
-[("Callback")]=
-function(f)C.DFFace =f s()
-end})
-end do
-local f=D:Group({})f:Toggle({Title =("Noclip while farming"),Value =C.DFNoclip ,Callback =
-function(f)C.DFNoclip =f s()
-end})f:Space()f:Toggle({Title =("Unstick"),Desc =("Dive if no damage for 7 s"),Value =C.DFUnstick ,Callback =
-function(f)C.DFUnstick =f s()
-end})
-end do
-local f=D:Group({})f:Toggle({Title =("Auto repeat dungeon");
-[("Value")]=C.DFAutoRepeat ,Callback =
-function(f)C.DFAutoRepeat =f s()
-end})f:Space()f:Toggle({Title =("Also repeat after defeat"),Value =C.DFRetryDefeat ;
-[("Callback")]=
-function(f)C.DFRetryDefeat =f s()
-end})
-end
-end))()
-end task.wait ()do((
-function()
-local f=Z.mkTab (
-function()
 return Z.fold (("Farm"),("swords"))
-end,{Title =("Dungeon Dark"),Icon =("ghost")})
-local c=f:Section({Title =("Dark Dungeon Auto Farm"),Box =true,BoxBorder =true,Opened =true})c:Paragraph({Title =("Before you start");
-[("Desc")]=("Enter the first room yourself; the farm starts inside.")})
+end,{Title =("Dungeon"),Icon =("castle")})
+local gSec=f:Section({Title =("Multi-Dungeon Auto Farm"),Box =true,BoxBorder =true,Opened =true})gSec:Paragraph({Title =("All Standard Dungeons"),Desc =("Auto-farms Dark Dungeon, Dracula Castle, Sand Temple, Inferno, and any active dungeon run. Tip: enable 'Auto execute after teleport' in Settings for lobby loops.")})
+local gGrp=gSec:Group({})t.DGEnabled =gGrp:Toggle({Title =("Enable Multi-Dungeon Farm"),Value =C.DGEnabled ,Callback =
+function(v)dgApply(v)
+end})gGrp:Space()Z.Kb (gGrp,{Title =("Dungeon Farm Key"),Value =C.DGBind ,Callback =
+function(v)C.DGBind =v s()
+end})gSec:Dropdown({Title =("Select Dungeon"),Values ={("Auto (Any)"),("Dark Dungeon"),("Dracula Castle"),("Sand Temple"),("Inferno"),("Jungle / Cobra")},Value =C.DGDungeon or ("Auto (Any)"),Multi =false,AllowNone =false,Callback =
+function(v)C.DGDungeon =v s()
+end})gSec:Slider({Title =("Fly speed"),Step =1,Value ={Min =5,Max =40,Default =math.clamp (tonumber(C.DGSpeed )or 35,5,40)},Callback =
+function(v)C.DGSpeed =v s()
+end})gSec:Slider({Title =("Height above enemy"),Step =1,Value ={Min =-10,Max =20,Default =math.clamp (tonumber(C.DGHeight )or 8,-10,20)},Callback =
+function(v)C.DGHeight =v s()
+end})do
+local g=gSec:Group({})g:Toggle({Title =("Relative height"),Desc =("Measured from the enemy, not the floor"),Value =C.DGRelTarget ,Callback =
+function(v)C.DGRelTarget =v s()
+end})g:Space()g:Toggle({Title =("Prioritize bosses"),Value =C.DGBossFirst ,Callback =
+function(v)C.DGBossFirst =v s()
+end})
+end do
+local g=gSec:Group({})g:Toggle({Title =("Face the enemy"),Value =C.DGFace ,Callback =
+function(v)C.DGFace =v s()
+end})g:Space()g:Toggle({Title =("Lie flat"),Desc =("Body horizontal, weapon down"),Value =C.DGProne ,Callback =
+function(v)C.DGProne =v s()
+end})
+end do
+local g=gSec:Group({})g:Toggle({Title =("Noclip while farming"),Value =C.DGNoclip ,Callback =
+function(v)C.DGNoclip =v s()
+end})g:Space()g:Toggle({Title =("Auto join from lobby"),Value =C.DGAutoJoin ,Callback =
+function(v)C.DGAutoJoin =v s()
+end})
+end do
+local g=gSec:Group({})g:Toggle({Title =("Auto Continue reward"),Value =C.DGAutoContinue ,Callback =
+function(v)C.DGAutoContinue =v s()
+end})g:Space()g:Toggle({Title =("Auto Again (repeat)"),Value =C.DGAutoAgain ,Callback =
+function(v)C.DGAutoAgain =v s()
+end})
+end gSec:Toggle({Title =("Also repeat after defeat"),Value =C.DGRetryDefeat ,Callback =
+function(v)C.DGRetryDefeat =v s()
+end})
+local c=f:Section({Title =("Dark Dungeon (Specialized)"),Box =true,BoxBorder =true,Opened =true})c:Paragraph({Title =("Before you start");
+[("Desc")]=("Enter the first room yourself; specialized Dark Dungeon handles Voodoo Effigy, room unlock auto-advance, and exit walls.")})
 local I=c:Group({})t.DKEnabled =I:Toggle({Title =("Enable Dark Dungeon Farm"),Value =C.DKEnabled ;
 [("Callback")]=
 function(f)Yd(f)
@@ -1113,15 +1062,15 @@ function E(c,I)
 local E=f:Section({Title =c;
 [("Box")]=true;
 [("BoxBorder")]=true;
-[("Opened")]=true})E:Slider({Title =("Height");
+[("Opened")]=false})E:Slider({Title =("Height");
 [("Step")]=1;
 [("Value")]={Min =-10;
 [("Max")]=20,Default =Fd(C[I])};
 [("Callback")]=
 function(f)C[I]=f s()
 end})
-end E(("Shadow Dog"),("DKHeightDog"))E(("Jumping Spider"),("DKHeightSpider"))E(("Hellhound"),("DKHeightHound"))E(("Boss · Voodoo Doll"),("DKHeightBoss"))
-local Y=f:Section({Title =("Voodoo Effigy (death doll)"),Box =true,BoxBorder =true,Opened =false})Y:Toggle({Title =("Auto break my Effigy"),Value =C.DKEffigy ;
+end E(("Dark · Shadow Dog"),("DKHeightDog"))E(("Dark · Jumping Spider"),("DKHeightSpider"))E(("Dark · Hellhound"),("DKHeightHound"))E(("Dark · Boss Voodoo Doll"),("DKHeightBoss"))
+local Y=f:Section({Title =("Dark · Voodoo Effigy (death doll)"),Box =true,BoxBorder =true,Opened =false})Y:Toggle({Title =("Auto break my Effigy"),Value =C.DKEffigy ;
 [("Callback")]=
 function(f)C.DKEffigy =f s()
 end})Y:Slider({Title =("Height above Effigy");
@@ -1131,8 +1080,8 @@ end})Y:Slider({Title =("Height above Effigy");
 [("Callback")]=
 function(f)C.DKHeightEffigy =f s()
 end})
-local F=f:Section({Title =("Options"),Box =true;
-[("BoxBorder")]=true,Opened =true})do
+local F=f:Section({Title =("Dark Dungeon Options"),Box =true;
+[("BoxBorder")]=true,Opened =false})do
 local f=F:Group({})f:Toggle({Title =("Relative height"),Desc =("Measured from the enemy, not the floor"),Value =C.DKRelTarget ,Callback =
 function(f)C.DKRelTarget =f s()
 end})f:Space()f:Toggle({Title =("Lie flat");
@@ -1158,6 +1107,71 @@ end F:Toggle({Title =("Also repeat after defeat"),Value =C.DKRetryDefeat ;
 [("Callback")]=
 function(f)C.DKRetryDefeat =f s()
 end})
+end))()
+end task.wait ()do((
+function()
+local f=Z.mkTab (
+function()
+return Z.fold (("Farm"),("swords"))
+end,{Title =("Dungeon Event"),Icon =("sparkles")})
+local ySec=f:Section({Title =("Yeti Boss Auto Farm"),Box =true,BoxBorder =true,Opened =true})ySec:Paragraph({Title =("Yeti & Event Bosses"),Desc =("Targets Yeti Boss, The Grinch, Yule Mammoth, Nutcracker King, and event bosses anywhere in range.")})
+local yGrp=ySec:Group({})t.DEYetiEnabled =yGrp:Toggle({Title =("Enable Yeti Boss Farm"),Value =C.DEYetiEnabled ,Callback =
+function(v)deYetiApply(v)
+end})yGrp:Space()Z.Kb (yGrp,{Title =("Yeti Boss Key"),Value =C.DEYetiBind ,Callback =
+function(v)C.DEYetiBind =v s()
+end})
+local eSec=f:Section({Title =("Event Dungeon Auto Farm"),Box =true,BoxBorder =true,Opened =true})eSec:Paragraph({Title =("Yeti Peak & Christmas Dungeon"),Desc =("Handles Yeti Peak entrance, Grinch ENTRANCE follow, Christmas room pathing, and Nutcracker King safe ground. Enable 'Auto execute after teleport' in Settings for lobby loops.")})
+local eGrp=eSec:Group({})t.DEEnabled =eGrp:Toggle({Title =("Enable Event Dungeon Farm"),Value =C.DEEnabled ,Callback =
+function(v)deApply(v)
+end})eGrp:Space()Z.Kb (eGrp,{Title =("Event Dungeon Key"),Value =C.DEBind ,Callback =
+function(v)C.DEBind =v s()
+end})eSec:Dropdown({Title =("Select Event"),Values ={("Yeti Peak"),("Christmas")},Value =C.DEDungeon or ("Yeti Peak"),Multi =false,AllowNone =false,Callback =
+function(v)C.DEDungeon =v s()
+end})eSec:Button({Title =("Fly to Yeti Peak Entrance"),Icon =("navigation"),Justify =("Center"),Callback =
+function()
+if Z.FlyYetiEntrance then Z.FlyYetiEntrance()
+end
+end})eSec:Slider({Title =("Fly speed"),Step =1,Value ={Min =5,Max =40,Default =math.clamp (tonumber(C.DESpeed )or 35,5,40)},Callback =
+function(v)C.DESpeed =v s()
+end})eSec:Slider({Title =("Height above enemy"),Step =1,Value ={Min =-10,Max =20,Default =math.clamp (tonumber(C.DEHeight )or 8,-10,20)},Callback =
+function(v)C.DEHeight =v s()
+end})eSec:Slider({Title =("Behind enemy offset"),Step =1,Value ={Min =0,Max =15,Default =math.clamp (tonumber(C.DEOffset )or 5,0,15)},Callback =
+function(v)C.DEOffset =v s()
+end})
+local mSec=f:Section({Title =("Event Mechanics & Lobby"),Box =true,BoxBorder =true,Opened =true})do
+local g=mSec:Group({})g:Toggle({Title =("Follow Grinch (ENTRANCE)"),Value =C.DEGrinchFollow ,Callback =
+function(v)C.DEGrinchFollow =v s()
+end})g:Space()g:Toggle({Title =("Auto Path Xmas"),Value =C.DEXmasPath ,Callback =
+function(v)C.DEXmasPath =v s()
+end})
+end do
+local g=mSec:Group({})g:Toggle({Title =("Boss Nutcracker King"),Desc =("Drops to safe ground while boss is Invulnerable"),Value =C.DENutcracker ,Callback =
+function(v)C.DENutcracker =v s()
+end})g:Space()g:Toggle({Title =("Auto join from lobby"),Value =C.DEAutoJoin ,Callback =
+function(v)C.DEAutoJoin =v s()
+end})
+end do
+local g=mSec:Group({})g:Toggle({Title =("Auto Continue reward"),Value =C.DEAutoContinue ,Callback =
+function(v)C.DEAutoContinue =v s()
+end})g:Space()g:Toggle({Title =("Auto Again (repeat)"),Value =C.DEAutoAgain ,Callback =
+function(v)C.DEAutoAgain =v s()
+end})
+end mSec:Toggle({Title =("Also repeat after defeat"),Value =C.DERetryDefeat ,Callback =
+function(v)C.DERetryDefeat =v s()
+end})
+local oSec=f:Section({Title =("Event Movement Options"),Box =true,BoxBorder =true,Opened =false})do
+local g=oSec:Group({})g:Toggle({Title =("Relative height"),Desc =("Measured from the enemy, not the floor"),Value =C.DERelTarget ,Callback =
+function(v)C.DERelTarget =v s()
+end})g:Space()g:Toggle({Title =("Face the enemy"),Value =C.DEFace ,Callback =
+function(v)C.DEFace =v s()
+end})
+end do
+local g=oSec:Group({})g:Toggle({Title =("Lie flat"),Desc =("Body horizontal, weapon down"),Value =C.DEProne ,Callback =
+function(v)C.DEProne =v s()
+end})g:Space()g:Toggle({Title =("Noclip while farming"),Value =C.DENoclip ,Callback =
+function(v)C.DENoclip =v s()
+end})
+end
 end))()
 end task.wait ()do((
 function()

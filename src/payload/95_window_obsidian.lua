@@ -648,15 +648,15 @@ Z.TABS_OPT = {
   "Other",
   "Inventory",
   "Collect",
-  "Dungeon Pumpkin",
-  "Dungeon Dark",
+  "Dungeon",
+  "Dungeon Event",
   "Heroes",
 }
 Z.LAZY = {
   Inventory = true,
   Collect = true,
-  ["Dungeon Pumpkin"] = true,
-  ["Dungeon Dark"] = true,
+  Dungeon = true,
+  ["Dungeon Event"] = true,
   Heroes = true,
 }
 

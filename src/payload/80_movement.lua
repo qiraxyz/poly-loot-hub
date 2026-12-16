@@ -110,9 +110,11 @@ end
 local D=(b.RightVector *X.X )+(b.LookVector *-X.Z )o=D*Y+Vector3.new (0,F,0)
 else o=Vector3.new (0,F,0)
 end
+local V=false
 if A.Active and A.Step then
-local f,I=A.Step (c,Y)
-if f then o=f
+local f,I,g=A.Step (c,Y)
+if g then V=true
+elseif f then o=f
 if I then b=I
 end
 end
@@ -129,8 +131,9 @@ if I then b=I
 end
 end
 elseif e.Active and e.Step then
-local f,I=e.Step (c,Y)
-if f then o=f
+local f,I,g=e.Step (c,Y)
+if g then V=true
+elseif f then o=f
 if I then b=I
 end
 end
@@ -160,7 +163,6 @@ if dl then b=dl
 end
 end
 end
-local V=false
 if V~=x.walking then x.walking =V pcall(
 function()
 local c=f:FindFirstChildOfClass(("Humanoid"))

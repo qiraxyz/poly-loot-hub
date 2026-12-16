@@ -14,14 +14,14 @@ lib/
   ObsidianOld.luau                    Obsidian UI library (sole UI dependency)
 src/
   loader_entry.lua                    Loader entrypoint (creates loading screen, fetches & runs payload)
-  manifest.json                       Ordered module manifest (19 modules)
+  manifest.json                       Ordered module manifest (20 modules)
   payload/*.lua                       Modular payload sources (each valid Lua 5.1/Luau)
 tools/
   build.py                            Bundles src/payload/*.lua + loader into dist/*.lua
 dist/
-  arveliohub_payload.lua              Self-contained Obsidian payload (~224 KB)
+  arveliohub_payload.lua              Self-contained Obsidian payload (~242 KB)
   arveliohub_loader.lua               Single-file remote loader (~9 KB)
-  arveliohub_all_in_one.lua           Loader + embedded payload (~229 KB)
+  arveliohub_all_in_one.lua           Loader + embedded payload (~246 KB)
   arveliohub_obsidian.lua             Compatibility alias for arveliohub_payload.lua
   arveliohub_obsidian_all_in_one.lua  Compatibility alias for arveliohub_all_in_one.lua
 docs/
@@ -49,11 +49,12 @@ All modules compile standalone (`load()` OK) and share one chunk at runtime:
 | 90 | `90_vex` | Auto kill Archmage Vex. |
 | 91 | `91_captain_blackpowder` | Auto kill Captain Blackpowder (`AutoAttackSync` combo loop). |
 | 92 | `92_dark_dungeon` | Dark Dungeon auto farm and shared target filter (`Z.CastFilter`, `Z.MagnetFilter`). |
-| 93 | `93_pumpkin_dungeon` | Halloween / Pumpkin Dungeon auto farm. |
-| 94 | `94_dungeon_retry` | Dungeon result listener and auto-repeat. |
+| 93 | `93_dungeons` | Shared dungeon GUI/lobby helpers, Auto Continue/Again, and Multi-Dungeon Auto Farm (`Z.DungeonGeneral`). |
+| 93b | `93b_dungeon_event` | Dungeon Event module: Yeti Boss (`Z.YetiBoss`), Yeti Peak (`The Grinch` ENTRANCE follow), and Christmas Dungeon (`Auto Path`, `Nutcracker King`). |
+| 94 | `94_dungeon_retry` | Dungeon result listener and auto-repeat (`Dungeons_Engine`). |
 | 95 | `95_window_obsidian` | WindUI-to-Obsidian adapter, `Z.SetAccent`, `AutoShow`, version footer. |
 | 96 | `96_tab_api` | Tab and section helpers. |
-| 97 | `97_tabs` | All UI tabs (Combat, Movement, Farm, Dungeons, Misc, Settings), watchers, and config manager UI. |
+| 97 | `97_tabs` | All UI tabs (`Home`, `Combat`, `Movement`, `Other`, `Inventory`, `Collect`, `Dungeon`, `Dungeon Event`, `Heroes`, `Settings`), watchers, and config manager UI. |
 | 99 | `99_finalize` | `KeyWidget`, `InputBegan` keybinds, `Z.StopAll()`, `Z.Restore()`, destroys `ARVELIOHUB_LOAD_UI`, and `Z.Kill()`. |
 
 ---
@@ -114,6 +115,15 @@ All toggles, buttons, and keybinds default to disabled (`false` / `"None"`), exc
   - Auto-enables `AutoDodge` and `AutoAttack`.
   - Configurable **Safe Distance** (`MagnetDist`, default `5` studs), **Search Radius** (`MagnetRadius`, `20`–`5000`, default `2000`), and **Move Speed** (`MagnetSpeed`, `15`–`40`, default `35`).
   - Uses `80_movement.lua` Fly physics (`BodyVelocity` + `BodyGyro` via `Z._farmFlyOn`/`Z._farmFlyOff` and `Z.MagnetStep`) with `K.farmNoclip("magnet", true)` so character passes through walls, stays airborne without falling, faces the target, and keeps client/server positions synchronized so `AutoAttack` hits register reliably. Also integrates `Z.DodgeStep` for smooth Fly-mode Auto Dodge dashes.
+
+### Dungeons & Dungeon Event
+- **Dungeon Pumpkin (Halloween)** has been disabled and removed from the UI and module pipeline.
+- **Dungeon (`92_dark_dungeon`, `93_dungeons`)**:
+  - **Multi-Dungeon Auto Farm (`DGEnabled`)**: Supports standard dungeons (`Auto (Any)`, `Dark Dungeon`, `Dracula Castle`, `Sand Temple`, `Inferno`, `Jungle / Cobra`), with boss prioritization, Fly physics + noclip, lobby auto-join, Auto Continue (`RewardScreen.Main.Footer.Continue`), and Auto Again (`DungeonHud.Result.Again` + `Dungeons_Engine`).
+  - **Dark Dungeon (`DKEnabled`)**: Specialized Dark Dungeon farm with per-mob heights, Voodoo Effigy auto-break, room unlock auto-advance, and exit wall flight.
+- **Dungeon Event (`93b_dungeon_event`)**:
+  - **Yeti Boss Auto Farm (`DEYetiEnabled`)**: Targets Yeti Boss, The Grinch, Yule Mammoth, Nutcracker King, and event bosses anywhere in range.
+  - **Event Dungeon Farm (`DEEnabled`)**: Supports **Yeti Peak** (entrance flight, `The Grinch` `ENTRANCE` follow, boss/mob farm) and **Christmas** (`XmasDungeon_Chain` room pathing, `Yule Mammoth`, and `Nutcracker King` invulnerable safe-ground logic), plus lobby auto-join and Auto Continue/Again.
 
 ### Settings → Configurations
 - **Create / Save**, **Select**, **Load**, **Overwrite**, **Delete** named configs in `kw_free/configs/<name>.json`.

@@ -296,18 +296,8 @@ local D={FlyEnabled =false;
 [("CollectArmorPieces")]={};
 [("CollectWalk")]=false;
 [("CollectWalkRadius")]=40,CollectItems ={},CollectKnown ={},AntiKnockbackEnabled =false,AntiKnockbackDensity =100;
-[("DFEnabled")]=false;
-[("DFBind")]=("None"),DFBossHeights =false,DFHeight1 =8;
-[("DFHeight2")]=12,DFHeight3 =12,DFHeight4 =12,DFHeightCrow =8;
-[("DFHeightBat")]=10,DFHeightMimic =6;
-[("DFHeightWraith")]=10;
-[("DFPrioCrow")]=1;
-[("DFPrioBat")]=2;
-[("DFPrioMimic")]=3,DFPrioWraith =4,DFRelTarget =false,DFProne =false,DFFace =false;
-[("DFNoclip")]=false;
-[("DFAutoRepeat")]=false;
-[("DFRetryDefeat")]=false;
-[("DFUnstick")]=false,SweepEnabled =false;
+[("DGEnabled")]=false,DGBind =("None"),DGDungeon =("Auto (Any)"),DGSpeed =35,DGHeight =8,DGRelTarget =false,DGFace =false,DGProne =false,DGNoclip =false,DGBossFirst =false,DGAutoJoin =false,DGAutoContinue =false,DGAutoAgain =false,DGRetryDefeat =false;
+[("DEEnabled")]=false,DEBind =("None"),DEDungeon =("Yeti Peak"),DEYetiEnabled =false,DEYetiBind =("None"),DEGrinchFollow =false,DEXmasPath =false,DENutcracker =false,DEXmasWalkSpeed =16,DESpeed =35,DEHeight =8,DEOffset =5,DERelTarget =false,DEFace =false,DEProne =false,DENoclip =false,DEAutoJoin =false,DEAutoContinue =false,DEAutoAgain =false,DERetryDefeat =false,SweepEnabled =false;
 [("SweepRadius")]=80,SweepGrace =2;
 [("SweepMaxTime")]=30;
 [("VXEnabled")]=false;
@@ -577,9 +567,12 @@ local ok=cfgLoad(name)
 if ok then getgenv().ARVELIOHUB_LOADED_CONFIG=name
 else getgenv().ARVELIOHUB_LOADED_CONFIG=nil
 end
-end cfgAutoApply ()
-for f,c in ipairs({("DFHeight1"),("DFHeight2"),("DFHeight3"),("DFHeight4")})do(getgenv())[c]=math.clamp (tonumber((getgenv())[c])or 0,-10,20)
-end;
+end cfgAutoApply ();
+(getgenv()).DGHeight =math.clamp (tonumber((getgenv()).DGHeight )or 8,-10,20);
+(getgenv()).DEHeight =math.clamp (tonumber((getgenv()).DEHeight )or 8,-10,20);
+(getgenv()).DGSpeed =math.clamp (tonumber((getgenv()).DGSpeed )or 35,5,40);
+(getgenv()).DESpeed =math.clamp (tonumber((getgenv()).DESpeed )or 35,5,40);
+(getgenv()).DEOffset =math.clamp (tonumber((getgenv()).DEOffset )or 5,0,15);
 (getgenv()).VXHeight =math.clamp (tonumber((getgenv()).VXHeight )or 10,0,10);
 (getgenv()).HealStart =math.clamp (tonumber((getgenv()).HealStart )or 50,5,95);
 (getgenv()).HealStop =math.clamp (tonumber((getgenv()).HealStop )or 90,10,100)
@@ -2286,9 +2279,11 @@ end
 local D=(b.RightVector *X.X )+(b.LookVector *-X.Z )o=D*Y+Vector3.new (0,F,0)
 else o=Vector3.new (0,F,0)
 end
+local V=false
 if A.Active and A.Step then
-local f,I=A.Step (c,Y)
-if f then o=f
+local f,I,g=A.Step (c,Y)
+if g then V=true
+elseif f then o=f
 if I then b=I
 end
 end
@@ -2305,8 +2300,9 @@ if I then b=I
 end
 end
 elseif e.Active and e.Step then
-local f,I=e.Step (c,Y)
-if f then o=f
+local f,I,g=e.Step (c,Y)
+if g then V=true
+elseif f then o=f
 if I then b=I
 end
 end
@@ -2336,7 +2332,6 @@ if dl then b=dl
 end
 end
 end
-local V=false
 if V~=x.walking then x.walking =V pcall(
 function()
 local c=f:FindFirstChildOfClass(("Humanoid"))
@@ -2421,7 +2416,7 @@ end
 end
 local
 function fd()
-if m.flyByFarm and not((C.DFEnabled or C.VXEnabled or C.DKEnabled or C.BSEnabled or C.CPEnabled or C.MagnetFarmEnabled ))then m.flyByFarm =false
+if m.flyByFarm and not((C.DGEnabled or C.DEEnabled or C.DEYetiEnabled or C.VXEnabled or C.DKEnabled or C.BSEnabled or C.CPEnabled or C.MagnetFarmEnabled ))then m.flyByFarm =false
 if C.FlyEnabled then G(false)j(("FlyEnabled"),false)
 end
 end
@@ -3244,10 +3239,7 @@ return nil
 end
 local
 function b()v.Active =false
-if m.flyByFarm and not((C.DFEnabled or C.VXEnabled or C.DKEnabled or C.BSEnabled or C.CPEnabled ))then m.flyByFarm =false
-if C.FlyEnabled then G(false)j(("FlyEnabled"),false)
-end
-end
+fd()
 end
 function v.Step(f,I)
 local E=c.root 
@@ -4588,355 +4580,920 @@ return{}
 end))()
 end
 
--- module: 93_pumpkin_dungeon
--- 93_pumpkin_dungeon: Pumpkin (Halloween) dungeon auto farm
-local bd do
-local c=((
-function()
-local c=83
-local I=("HalloweenDungeon_Chain")
-local E={bossName =nil,advanceAt =nil,gateInst =nil,advDir =nil;
-[("reachedAt")]=nil,portalAt =nil,goal =nil,goalY =nil,face =nil;
-[("targetY")]=nil,stop =0,lastProfile =nil,lastDir =nil}
-local
-function Y()E.bossName ,E.advanceAt ,E.gateInst =nil,nil,nil E.advDir ,E.reachedAt ,E.portalAt =nil,nil,nil E.idleSince ,E.sawMob ,E.roomMk ,E.fsReachedAt =nil,false,nil,nil O()
-end
-local V={("Mobs");
-("Boss 1 · Pumpkin Golem");
-("Boss 2 · Headless Horseman");
-("Boss 3 · Living Pumpkin")}
-local
-function X(f)
-if type(f)~=("string")then
-return nil
-end
-local c=f:lower()
-if c:find(("golem"))then
-return 2
-end
-if c:find(("horseman"))then
-return 3
-end
-if c:find(("pumpkin"))then
-return 4
-end
-return nil
-end
-local
-function D(f)
-return X(f:GetAttribute(("Animal")))or X(f.Name )
-end
-local M={crow ={h =("DFHeightCrow");
-[("p")]=("DFPrioCrow")};
-[("bat")]={h =("DFHeightBat"),p =("DFPrioBat")};
-[("mimic")]={h =("DFHeightMimic"),p =("DFPrioMimic")};
-[("wraith")]={h =("DFHeightWraith");
-[("p")]=("DFPrioWraith")}}
-local
-function p(f)
-local c=(tostring(f:GetAttribute(("Animal"))or (""))):lower()
-if c:find(("crow"))then
-return M.crow 
-end
-if c:find(("bat"))then
-return M.bat 
-end
-if c:find(("mimic"))then
-return M.mimic 
-end
-if c:find(("wraith"))or c:find(("ghost"))then
-return M.wraith 
-end
-return nil
-end
-local
-function a(f)
-local c=(({("DFHeight1"),("DFHeight2");
-("DFHeight3");
-("DFHeight4")}))[f]or ("DFHeight1")
-return r(C[c])
-end
-local t,P={},0
-local
-function y()
-if os.clock ()-P<1 then
-return t
-end P=os.clock ()
-local f={}
-local c=workspace:FindFirstChild(I)
-if c then
-for c,I in ipairs(c:GetChildren())do
-local E=I:FindFirstChild(("HD_Markers"))
-if E then table.insert (f,E)
-end
-if I:IsA(("Folder"))then
-for c,I in ipairs(I:GetChildren())do
-local E=I:FindFirstChild(("HD_Markers"))
-if E then table.insert (f,E)
-end
-end
-end
-end
-end t=f
-return f
-end
-local
-function z(f)
-for c,I in ipairs(y())do
-if I.Parent then
-local c=I:GetAttribute(("WestX"))
-local E=I:GetAttribute(("EastX"))or I:GetAttribute(("GateX"))
-local Y=I:GetAttribute(("ZMin"))
-local F=I:GetAttribute(("ZMax"))
-if c and(E and(Y and(F and(f.X >=math.min (c,E)-3 and(f.X <=math.max (c,E)+3 and(f.Z >=Y-3 and f.Z <=F+3))))))then
-return I
-end
-end
-end
-return nil
-end
-local
-function q(f,c)
-local I=tonumber(f:GetAttribute(("WestX")))
-local E=tonumber(f:GetAttribute(("EastX"))or f:GetAttribute(("GateX")))
-if not((I and E))then
-return nil
-end
-local Y,F=tonumber(f:GetAttribute(("ZMin"))),tonumber(f:GetAttribute(("ZMax")))
-local b=((Y and F))and((Y+F))*.5 or tonumber(f:GetAttribute(("LaneZ")))
-if not b then
-return nil
-end
-return Vector3.new (((I+E))*.5,c,b)
-end
-local H=0
-local
-function R(f)
-if os.clock ()-H<3 then
-return
-end H=os.clock ()KILL.spawn(
-function()pcall(
-function()l:RequestStreamAroundAsync(f,2)
-end)
-end)
-end
-local
-function g()
-local f={}
-local c=workspace:FindFirstChild(("Animal_Live"))
-local I=c and c:FindFirstChild(("Aggressors"))
-local E=I and I:GetChildren()or b:GetTagged(("Mob"))
-for c,I in ipairs(E)do
-if I:IsA(("Model"))and(I.Parent and(((tonumber(I:GetAttribute(("Health")))or 0))>0 and(not I:GetAttribute(("_Dying"))and((I:GetAttribute(("_DungeonRun"))~=nil or I:GetAttribute(("_DungeonRoom"))~=nil or I:GetAttribute(("_HDLevel"))~=nil)))))then table.insert (f,I)
-end
-end
-return f
-end
-local
-function h()
-local f=l.Character 
-local I=f and f:FindFirstChild(("HumanoidRootPart"))
-if not C.DFEnabled or not I or l:GetAttribute(("HDRun"))==nil then A.Active =false
-return
-end A.Active =true
-local Y=I.Position 
-local F=z(Y)
-local b=(F and tonumber(F:GetAttribute(("FloorY"))))or c
-local d,M,s,t=nil,math.huge ,math.huge ,nil
-for f,c in ipairs(g())do
-local I=(c:GetPivot()).Position 
-local E=(Vector3.new (I.X -Y.X ,0,I.Z -Y.Z )).Magnitude 
-if D(c)then t=c
-end
-local F=p(c)
-local b=F and((tonumber(C[F.p ])or 9))or 9
-if b<M or(b==M and E<s)then d,M,s=c,b,E
-end
-end
-local Z=t or d
-if F and F~=E.roomMk then E.roomMk ,E.sawMob ,E.idleSince ,E.fsReachedAt =F,false,nil,nil
-end
-if Z then E.sawMob ,E.idleSince =true,nil
-else E.idleSince =E.idleSince or os.clock ()
-end
-local j=X(l:GetAttribute(("HDBoss")))or X(E.bossName )or(t and D(t))or 1
-local P
-if j>1 and C.DFBossHeights then P=a(j)
-else
-local f=Z and p(Z)P=f and r(C[f.h ])or r(C.DFHeight1 )
-end
-local L=((j>1 and C.DFBossHeights ))and V[j]or(Z and tostring(Z:GetAttribute(("Animal"))or ("mob"))or ("idle"))
-if L~=E.lastProfile then E.lastProfile =L
-end
-local y=b
-if C.DFRelTarget and Z then y=(Z:GetPivot()).Position .Y 
-elseif not F then y=Z and(Z:GetPivot()).Position .Y or(Y.Y -P)
-end E.targetY =y+P E.stuck =false E.underFloor =F~=nil and Y.Y <b-.5
-if C.DFUnstick and(Z and(Z.Parent and not D(Z)))then
-local f=(Z:GetPivot()).Position 
-local c=tonumber(Z:GetAttribute(("Health")))or 0
-local I=(Vector3.new (f.X -Y.X ,0,f.Z -Y.Z )).Magnitude 
-local F=os.clock ()
-local b=E.watch 
-if not b or b.mob ~=Z then b={mob =Z;
-[("hp")]=c,t =F;
-[("stuck")]=false}E.watch =b
-end
-if c<b.hp -.01 then b.t =F
-end b.hp =c
-if I>15 then b.t =F
-end
-if not b.stuck and F-b.t >=7 then b.stuck =true
-end
-if b.stuck then E.stuck =true E.targetY =f.Y +3
-end
-else E.watch =nil
-end
-if Z and(Z.Parent and C.AutoAttackEnabled )then
-local f=(Z:GetPivot()).Position 
-local c=tonumber(Z:GetAttribute(("Health")))or 0
-local F=(Vector3.new (f.X -Y.X ,0,f.Z -Y.Z )).Magnitude 
-local b=os.clock ()
-local l=E.hw 
-if not l or l.mob ~=Z then l={mob =Z,hp =c,t =b,fix =0}E.hw =l
-end
-if c<l.hp -.01 then l.t =b
-end l.hp =c
-if F>15 then l.t =b
-end
-if b-l.t >=4 and b-l.fix >=8 then l.fix ,l.t =b,b E.resyncUntil =b+2.5 pcall(
-function()o:FireServer(0)
-end)I.AssemblyLinearVelocity =Vector3.zero 
-end
-if E.resyncUntil and b<E.resyncUntil then E.stuck =true E.targetY =f.Y +3
-end
-else E.hw =nil
-end E.goalY ,E.goal ,E.face =nil,nil,nil E.stop =0
-local H=nil
-if Z then O()
-else H=u()
-end
-if Z then
-local f=(Z:GetPivot()).Position E.goal =Vector3.new (f.X ,0,f.Z )E.face =f E.reachedAt =nil
-elseif type(H)==("table")then E.goal =Vector3.new (H.pos .X ,0,H.pos .Z )E.goalY =H.pos .Y +2 E.stop =1 J(H)
-elseif H==("wait")then
-elseif E.portalAt and not C.DFAutoRepeat then E.goal =Vector3.new (E.portalAt .X ,0,E.portalAt .Z )E.goalY =E.portalAt .Y +3 E.stop =1
-elseif E.advanceAt and os.clock ()>=E.advanceAt then
-local f
-if typeof(E.gateInst )==("Instance")and E.gateInst .Parent then f=(E.gateInst :GetPivot()).Position 
-elseif F and(F:GetAttribute(("GateX"))and F:GetAttribute(("LaneZ")))then f=Vector3.new (F:GetAttribute(("GateX")),b,F:GetAttribute(("LaneZ")))
-end
-if f then
-local c=Vector3.new (f.X -Y.X ,0,f.Z -Y.Z )
-if not E.advDir then E.advDir =c.Magnitude >.1 and c.Unit or Vector3.new (1,0,0)
-end
-if c.Magnitude <8 then E.reachedAt =E.reachedAt or os.clock ()
-end
-local I=40+12*((E.reachedAt and(os.clock ()-E.reachedAt )or 0))
-local F=f+E.advDir *I E.goal =Vector3.new (F.X ,0,F.Z )E.stop =1
-end
-elseif not E.advanceAt and F then
-local f=E.idleSince and(os.clock ()-E.idleSince )or 0
-local c=tonumber(F:GetAttribute(("GateX")))
-local I=tonumber(F:GetAttribute(("WestX")))
-local l=E.sawMob and((E.bossName and 25 or 10))or 45
-local d=c and((Y.X -c))*((((I and c<I))and-1 or 1))>0
-if d then
-elseif c and(f>=l and not E.portalAt )then
-local f=tonumber(F:GetAttribute(("LaneZ")))or Y.Z 
-local l=Vector3.new (((I and c<I))and-1 or 1,0,0)
-local d=Vector3.new (c-Y.X ,0,f-Y.Z )
-if d.Magnitude <8 then E.fsReachedAt =E.fsReachedAt or os.clock ()
-end
-local o=math.min (40+12*((E.fsReachedAt and(os.clock ()-E.fsReachedAt )or 0)),150)
-local V=Vector3.new (c,b,f)+l*o E.goal =Vector3.new (V.X ,0,V.Z )E.stop =1
-else
-local c=q(F,b)
-if c then
-if f>=1.5 then R(c)
-end E.goal =Vector3.new (c.X ,0,c.Z )E.stop =3
-end
-end
-end
-end
-function A.Step(f,c)
-local I=f.Position 
-local Y=E.goalY or E.targetY 
-if not Y then
-return nil
-end
-if E.stuck then c=math.clamp (c,5,10)
-end
-local F=math.clamp (((Y-I.Y ))*6,-c,c)
-local b=Vector3.zero 
-if E.goal then
-local f=Vector3.new (E.goal .X -I.X ,0,E.goal .Z -I.Z )
-local Y=f.Magnitude 
-if Y>E.stop +.1 then b=f.Unit *math.min (c,((Y-E.stop ))*8)
-end
-end
-local l=E.lastDir 
-if E.face then
-local f=Vector3.new (E.face .X -I.X ,0,E.face .Z -I.Z )
-if f.Magnitude >1.5 then l=f.Unit 
-end
-elseif b.Magnitude >1 then l=b.Unit 
-end
-if not l then
-local f=d.CFrame .LookVector 
-local c=Vector3.new (f.X ,0,f.Z )l=c.Magnitude >.01 and c.Unit or Vector3.new (0,0,-1)
-end E.lastDir =l
-local o=nil
-if C.DFProne then o=CFrame.lookAt (I,I+l)*CFrame.Angles (-math.pi /2,0,0)
-elseif E.face and C.DFFace then o=CFrame.lookAt (I,I+l)
-end
-return b+Vector3.new (0,F,0),o
-end KILL.spawn(
-function()
-while task.wait (.1)do pcall(h)
-if A.Active then pcall(U)
-end
-end
-end)
-local
-function T(c)C.DFEnabled =c s()E.lastProfile =nil
-if c then U()
-if not C.AutoAttackEnabled then L(true)j(("AutoAttackEnabled"),true)
-end
-else A.Active =false K.farmNoclip (("DF"),false)fd()
-end f:Notify({Title =("Dungeon Farm"),Content =c and ("Activated (works inside the dungeon)")or ("Deactivated");
-[("Duration")]=2})
-end KILL.spawn(
-function()
-while task.wait (.2)do
-local f=C.DFEnabled and(((C.DFNoclip or E.stuck or E.underFloor ))and A.Active )pcall(K.farmNoclip ,("DF"),f and true or false)
-end
-end)
-function Z.DungeonFarm(f)T(f)j(("DFEnabled"),f)
-end KILL.spawn(
-function()
-local f=F:WaitForChild(("HalloweenDungeon_Engine"),30)
-local c=f and f:WaitForChild(("Remotes"),10)
-local I=c and c:WaitForChild(("Scene"),10)
-if not I then
-return
-end I.OnClientEvent :Connect(
-function(f,c)c=type(c)==("table")and c or{}
-if f==("arrive")or f==("left")or f==("failed")or f==("exit")or f==("victory")then Y()
-elseif f==("room")then E.advanceAt ,E.gateInst ,E.advDir ,E.reachedAt =nil,nil,nil,nil E.idleSince ,E.sawMob ,E.fsReachedAt =nil,false,nil E.bossName =c.boss and((c.title or ("boss")))or nil
-elseif f==("boss")then E.bossName =c.name 
-elseif f==("bossdown")then
-elseif f==("gate")then
-if c.open then
-local f=workspace:GetServerTimeNow()
-local I=((math.max (0,((tonumber(c.startsAt )or f))-f)+((tonumber(c.unseal )or 1)))+((tonumber(c.swing )or 2.2)))+.3 E.advanceAt =os.clock ()+I E.gateInst =c.gate E.advDir ,E.reachedAt =nil,nil
-end
-elseif f==("wayout")then E.bossName =nil E.portalAt =(typeof(c.at )==("Vector3"))and c.at or nil
-end
-end)
-end)
-return{applyDungeonFarm =T}
-end))()bd=c.applyDungeonFarm 
+-- module: 93_dungeons
+-- 93_dungeons: shared dungeon GUI/lobby helpers and general multi-dungeon auto farm
+local dgApply, dgStatus do
+  local gs = game:GetService("GuiService")
+  local okVim, vim = pcall(function() return game:GetService("VirtualInputManager") end)
+  if not okVim then vim = nil end
+
+  local function norm(s)
+    return (tostring(s or ""):lower():gsub("[%s_%-]", ""))
+  end
+  Z._norm = norm
+
+  local function findGuiPath(path)
+    local node = l:FindFirstChildOfClass("PlayerGui")
+    for _, name in ipairs(path) do
+      node = node and node:FindFirstChild(name)
+    end
+    return node
+  end
+  Z._findGuiPath = findGuiPath
+
+  local function reallyShown(o)
+    if not o then return false end
+    local n = o
+    while n do
+      if n:IsA("GuiObject") and not n.Visible then return false end
+      if n:IsA("LayerCollector") then
+        if not n.Enabled then return false end
+        break
+      end
+      n = n.Parent
+    end
+    return o.AbsoluteSize.X > 0 and o.AbsoluteSize.Y > 0
+  end
+  Z._reallyShown = reallyShown
+
+  local SIGNALS = { "Activated", "MouseButton1Down", "MouseButton1Up", "MouseButton1Click" }
+  local function clickGui(btn)
+    if not btn then return false end
+    if firesignal and btn:IsA("GuiButton") then
+      local fired = false
+      for _, sname in ipairs(SIGNALS) do
+        local ok = pcall(function() firesignal(btn[sname]) end)
+        if ok then fired = true end
+      end
+      if fired then return true end
+    end
+    if getconnections and btn:IsA("GuiButton") then
+      local n = 0
+      for _, sname in ipairs(SIGNALS) do
+        local ok, conns = pcall(function() return getconnections(btn[sname]) end)
+        if ok and type(conns) == "table" then
+          for _, conn in ipairs(conns) do
+            pcall(function() conn:Fire() end)
+            n = n + 1
+          end
+        end
+      end
+      if n > 0 then return true end
+    end
+    local gui = btn:FindFirstAncestorWhichIsA("LayerCollector")
+    if not vim then return false end
+    local center = btn.AbsolutePosition + btn.AbsoluteSize * 0.5
+    if not (gui and gui:IsA("ScreenGui") and gui.IgnoreGuiInset) then
+      center = center + gs:GetGuiInset()
+    end
+    pcall(function()
+      vim:SendMouseButtonEvent(center.X, center.Y, 0, true, game, 0)
+      task.wait(0.05)
+      vim:SendMouseButtonEvent(center.X, center.Y, 0, false, game, 0)
+    end)
+    return true
+  end
+  Z._clickGui = clickGui
+
+  local function inLobby()
+    local btn = findGuiPath({ "DungeonLobby", "Launch", "Start", "Btn" })
+    if not btn then return false end
+    local gui = btn:FindFirstAncestorWhichIsA("LayerCollector")
+    if gui and not gui.Enabled then return false end
+    local n = btn
+    while n and n ~= gui do
+      if n:IsA("GuiObject") and not n.Visible then return false end
+      n = n.Parent
+    end
+    return true
+  end
+  Z._inLobby = inLobby
+
+  local LOBBY_ALIAS = {
+    ["Yeti Peak"] = { "A_Grinch", "Grinch", "YetiPeak", "Yeti" },
+    ["Christmas"] = { "A_Xmas", "Xmas", "Christmas" },
+    ["Dark Dungeon"] = { "A_Dark", "Dark", "DarkDungeon" },
+    ["Dracula Castle"] = { "A_Dracula", "Dracula", "DraculaCastle" },
+    ["Sand Temple"] = { "A_Sand", "Sand", "SandTemple", "Desert" },
+    ["Inferno"] = { "A_Inferno", "Inferno", "Volcano", "Magma" },
+    ["Jungle / Cobra"] = { "A_Cobra", "A_Jungle", "Cobra", "Jungle" },
+  }
+
+  local function findLobbyEntry(choice)
+    local list = findGuiPath({ "DungeonLobby", "Select", "Body", "ListView", "ListMask", "List" })
+    if not list then return nil end
+    local aliases = LOBBY_ALIAS[choice] or { choice }
+    for _, key in ipairs(aliases) do
+      local child = list:FindFirstChild(key)
+      if child then
+        return child:FindFirstChild("Btn") or child
+      end
+    end
+    local want = norm(choice)
+    for _, child in ipairs(list:GetChildren()) do
+      if child:IsA("GuiObject") then
+        local cname = norm(child.Name)
+        if cname ~= "" and (cname:find(want, 1, true) or want:find(cname, 1, true)) then
+          return child:FindFirstChild("Btn") or child
+        end
+        for _, desc in ipairs(child:GetDescendants()) do
+          if desc:IsA("TextLabel") or desc:IsA("TextButton") then
+            local txt = norm(desc.Text)
+            if txt ~= "" and (txt:find(want, 1, true) or want:find(txt, 1, true)) then
+              return child:FindFirstChild("Btn") or child
+            end
+          end
+        end
+      end
+    end
+    return nil
+  end
+  Z._findLobbyEntry = findLobbyEntry
+
+  -- Auto Continue Reward & Auto Again UI clicker
+  KILL.spawn(function()
+    local lastCont, lastAgain = 0, 0
+    while task.wait(0.25) do
+      local now = os.clock()
+      if C.DGAutoContinue or C.DEAutoContinue then
+        local btn = findGuiPath({ "RewardScreen", "Main", "Footer", "Continue" })
+        if btn and reallyShown(btn) and (now - lastCont) >= 1.0 then
+          lastCont = now
+          pcall(clickGui, btn)
+        end
+      end
+      if C.DGAutoAgain or C.DEAutoAgain then
+        local inDun = (not inLobby()) and (
+          workspace:FindFirstChild("XmasDungeon_Chain") ~= nil
+          or l:GetAttribute("DungeonRun") ~= nil
+          or l:GetAttribute("DraculaCastleRun") ~= nil
+          or l:GetAttribute("HDRun") ~= nil
+          or findGuiPath({ "DungeonHud" }) ~= nil
+        )
+        if inDun then
+          local btn = findGuiPath({ "DungeonHud", "Result", "Again" })
+          if btn and reallyShown(btn) and (now - lastAgain) >= 1.0 then
+            lastAgain = now
+            pcall(clickGui, btn)
+          end
+        end
+      end
+    end
+  end)
+
+  -- General Multi-Dungeon Auto Farm (uses A.Active / A.Step in 80_movement.lua)
+  local BOSS_KW = {
+    "boss", "king", "dracula", "voodoo", "sandworm", "scarab", "inferno",
+    "demon", "magma", "cobra", "guardian", "warden", "golem", "kraken",
+    "pirate", "mage", "skeletonking", "ancientelephant", "steelrhino", "titanscorpion",
+  }
+
+  local function isBossModel(m, hum)
+    if b:HasTag(m, "Boss") or b:HasTag(m, "WorldBoss") or b:HasTag(m, "DungeonBoss")
+      or b:HasTag(m, "Combatant") or (hum and b:HasTag(hum, "Combatant")) then
+      return true
+    end
+    if m:GetAttribute("IsBoss") == true or m:GetAttribute("Boss") == true or m:GetAttribute("_Boss") == true then
+      return true
+    end
+    local nm = norm(m:GetAttribute("CharacterId") or m:GetAttribute("Animal") or m.Name)
+    for _, kw in ipairs(BOSS_KW) do
+      if nm:find(kw, 1, true) then
+        return true
+      end
+    end
+    return false
+  end
+
+  local st = {
+    goal = nil,
+    goalY = nil,
+    face = nil,
+    targetY = nil,
+    stop = 0,
+    lastDir = nil,
+    status = "Idle",
+    lastJoinAt = 0,
+  }
+
+  local function inStdDungeon()
+    if e.Active then return false end
+    if inLobby() then return false end
+    if workspace:FindFirstChild("XmasDungeon_Chain") ~= nil then return false end
+    if w.Active or e.Active then return false end
+    if l:GetAttribute("DungeonRun") ~= nil or l:GetAttribute("DraculaCastleRun") ~= nil then
+      return true
+    end
+    if findGuiPath({ "DungeonHud" }) ~= nil and l:GetAttribute("HDRun") == nil then
+      return true
+    end
+    return false
+  end
+
+  local function groundYOf(m, p)
+    local gy = tonumber(m:GetAttribute("_GroundY"))
+    if gy then return gy end
+    local rp = RaycastParams.new()
+    rp.FilterType = Enum.RaycastFilterType.Exclude
+    local ex = { m }
+    if l.Character then table.insert(ex, l.Character) end
+    local live = workspace:FindFirstChild("Animal_Live")
+    if live then table.insert(ex, live) end
+    rp.FilterDescendantsInstances = ex
+    local res = workspace:Raycast(p + Vector3.new(0, 2, 0), Vector3.new(0, -300, 0), rp)
+    return res and res.Position.Y or p.Y
+  end
+
+  local function findTargets(origin)
+    local out = {}
+    local seen = {}
+    local rm = workspace:FindFirstChild("RuntimeMounts")
+    local ch = l.Character
+    local function add(m)
+      if seen[m] then return end
+      seen[m] = true
+      if not (m and m:IsA("Model") and m.Parent) then return end
+      if m == ch or c:GetPlayerFromCharacter(m) then return end
+      if rm and m:IsDescendantOf(rm) then return end
+      local hum = m:FindFirstChildOfClass("Humanoid")
+      local hp = tonumber(m:GetAttribute("Health"))
+      if (hp and hp <= 0) or m:GetAttribute("_Dying") or (hum and hum.Health <= 0) then return end
+      local root = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
+      local pos = root and root.Position or m:GetPivot().Position
+      if not pos then return end
+      local d2 = Vector3.new(pos.X - origin.X, 0, pos.Z - origin.Z).Magnitude
+      if d2 <= 800 then
+        table.insert(out, { m = m, p = pos, d = d2, boss = isBossModel(m, hum) })
+      end
+    end
+    local live = workspace:FindFirstChild("Animal_Live")
+    local ag = live and live:FindFirstChild("Aggressors")
+    if ag then
+      for _, m in ipairs(ag:GetChildren()) do add(m) end
+    end
+    for _, tag in ipairs({ "Mob", "Combatant" }) do
+      for _, item in ipairs(b:GetTagged(tag)) do
+        local m = item:IsA("Humanoid") and item.Parent or item
+        add(m)
+      end
+    end
+    return out
+  end
+
+  local function tickDungeon()
+    local ch = l.Character
+    local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+    if not C.DGEnabled or not hrp then
+      A.Active = false
+      st.status = "Off"
+      return
+    end
+    if not inStdDungeon() then
+      A.Active = false
+      if inLobby() then
+        st.status = C.DGAutoJoin and "In lobby (auto-joining)" or "In lobby"
+      else
+        st.status = "Waiting for dungeon"
+      end
+      return
+    end
+
+    A.Active = true
+    st.goal, st.goalY, st.face, st.targetY, st.stop = nil, nil, nil, nil, 0
+    local pos = hrp.Position
+    local list = findTargets(pos)
+    local best, bestBoss, bd1, bd2 = nil, nil, math.huge, math.huge
+    for _, item in ipairs(list) do
+      if item.boss and item.d < bd2 then
+        bestBoss, bd2 = item, item.d
+      end
+      if item.d < bd1 then
+        best, bd1 = item, item.d
+      end
+    end
+    local pick = (C.DGBossFirst and bestBoss) or best
+    if pick then
+      O()
+      local h = math.clamp(tonumber(C.DGHeight) or 8, -10, 20)
+      local gy = C.DGRelTarget and pick.p.Y or groundYOf(pick.m, pick.p)
+      st.targetY = gy + h
+      st.goal = Vector3.new(pick.p.X, 0, pick.p.Z)
+      st.face = pick.p
+      st.status = "Farming: " .. tostring(pick.m:GetAttribute("Animal") or pick.m.Name)
+      return
+    end
+
+    local sw = u()
+    if type(sw) == "table" then
+      st.goal = Vector3.new(sw.pos.X, 0, sw.pos.Z)
+      st.goalY = sw.pos.Y + 2
+      st.stop = 1
+      J(sw)
+      st.status = "Collecting drops"
+      return
+    end
+
+    st.goalY = pos.Y
+    st.status = "Waiting for enemies"
+  end
+
+  function A.Step(hrp, spd)
+    spd = math.clamp(tonumber(C.DGSpeed) or 35, 5, 40)
+    local p = hrp.Position
+    local ty = st.goalY or st.targetY
+    if not ty then return nil end
+    local vy = math.clamp((ty - p.Y) * 6, -spd, spd)
+    local hv = Vector3.zero
+    if st.goal then
+      local flat = Vector3.new(st.goal.X - p.X, 0, st.goal.Z - p.Z)
+      local dist = flat.Magnitude
+      if dist > st.stop + 0.1 then
+        hv = flat.Unit * math.min(spd, (dist - st.stop) * 8)
+      end
+    end
+    local dir = st.lastDir
+    if st.face then
+      local flat = Vector3.new(st.face.X - p.X, 0, st.face.Z - p.Z)
+      if flat.Magnitude > 1.5 then dir = flat.Unit end
+    elseif hv.Magnitude > 1 then
+      dir = hv.Unit
+    end
+    if not dir then
+      local lv = d.CFrame.LookVector
+      local flat = Vector3.new(lv.X, 0, lv.Z)
+      dir = flat.Magnitude > 0.01 and flat.Unit or Vector3.new(0, 0, -1)
+    end
+    st.lastDir = dir
+    local cf = nil
+    if st.face and C.DGProne then
+      cf = CFrame.lookAt(p, p + dir) * CFrame.Angles(-math.pi / 2, 0, 0)
+    elseif st.face and C.DGFace then
+      cf = CFrame.lookAt(p, p + dir)
+    end
+    local vel = hv + Vector3.new(0, vy, 0)
+    if vel.Magnitude > spd then vel = vel.Unit * spd end
+    return vel, cf
+  end
+
+  KILL.spawn(function()
+    while task.wait(0.1) do
+      pcall(tickDungeon)
+      if A.Active then pcall(U) end
+    end
+  end)
+
+  KILL.spawn(function()
+    while task.wait(0.2) do
+      local nc = C.DGEnabled and C.DGNoclip and A.Active
+      pcall(K.farmNoclip, "DG", nc and true or false)
+    end
+  end)
+
+  KILL.spawn(function()
+    while task.wait(0.5) do
+      if C.DGEnabled and C.DGAutoJoin and inLobby() and not (C.DEEnabled and C.DEAutoJoin) then
+        local choice = tostring(C.DGDungeon or "Auto (Any)")
+        if choice ~= "Auto (Any)" and (os.clock() - st.lastJoinAt) >= 6 then
+          local selBtn = findLobbyEntry(choice)
+          if selBtn then
+            st.lastJoinAt = os.clock()
+            pcall(clickGui, selBtn)
+            task.wait(1.5)
+            local sb = findGuiPath({ "DungeonLobby", "Launch", "Start", "Btn" })
+            if sb then pcall(clickGui, sb) end
+          end
+        end
+      end
+    end
+  end)
+
+  local function applyGeneral(on)
+    C.DGEnabled = on and true or false
+    s()
+    if C.DGEnabled then
+      U()
+      if not C.AutoAttackEnabled then
+        L(true)
+        j("AutoAttackEnabled", true)
+      end
+    else
+      A.Active = false
+      K.farmNoclip("DG", false)
+      fd()
+    end
+    f:Notify({
+      Title = "Dungeon Farm",
+      Content = C.DGEnabled and "Activated (works inside standard dungeons)" or "Deactivated",
+      Duration = 2,
+    })
+  end
+
+  function Z.DungeonGeneral(v)
+    applyGeneral(v)
+    j("DGEnabled", C.DGEnabled)
+  end
+
+  dgApply = applyGeneral
+  dgStatus = function() return st.status end
+end
+
+-- module: 93b_dungeon_event
+-- 93b_dungeon_event: Dungeon Event (Yeti Boss, Yeti Peak / Grinch, Xmas Dungeon / Nutcracker King)
+local deApply, deYetiApply, deStatus do
+  local norm = Z._norm
+  local findGuiPath = Z._findGuiPath
+  local reallyShown = Z._reallyShown
+  local clickGui = Z._clickGui
+  local inLobby = Z._inLobby
+  local findLobbyEntry = Z._findLobbyEntry
+
+  local YETI_PEAK_POS = Vector3.new(-39995, 903, 54001)
+  local BOSS_SAFE = Vector3.new(-39154, 903, 41996)
+  local XMAS_TARGETS = {
+    [1] = { Vector3.new(-40075, 903, 42000), Vector3.new(-39865, 903, 41999) },
+    [2] = Vector3.new(-39737, 903, 42006),
+    [3] = Vector3.new(-39605, 926, 42029),
+    [5] = Vector3.new(-39285, 903, 41995),
+    [6] = Vector3.new(-39154, 903, 41996),
+  }
+
+  local YETI_KW = { "yeti", "thegrinch", "grinch", "yulemammoth", "nutcracker", "presentboss", "yulecat" }
+
+  local function isEventBossName(nm, kwList)
+    local n = norm(nm)
+    if n == "" then return false end
+    for _, kw in ipairs(kwList) do
+      if n:find(kw, 1, true) then return true end
+    end
+    return false
+  end
+
+  local function inXmas()
+    local chain = workspace:FindFirstChild("XmasDungeon_Chain")
+    if not chain then return false end
+    return chain:FindFirstChild("DungeonCheckpoint", true) ~= nil
+  end
+
+  local function grinchEntrance()
+    local live = workspace:FindFirstChild("Animal_Live")
+    local ag = live and live:FindFirstChild("Aggressors")
+    if not ag then return nil end
+    for _, m in ipairs(ag:GetChildren()) do
+      if m:IsA("Model")
+        and norm(m:GetAttribute("Animal")) == "thegrinch"
+        and m:GetAttribute("_State") == "ENTRANCE" then
+        local hum = m:FindFirstChildOfClass("Humanoid")
+        local hp = tonumber(m:GetAttribute("Health"))
+        if not ((hp and hp <= 0) or m:GetAttribute("_Dying") or (hum and hum.Health <= 0)) then
+          local part = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+          if part then return m, part end
+        end
+      end
+    end
+    return nil
+  end
+
+  local function inYetiPeak()
+    if inXmas() or inLobby() then return false end
+    if l:GetAttribute("DungeonRun") ~= nil then return true end
+    if grinchEntrance() ~= nil then return true end
+    if findGuiPath({ "DungeonHud" }) ~= nil and l:GetAttribute("HDRun") == nil and l:GetAttribute("DraculaCastleRun") == nil then
+      return true
+    end
+    return false
+  end
+
+  local function bossInvulnerable()
+    local node = findGuiPath({ "XmasBossBar", "Side", "Bar", "Target", "Invulnerable" })
+    return reallyShown(node)
+  end
+
+  local function getRoom()
+    local rv = l:GetAttribute("DungeonRoom")
+    if rv == nil and l.Character then
+      rv = l.Character:GetAttribute("DungeonRoom")
+    end
+    return tonumber(rv)
+  end
+
+  local function groundYOf(m, p)
+    local gy = tonumber(m:GetAttribute("_GroundY"))
+    if gy then return gy end
+    local rp = RaycastParams.new()
+    rp.FilterType = Enum.RaycastFilterType.Exclude
+    local ex = { m }
+    if l.Character then table.insert(ex, l.Character) end
+    local live = workspace:FindFirstChild("Animal_Live")
+    if live then table.insert(ex, live) end
+    rp.FilterDescendantsInstances = ex
+    local res = workspace:Raycast(p + Vector3.new(0, 2, 0), Vector3.new(0, -300, 0), rp)
+    return res and res.Position.Y or p.Y
+  end
+
+  local function scanEnemies(origin, maxRange, onlyYetiEvent)
+    local out = {}
+    local seen = {}
+    local rm = workspace:FindFirstChild("RuntimeMounts")
+    local ch = l.Character
+    local function add(m)
+      if seen[m] then return end
+      seen[m] = true
+      if not (m and m:IsA("Model") and m.Parent) then return end
+      if m == ch or c:GetPlayerFromCharacter(m) then return end
+      if rm and m:IsDescendantOf(rm) then return end
+      local hum = m:FindFirstChildOfClass("Humanoid")
+      local hp = tonumber(m:GetAttribute("Health"))
+      if (hp and hp <= 0) or m:GetAttribute("_Dying") or (hum and hum.Health <= 0) then return end
+      local an = tostring(m:GetAttribute("Animal") or "")
+      local cid = tostring(m:GetAttribute("CharacterId") or "")
+      local isYetiExact = norm(an):find("yeti", 1, true) ~= nil or norm(cid):find("yeti", 1, true) ~= nil or norm(m.Name):find("yeti", 1, true) ~= nil
+      local isEv = isYetiExact or isEventBossName(an, YETI_KW) or isEventBossName(cid, YETI_KW) or isEventBossName(m.Name, YETI_KW)
+      if onlyYetiEvent and not isEv then return end
+      local root = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+      local pos = root and root.Position or m:GetPivot().Position
+      if not pos then return end
+      local d2 = Vector3.new(pos.X - origin.X, 0, pos.Z - origin.Z).Magnitude
+      if d2 <= maxRange then
+        table.insert(out, {
+          m = m,
+          part = root,
+          p = pos,
+          d = d2,
+          yeti = isYetiExact,
+          ev = isEv,
+          an = norm(an),
+        })
+      end
+    end
+    local live = workspace:FindFirstChild("Animal_Live")
+    local ag = live and live:FindFirstChild("Aggressors")
+    if ag then
+      for _, m in ipairs(ag:GetChildren()) do add(m) end
+    end
+    for _, tag in ipairs({ "Mob", "Combatant" }) do
+      for _, item in ipairs(b:GetTagged(tag)) do
+        local m = item:IsA("Humanoid") and item.Parent or item
+        add(m)
+      end
+    end
+    return out
+  end
+
+  local st = {
+    goal = nil,
+    goalY = nil,
+    face = nil,
+    targetY = nil,
+    stop = 0,
+    lastDir = nil,
+    groundHold = false,
+    enteringYeti = false,
+    enteredJob = nil,
+    stage = {},
+    lastRoom = nil,
+    lastJoinAt = 0,
+    status = "Idle",
+  }
+
+  local function setTargetGoal(item, pos, behindDist)
+    local h = math.clamp(tonumber(C.DEHeight) or 8, -10, 20)
+    local gy = C.DERelTarget and item.p.Y or groundYOf(item.m, item.p)
+    st.targetY = gy + h
+    if behindDist > 0 and item.part then
+      local behind = (item.part.CFrame * CFrame.new(0, 0, behindDist)).Position
+      st.goal = Vector3.new(behind.X, 0, behind.Z)
+    else
+      st.goal = Vector3.new(item.p.X, 0, item.p.Z)
+    end
+    st.face = item.p
+    st.stop = 0.5
+  end
+
+  local function tickEvent()
+    local ch = l.Character
+    local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+    if not (C.DEEnabled or C.DEYetiEnabled) or not hrp then
+      e.Active = false
+      st.groundHold = false
+      st.status = "Off"
+      return
+    end
+
+    local pos = hrp.Position
+    st.goal, st.goalY, st.face, st.targetY, st.stop, st.groundHold = nil, nil, nil, nil, 0, false
+
+    -- Priority 1: Nutcracker King invulnerable safe-ground mechanic in Xmas Dungeon (Room >= 6)
+    local xmasOn = inXmas()
+    local room = getRoom()
+    if xmasOn ~= true then
+      st.stage = {}
+      st.lastRoom = nil
+    elseif room and st.lastRoom and room < st.lastRoom then
+      st.stage = {}
+    end
+    if xmasOn then st.lastRoom = room end
+
+    if C.DEEnabled and xmasOn and C.DENutcracker and (room or 0) >= 6 then
+      local list = scanEnemies(pos, 600, false)
+      local nut = nil
+      for _, item in ipairs(list) do
+        if item.an == "nutcrackerking" then
+          nut = item
+          break
+        end
+      end
+      if nut and bossInvulnerable() then
+        e.Active = true
+        local flat = Vector3.new(BOSS_SAFE.X - pos.X, 0, BOSS_SAFE.Z - pos.Z).Magnitude
+        if flat > 4 then
+          st.goal = Vector3.new(BOSS_SAFE.X, 0, BOSS_SAFE.Z)
+          st.goalY = BOSS_SAFE.Y + 2
+          st.stop = 1
+          st.status = "Nutcracker invulnerable: flying to safe spot"
+        else
+          st.groundHold = true
+          st.status = "Nutcracker invulnerable: waiting on ground"
+        end
+        return
+      elseif nut then
+        e.Active = true
+        setTargetGoal(nut, pos, tonumber(C.DEOffset) or 0)
+        st.status = "Farming Boss: Nutcracker King"
+        return
+      end
+    end
+
+    -- Priority 2: Grinch ENTRANCE follow
+    if C.DEEnabled and C.DEGrinchFollow then
+      local gm, gpart = grinchEntrance()
+      if gm and gpart then
+        e.Active = true
+        local behind = (gpart.CFrame * CFrame.new(0, 0, 10)).Position
+        st.goal = Vector3.new(behind.X, 0, behind.Z)
+        st.goalY = behind.Y + 2
+        st.face = gpart.Position
+        st.stop = 0.5
+        st.status = "Following Grinch (ENTRANCE)"
+        return
+      end
+    end
+
+    -- Priority 3: Standalone Yeti Boss Auto Farm (works anywhere Yeti/Event boss spawns)
+    if C.DEYetiEnabled then
+      local list = scanEnemies(pos, 2000, true)
+      local bestYeti, bestEv, d1, d2 = nil, nil, math.huge, math.huge
+      for _, item in ipairs(list) do
+        if item.yeti and item.d < d1 then bestYeti, d1 = item, item.d end
+        if item.ev and item.d < d2 then bestEv, d2 = item, item.d end
+      end
+      local pick = bestYeti or bestEv
+      if pick then
+        e.Active = true
+        setTargetGoal(pick, pos, tonumber(C.DEOffset) or 0)
+        st.status = "Farming Yeti Boss: " .. tostring(pick.m:GetAttribute("Animal") or pick.m.Name)
+        return
+      elseif not C.DEEnabled then
+        e.Active = false
+        st.status = "Yeti Boss: searching"
+        return
+      end
+    end
+
+    if not C.DEEnabled then
+      e.Active = false
+      st.status = "Off"
+      return
+    end
+
+    -- Priority 4: Xmas Dungeon Auto Path & Mobs
+    if xmasOn then
+      e.Active = true
+      local mobs = scanEnemies(pos, 140, false)
+      if #mobs > 0 then
+        table.sort(mobs, function(a, b2) return a.d < b2.d end)
+        setTargetGoal(mobs[1], pos, tonumber(C.DEOffset) or 0)
+        st.status = "Xmas Mob: " .. tostring(mobs[1].m:GetAttribute("Animal") or mobs[1].m.Name)
+        return
+      end
+      if C.DEXmasPath and room then
+        if room == 4 then
+          local all4 = scanEnemies(pos, 800, false)
+          local mam = nil
+          for _, item in ipairs(all4) do
+            if item.an == "yulemammoth" then mam = item break end
+          end
+          local pick = mam or all4[1]
+          if pick then
+            setTargetGoal(pick, pos, tonumber(C.DEOffset) or 0)
+            st.status = "Xmas Room 4: Yule Mammoth"
+            return
+          end
+        end
+        local wp = XMAS_TARGETS[room]
+        if wp then
+          local dest = wp
+          local count = 1
+          if type(wp) == "table" then
+            count = #wp
+            local idx = st.stage[room] or 1
+            dest = wp[idx] or wp[count]
+          end
+          local gap = (dest - pos).Magnitude
+          if gap <= 6 and (st.stage[room] or 1) < count then
+            st.stage[room] = (st.stage[room] or 1) + 1
+            dest = wp[st.stage[room]]
+          end
+          st.goal = Vector3.new(dest.X, 0, dest.Z)
+          st.goalY = dest.Y + 3
+          st.stop = 1
+          st.status = ("Xmas Room %d path"):format(room)
+          return
+        end
+      end
+      st.goalY = pos.Y
+      st.status = "Xmas Dungeon active"
+      return
+    end
+
+    -- Priority 5: Yeti Peak Entrance + Farming
+    if C.DEDungeon == "Yeti Peak" and inYetiPeak() then
+      e.Active = true
+      local mobs = scanEnemies(pos, 800, false)
+      if #mobs > 0 then
+        st.enteredJob = game.JobId
+        st.enteringYeti = false
+        table.sort(mobs, function(a, b2)
+          if a.ev ~= b2.ev then return a.ev end
+          return a.d < b2.d
+        end)
+        setTargetGoal(mobs[1], pos, tonumber(C.DEOffset) or 0)
+        st.status = "Yeti Peak: " .. tostring(mobs[1].m:GetAttribute("Animal") or mobs[1].m.Name)
+        return
+      end
+      if st.enteredJob ~= game.JobId or st.enteringYeti then
+        local gap = (YETI_PEAK_POS - pos).Magnitude
+        if gap <= 8 then
+          st.enteredJob = game.JobId
+          st.enteringYeti = false
+          st.goalY = pos.Y
+          st.status = "Yeti Peak: arrived"
+        else
+          st.goal = Vector3.new(YETI_PEAK_POS.X, 0, YETI_PEAK_POS.Z)
+          st.goalY = YETI_PEAK_POS.Y + 2
+          st.stop = 1
+          st.status = ("Yeti Peak: flying in (%d studs)"):format(math.floor(gap))
+        end
+        return
+      end
+      st.goalY = pos.Y
+      st.status = "Yeti Peak: waiting for spawn"
+      return
+    end
+
+    e.Active = false
+    st.status = inLobby() and (C.DEAutoJoin and "In lobby (auto-joining)" or "In lobby") or "Waiting for event"
+  end
+
+  function e.Step(hrp, spd)
+    if st.groundHold then
+      return nil, nil, true
+    end
+    spd = math.clamp(tonumber(C.DESpeed) or 35, 5, 40)
+    local p = hrp.Position
+    local ty = st.goalY or st.targetY
+    if not ty then return nil end
+    local vy = math.clamp((ty - p.Y) * 6, -spd, spd)
+    local hv = Vector3.zero
+    if st.goal then
+      local flat = Vector3.new(st.goal.X - p.X, 0, st.goal.Z - p.Z)
+      local dist = flat.Magnitude
+      if dist > st.stop + 0.1 then
+        hv = flat.Unit * math.min(spd, (dist - st.stop) * 8)
+      end
+    end
+    local dir = st.lastDir
+    if st.face then
+      local flat = Vector3.new(st.face.X - p.X, 0, st.face.Z - p.Z)
+      if flat.Magnitude > 1.5 then dir = flat.Unit end
+    elseif hv.Magnitude > 1 then
+      dir = hv.Unit
+    end
+    if not dir then
+      local lv = d.CFrame.LookVector
+      local flat = Vector3.new(lv.X, 0, lv.Z)
+      dir = flat.Magnitude > 0.01 and flat.Unit or Vector3.new(0, 0, -1)
+    end
+    st.lastDir = dir
+    local cf = nil
+    if st.face and C.DEProne then
+      cf = CFrame.lookAt(p, p + dir) * CFrame.Angles(-math.pi / 2, 0, 0)
+    elseif st.face and C.DEFace then
+      cf = CFrame.lookAt(p, p + dir)
+    end
+    local vel = hv + Vector3.new(0, vy, 0)
+    if vel.Magnitude > spd then vel = vel.Unit * spd end
+    return vel, cf, false
+  end
+
+  KILL.spawn(function()
+    while task.wait(0.1) do
+      pcall(tickEvent)
+      if e.Active and not st.groundHold then pcall(U) end
+    end
+  end)
+
+  KILL.spawn(function()
+    while task.wait(0.2) do
+      local nc = (C.DEEnabled or C.DEYetiEnabled) and e.Active and not st.groundHold and (C.DENoclip or st.enteringYeti or (C.DEDungeon == "Yeti Peak" and st.enteredJob ~= game.JobId and inYetiPeak()))
+      pcall(K.farmNoclip, "DE", nc and true or false)
+    end
+  end)
+
+  KILL.spawn(function()
+    while task.wait(0.5) do
+      if C.DEEnabled and C.DEAutoJoin and inLobby() then
+        local choice = tostring(C.DEDungeon or "Yeti Peak")
+        if (choice == "Yeti Peak" or choice == "Christmas") and (os.clock() - st.lastJoinAt) >= 6 then
+          local selBtn = findLobbyEntry(choice)
+          if selBtn then
+            st.lastJoinAt = os.clock()
+            pcall(clickGui, selBtn)
+            task.wait(1.5)
+            local sb = findGuiPath({ "DungeonLobby", "Launch", "Start", "Btn" })
+            if sb then pcall(clickGui, sb) end
+          end
+        end
+      end
+    end
+  end)
+
+  local function applyEvent(on)
+    C.DEEnabled = on and true or false
+    s()
+    if C.DEEnabled then
+      U()
+      if not C.AutoAttackEnabled then
+        L(true)
+        j("AutoAttackEnabled", true)
+      end
+    elseif not C.DEYetiEnabled then
+      e.Active = false
+      st.groundHold = false
+      st.enteringYeti = false
+      K.farmNoclip("DE", false)
+      fd()
+    end
+    f:Notify({
+      Title = "Dungeon Event",
+      Content = C.DEEnabled and "Activated" or "Deactivated",
+      Duration = 2,
+    })
+  end
+
+  local function applyYeti(on)
+    C.DEYetiEnabled = on and true or false
+    s()
+    if C.DEYetiEnabled then
+      U()
+      if not C.AutoAttackEnabled then
+        L(true)
+        j("AutoAttackEnabled", true)
+      end
+    elseif not C.DEEnabled then
+      e.Active = false
+      st.groundHold = false
+      K.farmNoclip("DE", false)
+      fd()
+    end
+    f:Notify({
+      Title = "Yeti Boss Farm",
+      Content = C.DEYetiEnabled and "Activated (targets Yeti & Event bosses)" or "Deactivated",
+      Duration = 2,
+    })
+  end
+
+  function Z.DungeonEvent(v)
+    applyEvent(v)
+    j("DEEnabled", C.DEEnabled)
+  end
+
+  function Z.YetiBoss(v)
+    applyYeti(v)
+    j("DEYetiEnabled", C.DEYetiEnabled)
+  end
+
+  function Z.FlyYetiEntrance()
+    st.enteredJob = nil
+    st.enteringYeti = true
+    if not C.DEEnabled then
+      applyEvent(true)
+      j("DEEnabled", true)
+    end
+  end
+
+  deApply = applyEvent
+  deYetiApply = applyYeti
+  deStatus = function() return st.status end
 end
 
 -- module: 94_dungeon_retry
@@ -4959,13 +5516,13 @@ if c~=("state")or type(I)~=("table")then
 return
 end
 local E,F
-local d=C.DFEnabled and C.DFAutoRepeat 
+local dg=C.DGEnabled and C.DGAutoAgain 
+local de=C.DEEnabled and C.DEAutoAgain 
 local o=C.DKEnabled and C.DKAutoRepeat 
-if I.key ==("DraculaCastle")then
-return
-elseif I.key ==("Dark")then E,F=o,C.DKRetryDefeat 
-elseif I.key ~=nil then E,F=d,C.DFRetryDefeat 
-else E,F=(d or o),(C.DFRetryDefeat or C.DKRetryDefeat )
+if I.key ==("Dark")then E,F=(o or dg),(C.DKRetryDefeat or C.DGRetryDefeat )
+elseif I.key ==("Xmas")or I.key ==("YetiPeak")or I.key ==("Grinch")or I.key ==("Christmas")then E,F=de,C.DERetryDefeat 
+elseif I.key ~=nil then E,F=(dg or de),(C.DGRetryDefeat or C.DERetryDefeat )
+else E,F=(dg or de or o),(C.DGRetryDefeat or C.DERetryDefeat or C.DKRetryDefeat )
 end
 if not E then
 return
@@ -5644,15 +6201,15 @@ Z.TABS_OPT = {
   "Other",
   "Inventory",
   "Collect",
-  "Dungeon Pumpkin",
-  "Dungeon Dark",
+  "Dungeon",
+  "Dungeon Event",
   "Heroes",
 }
 Z.LAZY = {
   Inventory = true,
   Collect = true,
-  ["Dungeon Pumpkin"] = true,
-  ["Dungeon Dark"] = true,
+  Dungeon = true,
+  ["Dungeon Event"] = true,
   Heroes = true,
 }
 
@@ -5865,8 +6422,8 @@ local c=f:Section({Title =("Free version"),Box =true,BoxBorder =true,Opened =tru
 - Other: Infinite Jump, Noclip, Auto Loot, loot stats\
 - Collect: Auto Collect with item filter\
 - Heroes: Archmage Vex and Captain Blackpowder auto kill\
-- Dungeon Pumpkin (Halloween): Pumpkin dungeon auto farm\
-- Dungeon Dark: Dark Dungeon auto farm (auto repeat, Effigy)\
+- Dungeon: Dark Dungeon (Effigy, auto advance) & Multi-Dungeon auto farm, lobby auto-join, Auto Continue/Again\
+- Dungeon Event: Yeti Boss, Yeti Peak (Grinch ENTRANCE), Xmas Dungeon (Auto Path & Nutcracker King)\
 - Settings: menu key, notifications, keybind widget, named configs + autoload, auto execute, kill script\
 Boss Farm, World Farm, Fishing, Auto Heal, Staff Watch and Server Search are available in the full version.")})
 local I=("Unknown")pcall(
@@ -6833,99 +7390,48 @@ end task.wait ()do((
 function()
 local f=Z.mkTab (
 function()
-return Z.fold (("Halloween"),("ghost"))
-end,{Title =("Dungeon Pumpkin"),Icon =("skull")})
-local c=f:Section({Title =("Dungeon Auto Farm"),Box =true,BoxBorder =true;
-[("Opened")]=true})c:Paragraph({Title =("Before you start");
-[("Desc")]=("Enter the first room yourself; the farm starts inside.")})
-local I=c:Group({})t.DFEnabled =I:Toggle({Title =("Enable Dungeon Farm"),Value =C.DFEnabled ;
-[("Callback")]=
-function(f)bd(f)
-end})I:Space()Z.Kb (I,{Title =("Dungeon Farm Key"),Value =C.DFBind ,Callback =
-function(f)C.DFBind =f s()
-end})
-local E=f:Section({Title =("Heights"),Box =true,BoxBorder =true;
-[("Opened")]=false})do
-local f=E:Group({})f:Toggle({Title =("Separate heights for bosses");
-[("Value")]=C.DFBossHeights ;
-[("Callback")]=
-function(f)C.DFBossHeights =f s()
-end})f:Space()f:Toggle({Title =("Relative height");
-[("Desc")]=("Measured from the enemy, not the floor"),Value =C.DFRelTarget ;
-[("Callback")]=
-function(f)C.DFRelTarget =f s()
-end})
-end
-local Y={}
-local F={{key =("DFHeight1"),title =("Default / between waves")};
-{key =("DFHeightCrow");
-[("title")]=("Zombie Crow")};
-{key =("DFHeightBat"),title =("Vampire Bat")};
-{key =("DFHeightMimic"),title =("Mimic Chest")};
-{key =("DFHeightWraith"),title =("Wraith (ghost)")}}
-local b,l={},{}
-for f,c in ipairs(F)do b[c.title ]=c.key table.insert (l,c.title )Y[c.key ]=E:Slider({Title =c.title ,Step =1,Value ={Min =-10,Max =20,Default =r(C[c.key ])},Callback =
-function(f)C[c.key ]=f s()
-end})
-end
-local d=f:Section({Title =("Boss heights"),Box =true;
-[("BoxBorder")]=true;
-[("Opened")]=false})
-local o={{key =("DFHeight2"),title =("Boss 1 · Pumpkin Golem")},{key =("DFHeight3");
-[("title")]=("Boss 2 · Headless Horseman")},{key =("DFHeight4");
-[("title")]=("Boss 3 · Living Pumpkin")}}
-for f,c in ipairs(o)do d:Slider({Title =c.title ;
-[("Step")]=1;
-[("Value")]={Min =-10;
-[("Max")]=20,Default =r(C[c.key ])};
-[("Callback")]=
-function(f)C[c.key ]=f s()
-end})
-end
-local V=f:Section({Title =("Target priority (1 = first)");
-[("Box")]=true,BoxBorder =true,Opened =false})
-local X={{key =("DFPrioCrow");
-[("title")]=("Zombie Crow")},{key =("DFPrioBat"),title =("Vampire Bat")};
-{key =("DFPrioMimic");
-[("title")]=("Mimic Chest")},{key =("DFPrioWraith"),title =("Wraith (ghost)")}}
-for f,c in ipairs(X)do V:Slider({Title =c.title ;
-[("Step")]=1;
-[("Value")]={Min =1,Max =4,Default =math.clamp (tonumber(C[c.key ])or f,1,4)},Callback =
-function(f)C[c.key ]=f s()
-end})
-end
-local D=f:Section({Title =("Options"),Box =true,BoxBorder =true;
-[("Opened")]=true})do
-local f=D:Group({})f:Toggle({Title =("Lie flat"),Desc =("Body horizontal, weapon down"),Value =C.DFProne ,Callback =
-function(f)C.DFProne =f s()
-end})f:Space()f:Toggle({Title =("Face the enemy"),Value =C.DFFace ;
-[("Callback")]=
-function(f)C.DFFace =f s()
-end})
-end do
-local f=D:Group({})f:Toggle({Title =("Noclip while farming"),Value =C.DFNoclip ,Callback =
-function(f)C.DFNoclip =f s()
-end})f:Space()f:Toggle({Title =("Unstick"),Desc =("Dive if no damage for 7 s"),Value =C.DFUnstick ,Callback =
-function(f)C.DFUnstick =f s()
-end})
-end do
-local f=D:Group({})f:Toggle({Title =("Auto repeat dungeon");
-[("Value")]=C.DFAutoRepeat ,Callback =
-function(f)C.DFAutoRepeat =f s()
-end})f:Space()f:Toggle({Title =("Also repeat after defeat"),Value =C.DFRetryDefeat ;
-[("Callback")]=
-function(f)C.DFRetryDefeat =f s()
-end})
-end
-end))()
-end task.wait ()do((
-function()
-local f=Z.mkTab (
-function()
 return Z.fold (("Farm"),("swords"))
-end,{Title =("Dungeon Dark"),Icon =("ghost")})
-local c=f:Section({Title =("Dark Dungeon Auto Farm"),Box =true,BoxBorder =true,Opened =true})c:Paragraph({Title =("Before you start");
-[("Desc")]=("Enter the first room yourself; the farm starts inside.")})
+end,{Title =("Dungeon"),Icon =("castle")})
+local gSec=f:Section({Title =("Multi-Dungeon Auto Farm"),Box =true,BoxBorder =true,Opened =true})gSec:Paragraph({Title =("All Standard Dungeons"),Desc =("Auto-farms Dark Dungeon, Dracula Castle, Sand Temple, Inferno, and any active dungeon run. Tip: enable 'Auto execute after teleport' in Settings for lobby loops.")})
+local gGrp=gSec:Group({})t.DGEnabled =gGrp:Toggle({Title =("Enable Multi-Dungeon Farm"),Value =C.DGEnabled ,Callback =
+function(v)dgApply(v)
+end})gGrp:Space()Z.Kb (gGrp,{Title =("Dungeon Farm Key"),Value =C.DGBind ,Callback =
+function(v)C.DGBind =v s()
+end})gSec:Dropdown({Title =("Select Dungeon"),Values ={("Auto (Any)"),("Dark Dungeon"),("Dracula Castle"),("Sand Temple"),("Inferno"),("Jungle / Cobra")},Value =C.DGDungeon or ("Auto (Any)"),Multi =false,AllowNone =false,Callback =
+function(v)C.DGDungeon =v s()
+end})gSec:Slider({Title =("Fly speed"),Step =1,Value ={Min =5,Max =40,Default =math.clamp (tonumber(C.DGSpeed )or 35,5,40)},Callback =
+function(v)C.DGSpeed =v s()
+end})gSec:Slider({Title =("Height above enemy"),Step =1,Value ={Min =-10,Max =20,Default =math.clamp (tonumber(C.DGHeight )or 8,-10,20)},Callback =
+function(v)C.DGHeight =v s()
+end})do
+local g=gSec:Group({})g:Toggle({Title =("Relative height"),Desc =("Measured from the enemy, not the floor"),Value =C.DGRelTarget ,Callback =
+function(v)C.DGRelTarget =v s()
+end})g:Space()g:Toggle({Title =("Prioritize bosses"),Value =C.DGBossFirst ,Callback =
+function(v)C.DGBossFirst =v s()
+end})
+end do
+local g=gSec:Group({})g:Toggle({Title =("Face the enemy"),Value =C.DGFace ,Callback =
+function(v)C.DGFace =v s()
+end})g:Space()g:Toggle({Title =("Lie flat"),Desc =("Body horizontal, weapon down"),Value =C.DGProne ,Callback =
+function(v)C.DGProne =v s()
+end})
+end do
+local g=gSec:Group({})g:Toggle({Title =("Noclip while farming"),Value =C.DGNoclip ,Callback =
+function(v)C.DGNoclip =v s()
+end})g:Space()g:Toggle({Title =("Auto join from lobby"),Value =C.DGAutoJoin ,Callback =
+function(v)C.DGAutoJoin =v s()
+end})
+end do
+local g=gSec:Group({})g:Toggle({Title =("Auto Continue reward"),Value =C.DGAutoContinue ,Callback =
+function(v)C.DGAutoContinue =v s()
+end})g:Space()g:Toggle({Title =("Auto Again (repeat)"),Value =C.DGAutoAgain ,Callback =
+function(v)C.DGAutoAgain =v s()
+end})
+end gSec:Toggle({Title =("Also repeat after defeat"),Value =C.DGRetryDefeat ,Callback =
+function(v)C.DGRetryDefeat =v s()
+end})
+local c=f:Section({Title =("Dark Dungeon (Specialized)"),Box =true,BoxBorder =true,Opened =true})c:Paragraph({Title =("Before you start");
+[("Desc")]=("Enter the first room yourself; specialized Dark Dungeon handles Voodoo Effigy, room unlock auto-advance, and exit walls.")})
 local I=c:Group({})t.DKEnabled =I:Toggle({Title =("Enable Dark Dungeon Farm"),Value =C.DKEnabled ;
 [("Callback")]=
 function(f)Yd(f)
@@ -6944,15 +7450,15 @@ function E(c,I)
 local E=f:Section({Title =c;
 [("Box")]=true;
 [("BoxBorder")]=true;
-[("Opened")]=true})E:Slider({Title =("Height");
+[("Opened")]=false})E:Slider({Title =("Height");
 [("Step")]=1;
 [("Value")]={Min =-10;
 [("Max")]=20,Default =Fd(C[I])};
 [("Callback")]=
 function(f)C[I]=f s()
 end})
-end E(("Shadow Dog"),("DKHeightDog"))E(("Jumping Spider"),("DKHeightSpider"))E(("Hellhound"),("DKHeightHound"))E(("Boss · Voodoo Doll"),("DKHeightBoss"))
-local Y=f:Section({Title =("Voodoo Effigy (death doll)"),Box =true,BoxBorder =true,Opened =false})Y:Toggle({Title =("Auto break my Effigy"),Value =C.DKEffigy ;
+end E(("Dark · Shadow Dog"),("DKHeightDog"))E(("Dark · Jumping Spider"),("DKHeightSpider"))E(("Dark · Hellhound"),("DKHeightHound"))E(("Dark · Boss Voodoo Doll"),("DKHeightBoss"))
+local Y=f:Section({Title =("Dark · Voodoo Effigy (death doll)"),Box =true,BoxBorder =true,Opened =false})Y:Toggle({Title =("Auto break my Effigy"),Value =C.DKEffigy ;
 [("Callback")]=
 function(f)C.DKEffigy =f s()
 end})Y:Slider({Title =("Height above Effigy");
@@ -6962,8 +7468,8 @@ end})Y:Slider({Title =("Height above Effigy");
 [("Callback")]=
 function(f)C.DKHeightEffigy =f s()
 end})
-local F=f:Section({Title =("Options"),Box =true;
-[("BoxBorder")]=true,Opened =true})do
+local F=f:Section({Title =("Dark Dungeon Options"),Box =true;
+[("BoxBorder")]=true,Opened =false})do
 local f=F:Group({})f:Toggle({Title =("Relative height"),Desc =("Measured from the enemy, not the floor"),Value =C.DKRelTarget ,Callback =
 function(f)C.DKRelTarget =f s()
 end})f:Space()f:Toggle({Title =("Lie flat");
@@ -6989,6 +7495,71 @@ end F:Toggle({Title =("Also repeat after defeat"),Value =C.DKRetryDefeat ;
 [("Callback")]=
 function(f)C.DKRetryDefeat =f s()
 end})
+end))()
+end task.wait ()do((
+function()
+local f=Z.mkTab (
+function()
+return Z.fold (("Farm"),("swords"))
+end,{Title =("Dungeon Event"),Icon =("sparkles")})
+local ySec=f:Section({Title =("Yeti Boss Auto Farm"),Box =true,BoxBorder =true,Opened =true})ySec:Paragraph({Title =("Yeti & Event Bosses"),Desc =("Targets Yeti Boss, The Grinch, Yule Mammoth, Nutcracker King, and event bosses anywhere in range.")})
+local yGrp=ySec:Group({})t.DEYetiEnabled =yGrp:Toggle({Title =("Enable Yeti Boss Farm"),Value =C.DEYetiEnabled ,Callback =
+function(v)deYetiApply(v)
+end})yGrp:Space()Z.Kb (yGrp,{Title =("Yeti Boss Key"),Value =C.DEYetiBind ,Callback =
+function(v)C.DEYetiBind =v s()
+end})
+local eSec=f:Section({Title =("Event Dungeon Auto Farm"),Box =true,BoxBorder =true,Opened =true})eSec:Paragraph({Title =("Yeti Peak & Christmas Dungeon"),Desc =("Handles Yeti Peak entrance, Grinch ENTRANCE follow, Christmas room pathing, and Nutcracker King safe ground. Enable 'Auto execute after teleport' in Settings for lobby loops.")})
+local eGrp=eSec:Group({})t.DEEnabled =eGrp:Toggle({Title =("Enable Event Dungeon Farm"),Value =C.DEEnabled ,Callback =
+function(v)deApply(v)
+end})eGrp:Space()Z.Kb (eGrp,{Title =("Event Dungeon Key"),Value =C.DEBind ,Callback =
+function(v)C.DEBind =v s()
+end})eSec:Dropdown({Title =("Select Event"),Values ={("Yeti Peak"),("Christmas")},Value =C.DEDungeon or ("Yeti Peak"),Multi =false,AllowNone =false,Callback =
+function(v)C.DEDungeon =v s()
+end})eSec:Button({Title =("Fly to Yeti Peak Entrance"),Icon =("navigation"),Justify =("Center"),Callback =
+function()
+if Z.FlyYetiEntrance then Z.FlyYetiEntrance()
+end
+end})eSec:Slider({Title =("Fly speed"),Step =1,Value ={Min =5,Max =40,Default =math.clamp (tonumber(C.DESpeed )or 35,5,40)},Callback =
+function(v)C.DESpeed =v s()
+end})eSec:Slider({Title =("Height above enemy"),Step =1,Value ={Min =-10,Max =20,Default =math.clamp (tonumber(C.DEHeight )or 8,-10,20)},Callback =
+function(v)C.DEHeight =v s()
+end})eSec:Slider({Title =("Behind enemy offset"),Step =1,Value ={Min =0,Max =15,Default =math.clamp (tonumber(C.DEOffset )or 5,0,15)},Callback =
+function(v)C.DEOffset =v s()
+end})
+local mSec=f:Section({Title =("Event Mechanics & Lobby"),Box =true,BoxBorder =true,Opened =true})do
+local g=mSec:Group({})g:Toggle({Title =("Follow Grinch (ENTRANCE)"),Value =C.DEGrinchFollow ,Callback =
+function(v)C.DEGrinchFollow =v s()
+end})g:Space()g:Toggle({Title =("Auto Path Xmas"),Value =C.DEXmasPath ,Callback =
+function(v)C.DEXmasPath =v s()
+end})
+end do
+local g=mSec:Group({})g:Toggle({Title =("Boss Nutcracker King"),Desc =("Drops to safe ground while boss is Invulnerable"),Value =C.DENutcracker ,Callback =
+function(v)C.DENutcracker =v s()
+end})g:Space()g:Toggle({Title =("Auto join from lobby"),Value =C.DEAutoJoin ,Callback =
+function(v)C.DEAutoJoin =v s()
+end})
+end do
+local g=mSec:Group({})g:Toggle({Title =("Auto Continue reward"),Value =C.DEAutoContinue ,Callback =
+function(v)C.DEAutoContinue =v s()
+end})g:Space()g:Toggle({Title =("Auto Again (repeat)"),Value =C.DEAutoAgain ,Callback =
+function(v)C.DEAutoAgain =v s()
+end})
+end mSec:Toggle({Title =("Also repeat after defeat"),Value =C.DERetryDefeat ,Callback =
+function(v)C.DERetryDefeat =v s()
+end})
+local oSec=f:Section({Title =("Event Movement Options"),Box =true,BoxBorder =true,Opened =false})do
+local g=oSec:Group({})g:Toggle({Title =("Relative height"),Desc =("Measured from the enemy, not the floor"),Value =C.DERelTarget ,Callback =
+function(v)C.DERelTarget =v s()
+end})g:Space()g:Toggle({Title =("Face the enemy"),Value =C.DEFace ,Callback =
+function(v)C.DEFace =v s()
+end})
+end do
+local g=oSec:Group({})g:Toggle({Title =("Lie flat"),Desc =("Body horizontal, weapon down"),Value =C.DEProne ,Callback =
+function(v)C.DEProne =v s()
+end})g:Space()g:Toggle({Title =("Noclip while farming"),Value =C.DENoclip ,Callback =
+function(v)C.DENoclip =v s()
+end})
+end
 end))()
 end task.wait ()do((
 function()
@@ -7442,9 +8013,10 @@ local f={{("Fly"),("FlyBind");
 {("Vex"),("VXBind");
 ("VXEnabled")},{("Captain");
 ("CPBind");
-("CPEnabled")},{("Dungeon");
-("DFBind"),("DFEnabled")},{("Dark");
-("DKBind"),("DKEnabled")};
+("CPEnabled")},{("Dungeon"),("DGBind"),("DGEnabled")},{("Dark");
+("DKBind"),("DKEnabled")},{("Event");
+("DEBind"),("DEEnabled")},{("Yeti");
+("DEYetiBind"),("DEYetiEnabled")};
 {("Menu");
 ("MenuBind");
 nil}}
@@ -7499,11 +8071,17 @@ end
 if I==C.VXBind and C.VXBind ~=("None")then
 local f=not C.VXEnabled j(("VXEnabled"),f)Z.Vex (f)
 end
-if I==C.DFBind and C.DFBind ~=("None")then
-local f=not C.DFEnabled j(("DFEnabled"),f)Z.DungeonFarm (f)
+if I==C.DGBind and C.DGBind ~=("None")then
+local f=not C.DGEnabled j(("DGEnabled"),f)Z.DungeonGeneral (f)
 end
 if I==C.DKBind and C.DKBind ~=("None")then
 local f=not C.DKEnabled j(("DKEnabled"),f)Z.DarkFarm (f)
+end
+if I==C.DEBind and C.DEBind ~=("None")then
+local f=not C.DEEnabled j(("DEEnabled"),f)Z.DungeonEvent (f)
+end
+if I==C.DEYetiBind and C.DEYetiBind ~=("None")then
+local f=not C.DEYetiEnabled j(("DEYetiEnabled"),f)Z.YetiBoss (f)
 end
 if I==C.CPBind and C.CPBind ~=("None")then
 local f=not C.CPEnabled j(("CPEnabled"),f)Z.Captain (f)
@@ -7553,7 +8131,12 @@ if Z.MagnetFarm then pcall(Z.MagnetFarm ,false)
 end
 pcall(cd,false);
 pcall(Ed,false);
-pcall(bd,false);
+if Z.DungeonGeneral then pcall(Z.DungeonGeneral ,false)
+end
+if Z.DungeonEvent then pcall(Z.DungeonEvent ,false)
+end
+if Z.YetiBoss then pcall(Z.YetiBoss ,false)
+end
 pcall(Yd,false);
 C.AutoSellOn =false
 if Z.SellInit then pcall(Z.SellInit ,false)
@@ -7576,7 +8159,7 @@ function Z.Restore()
 if(getgenv()).ARVELIOHUB_KILLED then
 return
 end
-if C.FlyEnabled and((C.VXEnabled or C.CPEnabled or C.MagnetFarmEnabled ))then m.flyByFarm =true
+if C.FlyEnabled and((C.VXEnabled or C.CPEnabled or C.MagnetFarmEnabled or C.DGEnabled or C.DEEnabled or C.DEYetiEnabled or C.DKEnabled ))then m.flyByFarm =true
 end
 if C.FlyEnabled then k()j(("FlyEnabled"),true)
 end
@@ -7602,7 +8185,11 @@ if C.VXEnabled then cd(true)j(("VXEnabled"),true)
 end
 if C.CPEnabled then Ed(true)j(("CPEnabled"),true)
 end
-if C.DFEnabled then bd(true)j(("DFEnabled"),true)
+if C.DGEnabled and Z.DungeonGeneral then Z.DungeonGeneral (true)
+end
+if C.DEEnabled and Z.DungeonEvent then Z.DungeonEvent (true)
+end
+if C.DEYetiEnabled and Z.YetiBoss then Z.YetiBoss (true)
 end
 if C.DKEnabled then Yd(true)j(("DKEnabled"),true)
 end
