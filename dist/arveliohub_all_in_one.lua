@@ -542,7 +542,7 @@ local D={FlyEnabled =false;
 [("NoclipBind")]=("None"),AutoLootEnabled =false,AutoCastEnabled =false,AutoCastRadius =40;
 [("AutoCastBind")]=("None"),CastPick ={};
 [("AutoDodgeEnabled")]=false,AutoDodgeBind =("None"),AutoDodgeRadius =18,AutoDodgeDist =12,AutoDodgeCooldown =.8;
-[("MagnetFarmEnabled")]=false,MagnetFarmBind =("None"),MagnetRadius =2000,MagnetSpeed =45,MagnetDist =8,MagnetMode =("Nearest All"),MagnetPick ={};
+[("MagnetFarmEnabled")]=false,MagnetFarmBind =("None"),MagnetRadius =2000,MagnetSpeed =35,MagnetDist =5,MagnetMode =("Nearest All"),MagnetPick ={};
 [("TabsOff")]={};
 [("LazyTabs")]=true,AutoSellOn =false;
 [("AutoSellRarity")]={Common =false;
@@ -1796,75 +1796,8 @@ end f:Notify({Title =("Anti Knockback");
 end
 end
 local adDashId=0
-local adPad=nil
-local mfHooked=false
-local mfLockUntil=0
-local mfLockHrp=nil
-local
-function adClearPad()
-if adPad then pcall(adPad.Destroy,adPad)adPad=nil
-end
-end
-local
-function adUpdatePad(hrp,hum)
-if not hrp or not hrp.Parent then adClearPad()
-return
-end
-if not adPad or not adPad.Parent then
-local p=Instance.new(("Part"))
-p.Name =("arvelio_pad")
-p.Size =Vector3.new(8,1,8)
-p.Anchored =true
-p.CanCollide =true
-p.CanTouch =false
-p.CanQuery =true
-p.Transparency =1
-p.Parent =workspace
-adPad=p
-end
-local pos=hrp.Position
-local hip=(hum and hum.HipHeight or 2)+(hrp.Size .Y *.5)+.5
-adPad.CFrame =CFrame.new(pos.X ,pos.Y -hip,pos.Z )
-end
-local
-function mfInstallHook()
-if mfHooked then
-return
-end
-local hm=hookmetamethod
-local cc=checkcaller
-local nc=newcclosure
-if type(hm)~=("function")or type(cc)~=("function")then
-return
-end
-mfHooked=true
-pcall(
-function()
-local old
-local fn=function(self,k,val)
-if not cc()and mfLockHrp and self==mfLockHrp and os.clock()<mfLockUntil and(k==("CFrame")or k==("Position"))then
-return
-end
-return old(self,k,val)
-end
-old=hm(game,("__newindex"),nc and nc(fn)or fn)
-end)
-end
-local
-function mfCleanForces(hrp)
-if not hrp or not hrp.Parent then
-return
-end
-for _,chd in ipairs(hrp:GetChildren())do
-if chd:IsA(("BodyMover"))or chd:IsA(("BodyVelocity"))or chd:IsA(("BodyPosition"))or chd:IsA(("BodyGyro"))or chd:IsA(("VectorForce"))or chd:IsA(("LinearVelocity"))or chd:IsA(("AlignPosition"))then pcall(chd.Destroy,chd)
-end
-end
-hrp.AssemblyLinearVelocity =Vector3.zero
-hrp.AssemblyAngularVelocity =Vector3.zero
-end
 local
 function adDashTo(ch,hrp,dest,lookPos)
-mfInstallHook()
 adDashId=adDashId+1
 local myId=adDashId
 local p0=hrp.Position
@@ -1872,54 +1805,57 @@ local total=Vector3.new(dest.X -p0.X ,0,dest.Z -p0.Z ).Magnitude
 if total<=1 then
 return
 end
-local dur=math.clamp(total/75,.08,.2)
+local dur=math.clamp(total/60,.08,.22)
+if C.FlyEnabled or hrp:FindFirstChildOfClass(("BodyVelocity"))then
+Z._adDashDest =dest
+Z._adDashLook =lookPos
+Z._adDashUntil =os.clock()+dur
+return
+end
 KILL.spawn(
 function()
 local elapsed=0
-local cur=Vector3.new(p0.X ,p0.Y ,p0.Z )
 local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
-mfLockHrp=hrp
+local spd=math.clamp(total/dur,24,55)
 while elapsed<dur do
-if adDashId~=myId or(not C.AutoDodgeEnabled and not C.MagnetFarmEnabled)or not hrp.Parent or not ch.Parent then
+if adDashId~=myId or not C.AutoDodgeEnabled or not hrp.Parent or not ch.Parent or(hum and hum.Health <=0)then
 break
 end
-local dt=I.RenderStepped :Wait()
+local dt=I.Heartbeat :Wait()
 elapsed=elapsed+dt
-local dx,dz=dest.X -cur.X ,dest.Z -cur.Z
+local p=hrp.Position
+local dx,dz=dest.X -p.X ,dest.Z -p.Z
 local rem=math.sqrt(dx*dx+dz*dz)
-if rem<=.8 then cur=Vector3.new(dest.X ,cur.Y ,dest.Z )
+if rem<=1 then
 break
 end
-local step=math.min(rem,3.2,math.max(2,rem/math.max(dur-elapsed+dt,.03)*dt))
-cur=Vector3.new(cur.X +(dx/rem)*step,cur.Y ,cur.Z +(dz/rem)*step)
-mfLockUntil=os.clock()+.3
-hrp.Anchored =true
-mfCleanForces(hrp)
-if lookPos then ch:PivotTo(CFrame.lookAt(cur,Vector3.new(lookPos.X ,cur.Y ,lookPos.Z )))
-else ch:PivotTo(CFrame.new(cur)*(hrp.CFrame -hrp.CFrame .Position))
+hrp.AssemblyLinearVelocity =Vector3.new((dx/rem)*spd,hrp.AssemblyLinearVelocity .Y ,(dz/rem)*spd)
 end
+if adDashId==myId and hrp.Parent then
+hrp.AssemblyLinearVelocity =Vector3.new(0,hrp.AssemblyLinearVelocity .Y ,0)
+if lookPos then
+local p=hrp.Position
+hrp.CFrame =CFrame.lookAt(p,Vector3.new(lookPos.X ,p.Y ,lookPos.Z ))
 end
-if hrp.Parent then hrp.Anchored =false
-end
-local holdEnd=os.clock()+.35
-while os.clock()<holdEnd do
-if adDashId~=myId or not hrp.Parent or not ch.Parent then
-break
-end
-I.RenderStepped :Wait()
-mfLockUntil=os.clock()+.2
-mfCleanForces(hrp)
-if hum then pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
-end
-if lookPos then ch:PivotTo(CFrame.lookAt(cur,Vector3.new(lookPos.X ,cur.Y ,lookPos.Z )))
-else ch:PivotTo(CFrame.new(cur)*(hrp.CFrame -hrp.CFrame .Position))
-end
-end
-if hrp.Parent then
-mfCleanForces(hrp)
-hrp.Anchored =false
 end
 end)
+end
+function Z.DodgeStep(hrp)
+local dest=Z._adDashDest
+if not dest or os.clock()>=(Z._adDashUntil or 0)or not hrp or not hrp.Parent then
+return nil
+end
+local p=hrp.Position
+local look=Z._adDashLook
+local lookCF=look and CFrame.lookAt(p,Vector3.new(look.X ,p.Y ,look.Z ))or nil
+local dx,dz=dest.X -p.X ,dest.Z -p.Z
+local rem=math.sqrt(dx*dx+dz*dz)
+if rem<=1 then
+Z._adDashUntil =0
+return Vector3.zero,lookCF
+end
+local spd=math.clamp(rem*12,24,55)
+return Vector3.new((dx/rem)*spd,0,(dz/rem)*spd),lookCF
 end
 do
 local adConns={}
@@ -2184,7 +2120,6 @@ Z.AutoDodge =function(v)adSet(v)j(("AutoDodgeEnabled"),C.AutoDodgeEnabled )
 end
 end
 do
-local mfConn
 local mfSkip={}
 local mfTarget=nil
 local mfTargetAt=0
@@ -2294,121 +2229,68 @@ end
 mfTarget=bestM
 return bestRoot,bestPos,bestKey
 end
-local mfExpectedPos=nil
-local mfHoldUntil=0
-local
-function mfSet(v)
-if mfConn then mfConn:Disconnect()mfConn=nil
+local mfGen=0
+function Z.MagnetStep(hrp,flySpd)
+if not C.MagnetFarmEnabled or not hrp or not hrp.Parent then
+return nil
 end
-K.farmNoclip(("magnet"),false)
-adClearPad()
-mfSkip={}
-mfTarget=nil
-mfTargetAt=0
-mfExpectedPos=nil
-mfHoldUntil=0
-C.MagnetFarmEnabled =v and true or false
-s()
-if C.MagnetFarmEnabled then
-mfInstallHook()
-K.farmNoclip(("magnet"),true)
-if not C.AutoDodgeEnabled and Z.AutoDodge then Z.AutoDodge(true)
-end
-if not C.AutoAttackEnabled and Z.AutoAttack then Z.AutoAttack(true)
-end
-mfConn=KILL.track(I.RenderStepped :Connect(
-function(dt)
-if not C.MagnetFarmEnabled then
-return
-end
-local now=os.clock()
-local ch=l.Character
-local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
-local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
-if not hrp or not hum or hum.Health <=0 then
-if hrp and hrp.Parent then hrp.Anchored =false
-end
-adClearPad()
-mfExpectedPos=nil
-return
-end
-adUpdatePad(hrp,hum)
-if now-((Z._adLast or 0))<.6 then
-mfExpectedPos=nil
-return
-end
-mfLockHrp=hrp
-local p=mfExpectedPos or hrp.Position
-if mfExpectedPos and(hrp.Position -mfExpectedPos).Magnitude >6 then
-p=mfExpectedPos
-mfHoldUntil=math.max(mfHoldUntil,now+1.2)
-end
-local tRoot,tPos,tKey=mfFindTarget()
+local p=hrp.Position
+local tRoot,tPos=mfFindTarget()
 if not tPos then
-mfExpectedPos=nil
-if hrp.Anchored then hrp.Anchored =false
+return Vector3.zero,nil
 end
-mfCleanForces(hrp)
-adUpdatePad(hrp,hum)
-return
-end
-local hold=math.clamp(tonumber(C.MagnetDist)or 8,2,25)
+local spd=math.clamp(tonumber(C.MagnetSpeed)or 35,15,40)
+local hold=math.clamp(tonumber(C.MagnetDist)or 5,2,25)
 local flat=tRoot and Vector3.new(tRoot.CFrame .LookVector .X ,0,tRoot.CFrame .LookVector .Z )or Vector3.zero
 local goal=flat.Magnitude >.01 and(tPos-flat.Unit *hold)or tPos
 local dx,dz=goal.X -p.X ,goal.Z -p.Z
 local distXZ=math.sqrt(dx*dx+dz*dz)
-if distXZ>1.8 then
-local spd=math.max(16,hum.WalkSpeed )
-local step=math.min(distXZ,spd*math.min(dt,.05))
-local dir=Vector3.new(dx/distXZ,0,dz/distXZ)
-local dy=math.clamp(tPos.Y -p.Y ,-step*.6,step*.6)
-local np=Vector3.new(p.X +dir.X *step,p.Y +dy,p.Z +dir.Z *step)
-mfExpectedPos=np
-mfLockUntil=now+.3
-hrp.Anchored =false
-mfCleanForces(hrp)
-if hum:GetState()==Enum.HumanoidStateType .Freefall then pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
+local horiz=distXZ>.8 and(Vector3.new(dx/distXZ,0,dz/distXZ)*math.min(spd,distXZ*8))or Vector3.zero
+local vy=math.clamp((tPos.Y -p.Y )*6,-spd,spd)
+local vel=horiz+Vector3.new(0,vy,0)
+if vel.Magnitude >spd then vel=vel.Unit *spd
 end
-ch:PivotTo(CFrame.lookAt(np,Vector3.new(tPos.X ,np.Y ,tPos.Z )))
-hrp.AssemblyLinearVelocity =Vector3.new(dir.X *spd,0,dir.Z *spd)
-adUpdatePad(hrp,hum)
-if math.sqrt((goal.X -np.X )^2+(goal.Z -np.Z )^2)<=1.8 then mfHoldUntil=now+1.2
+local toEnemy=Vector3.new(tPos.X -p.X ,0,tPos.Z -p.Z )
+local lookCF=toEnemy.Magnitude >.2 and CFrame.lookAt(p,p+toEnemy.Unit )or nil
+return vel,lookCF
 end
-elseif now<mfHoldUntil then
-mfLockUntil=now+.3
-hrp.Anchored =false
-mfCleanForces(hrp)
-if hum:GetState()==Enum.HumanoidStateType .Freefall then pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
+local
+function mfSet(v)
+mfGen=mfGen+1
+local myGen=mfGen
+mfSkip={}
+mfTarget=nil
+mfTargetAt=0
+Z._adDashUntil =0
+C.MagnetFarmEnabled =v and true or false
+s()
+if C.MagnetFarmEnabled then
+K.farmNoclip(("magnet"),true)
+if Z._farmFlyOn then Z._farmFlyOn()
 end
-ch:PivotTo(CFrame.lookAt(p,Vector3.new(tPos.X ,p.Y ,tPos.Z )))
-adUpdatePad(hrp,hum)
-else
-mfExpectedPos=nil
-if hrp.Anchored then hrp.Anchored =false
+if not C.AutoDodgeEnabled and Z.AutoDodge then Z.AutoDodge(true)
 end
-if hum:GetState()==Enum.HumanoidStateType .Freefall then pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
+if not C.AutoAttackEnabled and Z.AutoAttack then Z.AutoAttack(true)
 end
-local v=hrp.AssemblyLinearVelocity
-if v.Y <0 then hrp.AssemblyLinearVelocity =Vector3.new(v.X ,0,v.Z )
+KILL.spawn(
+function()
+while C.MagnetFarmEnabled and mfGen==myGen do
+if Z._farmFlyOn then pcall(Z._farmFlyOn)
 end
-hrp.CFrame =CFrame.lookAt(hrp.Position ,Vector3.new(tPos.X ,hrp.Position .Y ,tPos.Z ))
-adUpdatePad(hrp,hum)
+task.wait(.25)
 end
-end))
+end)
 f:Notify({Title =("Magnet Farm"),Content =("Activated"),Duration =2})
 else
-mfLockUntil=0
-mfLockHrp=nil
-local ch=l.Character
-local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
-if hrp then mfCleanForces(hrp)hrp.Anchored =false
+K.farmNoclip(("magnet"),false)
+if Z._farmFlyOff then Z._farmFlyOff()
 end
 f:Notify({Title =("Magnet Farm"),Content =("Deactivated"),Duration =2})
 end
 end
 Z.MagnetFarm =function(v)mfSet(v)j(("MagnetFarmEnabled"),C.MagnetFarmEnabled )
 end
-Z.MagnetReset =function()mfTarget=nil mfTargetAt=0 mfExpectedPos=nil
+Z.MagnetReset =function()mfTarget=nil mfTargetAt=0
 end
 end
 local
@@ -2614,6 +2496,19 @@ if f then o=f
 if I then b=I
 end
 end
+elseif C.MagnetFarmEnabled and Z.MagnetStep then
+local f,I=Z.MagnetStep (c,Y)
+if f then o=f
+if I then b=I
+end
+end
+end
+if Z._adDashUntil and os.clock()<Z._adDashUntil and Z.DodgeStep then
+local df,dl=Z.DodgeStep (c)
+if df then o=df
+if dl then b=dl
+end
+end
 end
 local V=false
 if V~=x.walking then x.walking =V pcall(
@@ -2700,11 +2595,13 @@ end
 end
 local
 function fd()
-if m.flyByFarm and not((C.DFEnabled or C.VXEnabled or C.DKEnabled or C.BSEnabled or C.CPEnabled ))then m.flyByFarm =false
+if m.flyByFarm and not((C.DFEnabled or C.VXEnabled or C.DKEnabled or C.BSEnabled or C.CPEnabled or C.MagnetFarmEnabled ))then m.flyByFarm =false
 if C.FlyEnabled then G(false)j(("FlyEnabled"),false)
 end
 end
 end
+Z._farmFlyOn =U
+Z._farmFlyOff =fd
 
 -- module: 90_vex
 -- 90_vex: Archmage Vex auto-kill
@@ -6438,7 +6335,7 @@ end})mfGrp:Space()Z.Kb(mfGrp,{Title =("Magnet Farm Key"),Value =C.MagnetFarmBind
 function(v)C.MagnetFarmBind =v s()
 end})mfSec:Slider({Title =("Search Radius"),Step =25,Value ={Min =20,Max =5000,Default =math.clamp(tonumber(C.MagnetRadius)or 2000,20,5000)},Callback =
 function(v)C.MagnetRadius =v s()
-end})mfSec:Slider({Title =("Move Speed"),Step =5,Value ={Min =15,Max =120,Default =math.clamp(tonumber(C.MagnetSpeed)or 45,15,120)},Callback =
+end})mfSec:Slider({Title =("Move Speed"),Step =5,Value ={Min =15,Max =40,Default =math.clamp(tonumber(C.MagnetSpeed)or 35,15,40)},Callback =
 function(v)C.MagnetSpeed =v s()
 end})mfSec:Slider({Title =("Safe Distance (studs)"),Desc =("Distance behind target to stay while attacking"),Step =1,Value ={Min =2,Max =25,Default =C.MagnetDist },Callback =
 function(v)C.MagnetDist =v s()
@@ -7853,7 +7750,7 @@ function Z.Restore()
 if(getgenv()).ARVELIOHUB_KILLED then
 return
 end
-if C.FlyEnabled and((C.VXEnabled or C.CPEnabled ))then m.flyByFarm =true
+if C.FlyEnabled and((C.VXEnabled or C.CPEnabled or C.MagnetFarmEnabled ))then m.flyByFarm =true
 end
 if C.FlyEnabled then k()j(("FlyEnabled"),true)
 end

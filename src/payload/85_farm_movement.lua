@@ -13,8 +13,10 @@ end
 end
 local
 function fd()
-if m.flyByFarm and not((C.DFEnabled or C.VXEnabled or C.DKEnabled or C.BSEnabled or C.CPEnabled ))then m.flyByFarm =false
+if m.flyByFarm and not((C.DFEnabled or C.VXEnabled or C.DKEnabled or C.BSEnabled or C.CPEnabled or C.MagnetFarmEnabled ))then m.flyByFarm =false
 if C.FlyEnabled then G(false)j(("FlyEnabled"),false)
 end
 end
 end
+Z._farmFlyOn =U
+Z._farmFlyOff =fd

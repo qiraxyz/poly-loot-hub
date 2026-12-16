@@ -204,7 +204,7 @@ function Z.Restore()
 if(getgenv()).ARVELIOHUB_KILLED then
 return
 end
-if C.FlyEnabled and((C.VXEnabled or C.CPEnabled ))then m.flyByFarm =true
+if C.FlyEnabled and((C.VXEnabled or C.CPEnabled or C.MagnetFarmEnabled ))then m.flyByFarm =true
 end
 if C.FlyEnabled then k()j(("FlyEnabled"),true)
 end

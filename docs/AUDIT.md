@@ -31,15 +31,11 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 
 ### Combat & Movement (`src/payload/70_farm_utils.lua`)
 - **Anti Knockback**: Event-driven via `ChildAdded` (no `Heartbeat` polling).
-- **Auto Dodge**: Listens to `workspace.DescendantAdded` and `Mob`/`Combatant` parts (`Transparency < 0.95`), auto-calculates radius, dashes behind enemy back with left/right wall-raycast fallback.
+- **Auto Dodge**: Listens to `workspace.DescendantAdded` and `Mob`/`Combatant` parts (`Transparency < 0.95`), auto-calculates radius, dashes behind enemy back with left/right wall-raycast fallback (`Z.DodgeStep` via Fly movers when flying, `AssemblyLinearVelocity` when on foot).
 - **Magnet Auto Farm**:
   - Target locking (`mfTarget`) avoids frame-by-frame target oscillation on far mobs (`MagnetRadius` up to `5000`).
   - Filters out `Workspace.RuntimeMounts` and uses `Model:GetPivot().Position` fallback when `HumanoidRootPart` is streamed out (`StreamingEnabled = true`).
-  - Position-validation countermeasures:
-    1. `mfCleanForces(hrp)` clears external movers/velocities.
-    2. `mfInstallHook()` installs a `hookmetamethod(..., "__newindex", ...)` guard (when `hookmetamethod` and `checkcaller` are supported by the executor) to block non-caller `CFrame`/`Position` resets during `mfLockUntil`.
-    3. `RenderStepped` micro-stepping (`<= 3.2` studs/frame) via `ch:PivotTo(...)` with `hrp.Anchored = true`.
-    4. Unanchored `1.2s` `RenderStepped` overwrite hold (`HumanoidStateType.Running`) on arrival or rollback detection (`> 6` studs).
+  - Uses `80_movement.lua` Fly physics (`BodyVelocity` + `BodyGyro` via `Z._farmFlyOn`/`Z._farmFlyOff` and `Z.MagnetStep`) paired with `K.farmNoclip("magnet", true)` so character passes through walls, never falls without ground, stays within melee `HitReach` (`MagnetDist = 5`), and keeps client/server positions synchronized for `WeaponAttack`.
 
 ### Static Verification Checklist
 - `python tools/build.py` — builds all 5 `dist/arveliohub_*.lua` files cleanly.

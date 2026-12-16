@@ -43,7 +43,7 @@ All modules compile standalone (`load()` OK) and share one chunk at runtime:
 | 40 | `40_config` | Disabled-by-default config table `D`, named configs (`kw_free/configs/<name>.json`), and autoload marker (`kw_free/autoload.txt`). Auto `config.json` persistence is disabled. |
 | 50 | `50_core` | Core state, `getgenv` proxy, range check `P(f)`, Auto Attack `L(c)` (`Z.AtkInit(c)`), notify/keybind helpers. |
 | 60 | `60_collect` | Item database and Auto Collect. |
-| 70 | `70_farm_utils` | Dungeon lock checks, farm noclip (`K.farmNoclip`), event-driven Anti Knockback (`ChildAdded`), red-hitbox Auto Dodge (`Z.AutoDodge`), Magnet Auto Farm (`Z.MagnetFarm`), Inf Jump, Noclip, and `__newindex` / `PivotTo` / `RenderStepped` position-validation countermeasures. |
+| 70 | `70_farm_utils` | Dungeon lock checks, farm noclip (`K.farmNoclip`), event-driven Anti Knockback (`ChildAdded`), red-hitbox Auto Dodge (`Z.AutoDodge`, `Z.DodgeStep`), Magnet Auto Farm (`Z.MagnetFarm`, `Z.MagnetStep`), Inf Jump, and Noclip. |
 | 80 | `80_movement` | Fly (`BodyGyro` + `BodyVelocity`), Speed, and movement step hooks. |
 | 85 | `85_farm_movement` | Farm fly/noclip coordination. |
 | 90 | `90_vex` | Auto kill Archmage Vex. |
@@ -112,9 +112,8 @@ All toggles, buttons, and keybinds default to disabled (`false` / `"None"`), exc
 - **Magnet Auto Farm**:
   - Target selection via `Z.MagnetFilter` (shared `CastPick` alias matching), ignoring `Workspace.RuntimeMounts`, with target-locking (`mfTarget`) and `GetPivot()` fallback for streamed-out parts.
   - Auto-enables `AutoDodge` and `AutoAttack`.
-  - Configurable **Safe Distance** (`MagnetDist`, default `8` studs), **Search Radius** (`MagnetRadius`, `20`–`5000`, default `2000`), and **Move Speed** (`MagnetSpeed`, `15`–`120`, default `45`).
-  - Pauses `0.6s` after each dodge (`Z._adLast`).
-  - **Position-validation countermeasures**: `mfCleanForces` (strips external movers/velocities), `mfInstallHook` (`__newindex` hook blocking external `hrp.CFrame`/`Position` writes during active lock), micro-step `ch:PivotTo` (`<= 3.2` studs/frame while `Anchored = true`), and a `1.2s` unanchored `RenderStepped` overwrite hold (`HumanoidStateType.Running`) on arrival/rollback.
+  - Configurable **Safe Distance** (`MagnetDist`, default `5` studs), **Search Radius** (`MagnetRadius`, `20`–`5000`, default `2000`), and **Move Speed** (`MagnetSpeed`, `15`–`40`, default `35`).
+  - Uses `80_movement.lua` Fly physics (`BodyVelocity` + `BodyGyro` via `Z._farmFlyOn`/`Z._farmFlyOff` and `Z.MagnetStep`) with `K.farmNoclip("magnet", true)` so character passes through walls, stays airborne without falling, faces the target, and keeps client/server positions synchronized so `AutoAttack` hits register reliably. Also integrates `Z.DodgeStep` for smooth Fly-mode Auto Dodge dashes.
 
 ### Settings → Configurations
 - **Create / Save**, **Select**, **Load**, **Overwrite**, **Delete** named configs in `kw_free/configs/<name>.json`.
