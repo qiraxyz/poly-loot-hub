@@ -9,7 +9,7 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 
 | Area | Previous Doc State | Actual Codebase State | Status |
 |------|--------------------|-----------------------|--------|
-| Dist file sizes | Listed `±198 KB` / `±5.7 KB` / `±203 KB` | `~260 KB` (`payload`), `~9 KB` (`loader`), `~265 KB` (`all_in_one`) | Fixed |
+| Dist file sizes | Listed `±198 KB` / `±5.7 KB` / `±203 KB` | `~263 KB` (`payload`), `~9 KB` (`loader`), `~268 KB` (`all_in_one`) | Fixed |
 | Default Accent Color | Listed `AccentColor = (125,85,255)` (purple) | Default red `DC3232` (`220, 50, 50`), customizable via `AccentHex` (`00_bootstrap_obsidian.lua`, `40_config.lua`) | Fixed |
 | Config persistence | Claimed `default → config.json → autoload` | Auto `config.json` persistence disabled; explicit save/load/autoload only (`kw_free/configs/*.json`, `kw_free/autoload.txt`) | Fixed |
 | Hide menu on load | Claimed enabled by default (`AutoShow = false`) | Disabled by default (`HideMenuOnLoad = false`); notifies with `0` keybind when enabled | Fixed |
@@ -23,7 +23,7 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 ## 2. Codebase & Architecture Audit
 
 ### Build & Encoding
-- `tools/build.py` reads `src/manifest.json` (21 modules) using `latin-1` encoding and outputs 5 files to `dist/`.
+- `tools/build.py` reads `src/manifest.json` (22 modules) using `latin-1` encoding and outputs 5 files to `dist/`.
 - All `src/payload/*.lua` modules must remain `latin-1` safe (ASCII-only recommended).
 
 ### Untracked / Unused Files
@@ -55,3 +55,4 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 - **Performance Mode**: snapshots and disables shadows, environment scale, shadow softness, water waves, post-processing effects, particles/emitters/trails/beams and local lights; watches `workspace`/`Lighting` `DescendantAdded` for new instances.
 - **Boost FPS**: temporarily switches `settings().Rendering.QualityLevel` to `Level01` and `UserGameSettings.SavedQualityLevel` to `QualityLevel1`, disables shadows and post-processing effects.
 - `Z.PerfReset()` restores all originals on `Z.StopAll()` / `Z.Kill()`; `Z.PerfSync()` re-applies saved state on `Z.Restore()` and config load.
+- Added **Auto Equip Weapon** toggle (`AutoEquipEnabled`, default `false`) in the same **Misc** tab (`56_auto_equip.lua`): scans `LocalPlayer.Backpack` for a `Tool` with `WeaponId`, fires `ReplicatedStorage.Inventory_Engine.Remotes.EquipRequest` with `InventorySerial` (recursive `EquipRequest` fallback), and calls `Humanoid:EquipTool(tool)` as backup with a 0.8 s cooldown. Re-applied via `Z.Restore()`.

@@ -19,9 +19,9 @@ src/
 tools/
   build.py                            Bundles src/payload/*.lua + loader into dist/*.lua
 dist/
-  arveliohub_payload.lua              Self-contained Obsidian payload (~260 KB)
+  arveliohub_payload.lua              Self-contained Obsidian payload (~263 KB)
   arveliohub_loader.lua               Single-file remote loader (~9 KB)
-  arveliohub_all_in_one.lua           Loader + embedded payload (~265 KB)
+  arveliohub_all_in_one.lua           Loader + embedded payload (~268 KB)
   arveliohub_obsidian.lua             Compatibility alias for arveliohub_payload.lua
   arveliohub_obsidian_all_in_one.lua  Compatibility alias for arveliohub_all_in_one.lua
 docs/
@@ -43,6 +43,7 @@ All modules compile standalone (`load()` OK) and share one chunk at runtime:
 | 40 | `40_config` | Disabled-by-default config table `D`, named configs (`kw_free/configs/<name>.json`), and autoload marker (`kw_free/autoload.txt`). Auto `config.json` persistence is disabled. |
 | 50 | `50_core` | Core state, `getgenv` proxy, range check `P(f)`, Auto Attack `L(c)` (`Z.AtkInit(c)`), notify/keybind helpers. |
 | 55 | `55_perf` | Misc Performance Mode (`Z.PerfMode`) and Boost FPS (`Z.FpsBoost`) with full restore on disable/unload/kill. |
+| 56 | `56_auto_equip` | Misc Auto Equip Weapon (`Z.AutoEquipWeapon`), re-equipping `WeaponId` tools via `Inventory_Engine.Remotes.EquipRequest` + `Humanoid:EquipTool` fallback. |
 | 60 | `60_collect` | Item database and Auto Collect. |
 | 70 | `70_farm_utils` | Dungeon lock checks, farm noclip (`K.farmNoclip`), event-driven Anti Knockback (`ChildAdded`), red-hitbox Auto Dodge (`Z.AutoDodge`, `Z.DodgeStep`), Magnet Auto Farm (`Z.MagnetFarm`, `Z.MagnetStep`), Inf Jump, and Noclip. |
 | 80 | `80_movement` | Fly (`BodyGyro` + `BodyVelocity`), Speed, and movement step hooks. |
@@ -55,7 +56,7 @@ All modules compile standalone (`load()` OK) and share one chunk at runtime:
 | 94 | `94_dungeon_retry` | Dungeon result listener and auto-repeat (`Dungeons_Engine`). |
 | 95 | `95_window_obsidian` | WindUI-to-Obsidian adapter, `Z.SetAccent`, `AutoShow`, version footer. |
 | 96 | `96_tab_api` | Tab and section helpers. |
-| 97 | `97_tabs` | All UI tabs (`Home`, `Combat`, `Movement`, `Other`, `Inventory`, `Collect`, `Dungeon`, `Dungeon Event`, `Heroes`, `Misc`, `Settings`), watchers, and config manager UI. |
+| 97 | `97_tabs` | All UI tabs (`Home`, `Combat`, `Movement`, `Other`, `Inventory`, `Collect`, `Dungeon`, `Dungeon Event`, `Heroes`, `Misc`, `Settings`), watchers, config manager UI, and Misc toggles (Performance Mode, Boost FPS, Auto Equip Weapon). |
 | 99 | `99_finalize` | `KeyWidget`, `InputBegan` keybinds, `Z.StopAll()`, `Z.Restore()`, destroys `ARVELIOHUB_LOAD_UI`, and `Z.Kill()`. |
 
 ---
@@ -129,6 +130,7 @@ All toggles, buttons, and keybinds default to disabled (`false` / `"None"`), exc
 ### Misc (above Settings)
 - **Performance Mode (`PerfMode`, default `false`)**: Disables `Lighting.GlobalShadows`, sets `EnvironmentDiffuseScale` / `EnvironmentSpecularScale` / `ShadowSoftness` / `Terrain` water waves to `0`, and disables post-processing effects (`BlurEffect`, `BloomEffect`, `SunRaysEffect`, `ColorCorrectionEffect`, `DepthOfFieldEffect`) plus world emitters/lights (`ParticleEmitter`, `Smoke`, `Fire`, `Sparkles`, `Trail`, `Beam`, `PointLight`, `SpotLight`, `SurfaceLight`), including newly streamed instances via `DescendantAdded`. Original values are snapshotted and restored when turned off, on config load (`Z.StopAll()`), or when the script is killed.
 - **Boost FPS (`FpsBoost`, default `false`)**: Lowers `settings().Rendering.QualityLevel` to `Level01` and `UserGameSettings.SavedQualityLevel` to `QualityLevel1`, disables `Lighting.GlobalShadows`, and disables post-processing effects; restores the previous quality level and shadows/effects when turned off. Both toggles save into named configs and re-apply on `Z.Restore()`.
+- **Auto Equip Weapon (`AutoEquipEnabled`, default `false`)**: While your character has no tool with a `WeaponId` attribute equipped, finds a weapon tool in `Backpack` and equips it by firing `ReplicatedStorage.Inventory_Engine.Remotes.EquipRequest(InventorySerial)` with a `Humanoid:EquipTool` fallback (0.8 s cooldown, avoids double-toggle). Loop runs only while the toggle is enabled; restores on `Z.Restore()` after config load.
 
 ### Settings → Configurations
 - **Create / Save**, **Select**, **Load**, **Overwrite**, **Delete** named configs in `kw_free/configs/<name>.json`.

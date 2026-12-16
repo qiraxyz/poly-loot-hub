@@ -258,6 +258,11 @@ if C.EspArrows then Z.PortalArrows (true)
 end
 if (C.PerfMode or C.FpsBoost) and Z.PerfSync then pcall(Z.PerfSync)
 end
+if C.AutoEquipEnabled and Z.AutoEquipWeapon then
+  Z.AutoEquipWeapon (true)
+else
+  j(("AutoEquipEnabled"),false)
+end
 if Z.SetAccent then pcall(Z.SetAccent ,C.AccentCol or("DC3232"))
 end
 j(("NotifyEnabled"),C.NotifyEnabled ==true);

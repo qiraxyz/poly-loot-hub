@@ -79,7 +79,7 @@ local D={FlyEnabled =false;
 [("AutoDodgeEnabled")]=false,AutoDodgeBind =("None"),AutoDodgeRadius =18,AutoDodgeDist =12,AutoDodgeCooldown =.8;
 [("MagnetFarmEnabled")]=false,MagnetFarmBind =("None"),MagnetRadius =2000,MagnetSpeed =35,MagnetDist =5,MagnetMode =("Nearest All"),MagnetPick ={};
 [("TabsOff")]={};
-[("LazyTabs")]=true,PerfMode =false,FpsBoost =false,AutoSellOn =false;
+[("LazyTabs")]=true,PerfMode =false,FpsBoost =false,AutoEquipEnabled =false,AutoSellOn =false;
 [("AutoSellRarity")]={Common =false;
 [("Rare")]=false;
 [("Epic")]=false;

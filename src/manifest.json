@@ -28,6 +28,10 @@
     "file": "src/payload/55_perf.lua"
   },
   {
+    "name": "56_auto_equip",
+    "file": "src/payload/56_auto_equip.lua"
+  },
+  {
     "name": "60_collect",
     "file": "src/payload/60_collect.lua"
   },

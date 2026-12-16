@@ -360,7 +360,7 @@ local D={FlyEnabled =false;
 [("AutoDodgeEnabled")]=false,AutoDodgeBind =("None"),AutoDodgeRadius =18,AutoDodgeDist =12,AutoDodgeCooldown =.8;
 [("MagnetFarmEnabled")]=false,MagnetFarmBind =("None"),MagnetRadius =2000,MagnetSpeed =35,MagnetDist =5,MagnetMode =("Nearest All"),MagnetPick ={};
 [("TabsOff")]={};
-[("LazyTabs")]=true,PerfMode =false,FpsBoost =false,AutoSellOn =false;
+[("LazyTabs")]=true,PerfMode =false,FpsBoost =false,AutoEquipEnabled =false,AutoSellOn =false;
 [("AutoSellRarity")]={Common =false;
 [("Rare")]=false;
 [("Epic")]=false;
@@ -1078,6 +1078,104 @@ local Perf do
   Perf = {
     sync = sync,
     reset = restoreAll,
+  }
+end
+
+-- module: 56_auto_equip
+-- 56_auto_equip: Misc Auto Equip Weapon
+local AutoEquip do
+  local EQUIP_COOLDOWN = 0.8
+  local lastEquip = -1e9
+
+  local function weaponIn(container)
+    if not container then return nil end
+    local ok, list = pcall(function() return container:GetChildren() end)
+    if not ok or type(list) ~= "table" then return nil end
+    for i = 1, #list do
+      local tool = list[i]
+      if tool and tool:IsA("Tool") and tool:GetAttribute("WeaponId") ~= nil then
+        return tool
+      end
+    end
+    return nil
+  end
+
+  local function equipRemote()
+    local ok, node = pcall(function()
+      local inv = F:FindFirstChild("Inventory_Engine")
+      if not inv then return nil end
+      local remotes = inv:FindFirstChild("Remotes")
+      if not remotes then return nil end
+      return remotes:FindFirstChild("EquipRequest")
+    end)
+    if ok and node and node:IsA("RemoteEvent") then return node end
+    -- Fallback: search a RemoteEvent named EquipRequest anywhere under Inventory_Engine.
+    local ok2, found = pcall(function()
+      local inv = F:FindFirstChild("Inventory_Engine")
+      if not inv then return nil end
+      for _, inst in ipairs(inv:GetDescendants()) do
+        if inst.Name == "EquipRequest" and inst:IsA("RemoteEvent") then
+          return inst
+        end
+      end
+      return nil
+    end)
+    if ok2 and found then return found end
+    return nil
+  end
+
+  local function tickEquip()
+    if C.AutoEquipEnabled ~= true then return end
+    local ch = l.Character
+    if not ch then return end
+    local hum = ch:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then return end
+
+    if weaponIn(ch) then return end
+
+    local backpack = l:FindFirstChildOfClass("Backpack") or l:FindFirstChild("Backpack")
+    local tool = weaponIn(backpack)
+    if not tool then return end
+
+    local now = os.clock()
+    if (now - lastEquip) < EQUIP_COOLDOWN then return end
+    lastEquip = now
+
+    local serial = tool:GetAttribute("InventorySerial")
+    local remote = equipRemote()
+    if remote and serial ~= nil then
+      pcall(function() remote:FireServer(serial) end)
+    end
+    pcall(function() hum:EquipTool(tool) end)
+  end
+
+  KILL.spawn(function()
+    while task.wait(0.25) do
+      if C.AutoEquipEnabled == true then
+        pcall(tickEquip)
+      end
+    end
+  end)
+
+  function Z.AutoEquipWeapon(on)
+    on = on and true or false
+    C.AutoEquipEnabled = on
+    s()
+    j("AutoEquipEnabled", on)
+    if not on then
+      lastEquip = -1e9
+    end
+    pcall(function()
+      f:Notify({
+        Title = "Auto Equip Weapon",
+        Content = on and "Activated (keeps a weapon equipped)" or "Deactivated",
+        Duration = 2,
+      })
+    end)
+  end
+
+  AutoEquip = {
+    tick = tickEquip,
   }
 end
 
@@ -6830,7 +6928,7 @@ local c=f:Section({Title =("Free version"),Box =true,BoxBorder =true,Opened =tru
 - Heroes: Archmage Vex and Captain Blackpowder auto kill\
 - Dungeon: Dark Dungeon (Effigy, auto advance) & Multi-Dungeon auto farm, lobby auto-join, Auto Continue/Again\
 - Dungeon Event: Yeti Boss, Yeti Peak (Grinch ENTRANCE), Xmas Dungeon (Auto Path & Nutcracker King)\
-- Misc: Performance Mode and Boost FPS\
+- Misc: Performance Mode, Boost FPS and Auto Equip Weapon\
 - Settings: menu key, notifications, keybind widget, named configs + autoload, auto execute, kill script\
 Boss Farm, World Farm, Fishing, Auto Heal, Staff Watch and Server Search are available in the full version.")})
 local I=("Unknown")pcall(
@@ -8051,6 +8149,11 @@ c:Space()
 t.FpsBoost =c:Toggle({Title =("Boost FPS"),Desc =("Lower rendering quality and disable shadows/effects"),Value =C.FpsBoost ==true,Callback =
 function(v)Z.FpsBoost (v)
 end})
+local wSec=f:Section({Title =("Weapon"),Box =true,BoxBorder =true,Opened =true})
+wSec:Paragraph({Title =("Auto Equip Weapon"),Desc =("Automatically re-equips a weapon from your Backpack when your hands are empty. Uses Inventory_Engine EquipRequest with EquipTool fallback.")})
+t.AutoEquipEnabled =wSec:Toggle({Title =("Auto Equip Weapon"),Desc =("Keep a weapon equipped automatically"),Value =C.AutoEquipEnabled ==true,Callback =
+function(v)Z.AutoEquipWeapon (v)
+end})
 end))()
 end task.wait ()do((
 function()
@@ -8620,6 +8723,11 @@ end
 if C.EspArrows then Z.PortalArrows (true)
 end
 if (C.PerfMode or C.FpsBoost) and Z.PerfSync then pcall(Z.PerfSync)
+end
+if C.AutoEquipEnabled and Z.AutoEquipWeapon then
+  Z.AutoEquipWeapon (true)
+else
+  j(("AutoEquipEnabled"),false)
 end
 if Z.SetAccent then pcall(Z.SetAccent ,C.AccentCol or("DC3232"))
 end

@@ -36,7 +36,7 @@ local c=f:Section({Title =("Free version"),Box =true,BoxBorder =true,Opened =tru
 - Heroes: Archmage Vex and Captain Blackpowder auto kill\
 - Dungeon: Dark Dungeon (Effigy, auto advance) & Multi-Dungeon auto farm, lobby auto-join, Auto Continue/Again\
 - Dungeon Event: Yeti Boss, Yeti Peak (Grinch ENTRANCE), Xmas Dungeon (Auto Path & Nutcracker King)\
-- Misc: Performance Mode and Boost FPS\
+- Misc: Performance Mode, Boost FPS and Auto Equip Weapon\
 - Settings: menu key, notifications, keybind widget, named configs + autoload, auto execute, kill script\
 Boss Farm, World Farm, Fishing, Auto Heal, Staff Watch and Server Search are available in the full version.")})
 local I=("Unknown")pcall(
@@ -1256,6 +1256,11 @@ end})
 c:Space()
 t.FpsBoost =c:Toggle({Title =("Boost FPS"),Desc =("Lower rendering quality and disable shadows/effects"),Value =C.FpsBoost ==true,Callback =
 function(v)Z.FpsBoost (v)
+end})
+local wSec=f:Section({Title =("Weapon"),Box =true,BoxBorder =true,Opened =true})
+wSec:Paragraph({Title =("Auto Equip Weapon"),Desc =("Automatically re-equips a weapon from your Backpack when your hands are empty. Uses Inventory_Engine EquipRequest with EquipTool fallback.")})
+t.AutoEquipEnabled =wSec:Toggle({Title =("Auto Equip Weapon"),Desc =("Keep a weapon equipped automatically"),Value =C.AutoEquipEnabled ==true,Callback =
+function(v)Z.AutoEquipWeapon (v)
 end})
 end))()
 end task.wait ()do((
