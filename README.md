@@ -20,9 +20,9 @@ tools/
   build.py                            Bundles src/payload/*.lua + loader into dist/*.lua
   obfuscate.py                        High-level build-time obfuscator (2 layers: LZSS + stream cipher + Base64 chunks + checksum)
 dist/
-  arveliohub_payload.lua              Self-contained Obsidian payload, obfuscated (~191 KB)
+  arveliohub_payload.lua              Self-contained Obsidian payload, obfuscated (~193 KB)
   arveliohub_loader.lua               Single-file remote loader, obfuscated (~11 KB)
-  arveliohub_all_in_one.lua           Loader + embedded payload, obfuscated (~195 KB)
+  arveliohub_all_in_one.lua           Loader + embedded payload, obfuscated (~196 KB)
   arveliohub_obsidian.lua             Compatibility alias for arveliohub_payload.lua
   arveliohub_obsidian_all_in_one.lua  Compatibility alias for arveliohub_all_in_one.lua
 docs/
@@ -136,6 +136,7 @@ All toggles, buttons, and keybinds default to disabled (`false` / `"None"`), exc
 ### Settings → Configurations
 - **Create / Save**, **Select**, **Load**, **Overwrite**, **Delete** named configs in `kw_free/configs/<name>.json`.
 - **Set / Clear Autoload** in `kw_free/autoload.txt`.
+- **Dropdown sync**: config load/autoload restores config-backed dropdowns too (Auto Cast **Cast only on**, Magnet Auto Farm **Target Mode** and **Magnet targets**, **Select Dungeon**, **Select Event**). Pick lists are normalized so both `{ [mob] = true }` maps and legacy string-array configs load correctly.
 - **Auto execute after teleport** via `queue_on_teleport` (with `ARVELIOHUB_SELF_URL` detection).
 - **Kill Script (`Z.Kill()`)**: Stops all features, disconnects `KILL`-tracked connections/tasks, unanchors `HumanoidRootPart`, destroys HUD/widgets, and unloads Obsidian.
 

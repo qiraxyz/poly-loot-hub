@@ -25,6 +25,40 @@ end
 end)
 end
 end
+-- Normalize selection tables. Obsidian/WindUI callbacks can hand over either a
+-- map ({ ["Chicken"] = true }) or an array ({ "Chicken" }), and older configs
+-- may store either shape. PickMap always returns the map form; PickArray
+-- returns the ordered subset of `vals` present in src.
+function Z.PickMap(v)
+local out={}
+if type(v)~=("table")then
+return out
+end
+for k,item in pairs(v)do
+if type(item)==("boolean")then
+if item then out[tostring(k)]=true
+end
+elseif type(item)==("table")then
+local nm=item.Title or item.Name or item.Value
+if nm~=nil then out[tostring(nm)]=true
+end
+elseif item~=nil then
+out[tostring(item)]=true
+end
+end
+return out
+end
+function Z.PickArray(vals,src)
+local map=Z.PickMap(src)
+local out={}
+if type(vals)==("table")then
+for _,nm in ipairs(vals)do
+if map[nm]then out[#out+1]=nm
+end
+end
+end
+return out
+end
 local
 function P(f)
 local I=l.Character 

@@ -325,8 +325,17 @@ if type(I)~=("table")then
 return nil
 end
 local Y={}
-for f,c in pairs(I)do
-if c==true then Y[#Y+1]=f
+local seen={}
+for k,v in pairs(I)do
+local nm=nil
+if v==true then nm=k
+elseif type(v)==("string")then nm=v
+elseif type(v)==("table")then nm=v.Title or v.Name or v.Value
+end
+if nm~=nil then
+nm=tostring(nm)
+if not seen[nm]then seen[nm]=true Y[#Y+1]=nm
+end
 end
 end
 if#Y==0 then

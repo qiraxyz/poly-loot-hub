@@ -180,27 +180,15 @@ for c,I in ipairs({("Chicken");
 ("Abyssor (Kraken)");
 ("Other enemies")})do f[#f+1]=I
 end
-local c={}
-if type(C.CastPick )==("table")then
-for f,I in ipairs(f)do
-if C.CastPick [I]==true then c[#c+1]=I
-end
-end
-end Y:Dropdown({Title =("Cast only on (none selected = everything)"),Desc =("Mobs, bosses, heroes. Pick any number");
+Z.CAST_PICK_VALUES=f
+local c=Z.PickArray(f,C.CastPick)
+t.CastPick =Y:Dropdown({Title =("Cast only on (none selected = everything)"),Desc =("Mobs, bosses, heroes. Pick any number");
 [("Values")]=f;
 [("Value")]=(#c>0)and c or nil;
 [("Multi")]=true,AllowNone =true;
 [("Callback")]=
-function(f)
-local c={}
-if type(f)==("table")then
-for f,I in pairs(f)do
-if type(I)==("table")then I=I.Title or I.Name or I.Value 
-end
-if I~=nil then c[tostring(I)]=true
-end
-end
-end C.CastPick =c s()
+function(v)
+C.CastPick =Z.PickMap(v)s()
 end})
 end KILL.spawn(
 function()
@@ -335,7 +323,7 @@ end})mfSec:Slider({Title =("Move Speed"),Step =5,Value ={Min =15,Max =40,Default
 function(v)C.MagnetSpeed =v s()
 end})mfSec:Slider({Title =("Safe Distance (studs)"),Desc =("Distance behind target to stay while attacking"),Step =1,Value ={Min =2,Max =25,Default =C.MagnetDist },Callback =
 function(v)C.MagnetDist =v s()
-end})mfSec:Dropdown({Title =("Target Mode"),Desc =("Choose whether to farm nearest mob, nearest boss, or all"),Values ={("Nearest All"),("Nearest Mob"),("Nearest Boss")},Value =C.MagnetMode or ("Nearest All"),Multi =false,AllowNone =false,Callback =
+end})t.MagnetMode =mfSec:Dropdown({Title =("Target Mode"),Desc =("Choose whether to farm nearest mob, nearest boss, or all"),Values ={("Nearest All"),("Nearest Mob"),("Nearest Boss")},Value =C.MagnetMode or ("Nearest All"),Multi =false,AllowNone =false,Callback =
 function(v)
 if type(v)==("table")then v=v.Title or v.Name or v.Value or next(v)
 end
@@ -344,24 +332,11 @@ if Z.MagnetReset then Z.MagnetReset()
 end
 end})do
 local vals={("Chicken"),("Sheep"),("Cow"),("Pig"),("Wolf"),("Bear"),("Bat"),("Skeleton"),("Snail"),("Silverfish"),("Gargoyle"),("Frog"),("Tiger"),("Crocodile"),("Cobra"),("Gorilla"),("Moth"),("Phantom Dog"),("Chupacabra"),("Specter"),("Haunted Tree"),("Coral Turtle"),("Divecrab"),("Bloomlotl"),("Octopus"),("Reef Lobster"),("Coral Knight"),("Crow"),("Mimic"),("Wraith"),("King Chicken"),("Spider"),("Triple Head Cobra"),("Cursed Owl"),("Skullcrab"),("Pumpkin Golem"),("Headless Horseman"),("Living Pumpkin"),("Vex (Archmage)"),("Captain Blackpowder"),("Abyssor (Kraken)"),("Other enemies")}
-local cur={}
-if type(C.MagnetPick)==("table")then
-for _,nm in ipairs(vals)do
-if C.MagnetPick[nm]==true then cur[#cur+1]=nm
-end
-end
-end
-mfSec:Dropdown({Title =("Magnet targets (none selected = everything)"),Desc =("Mobs, bosses, heroes. Pick any number"),Values =vals,Value =(#cur>0)and cur or nil,Multi =true,AllowNone =true,Callback =
+Z.MAGNET_PICK_VALUES =vals
+local cur=Z.PickArray(vals,C.MagnetPick)
+t.MagnetPick =mfSec:Dropdown({Title =("Magnet targets (none selected = everything)"),Desc =("Mobs, bosses, heroes. Pick any number"),Values =vals,Value =(#cur>0)and cur or nil,Multi =true,AllowNone =true,Callback =
 function(v)
-local picked={}
-if type(v)==("table")then
-for _,item in pairs(v)do
-if type(item)==("table")then item=item.Title or item.Name or item.Value
-end
-if item~=nil then picked[tostring(item)]=true
-end
-end
-end C.MagnetPick =picked s()
+C.MagnetPick =Z.PickMap(v)s()
 end})
 end
 end))()
@@ -1010,7 +985,7 @@ local gGrp=gSec:Group({})t.DGEnabled =gGrp:Toggle({Title =("Enable Multi-Dungeon
 function(v)dgApply(v)
 end})gGrp:Space()Z.Kb (gGrp,{Title =("Dungeon Farm Key"),Value =C.DGBind ,Callback =
 function(v)C.DGBind =v s()
-end})gSec:Dropdown({Title =("Select Dungeon"),Values ={("Auto (Any)"),("Dark Dungeon"),("Dracula Castle"),("Sand Temple"),("Inferno"),("Jungle / Cobra")},Value =C.DGDungeon or ("Auto (Any)"),Multi =false,AllowNone =false,Callback =
+end})t.DGDungeon =gSec:Dropdown({Title =("Select Dungeon"),Values ={("Auto (Any)"),("Dark Dungeon"),("Dracula Castle"),("Sand Temple"),("Inferno"),("Jungle / Cobra")},Value =C.DGDungeon or ("Auto (Any)"),Multi =false,AllowNone =false,Callback =
 function(v)C.DGDungeon =v s()
 end})gSec:Slider({Title =("Fly speed"),Step =1,Value ={Min =5,Max =40,Default =math.clamp (tonumber(C.DGSpeed )or 35,5,40)},Callback =
 function(v)C.DGSpeed =v s()
@@ -1126,7 +1101,7 @@ local eGrp=eSec:Group({})t.DEEnabled =eGrp:Toggle({Title =("Enable Event Dungeon
 function(v)deApply(v)
 end})eGrp:Space()Z.Kb (eGrp,{Title =("Event Dungeon Key"),Value =C.DEBind ,Callback =
 function(v)C.DEBind =v s()
-end})eSec:Dropdown({Title =("Select Event"),Values ={("Yeti Peak"),("Christmas")},Value =C.DEDungeon or ("Yeti Peak"),Multi =false,AllowNone =false,Callback =
+end})t.DEDungeon =eSec:Dropdown({Title =("Select Event"),Values ={("Yeti Peak"),("Christmas")},Value =C.DEDungeon or ("Yeti Peak"),Multi =false,AllowNone =false,Callback =
 function(v)C.DEDungeon =v s()
 end})eSec:Button({Title =("Fly to Yeti Peak Entrance"),Icon =("navigation"),Justify =("Center"),Callback =
 function()

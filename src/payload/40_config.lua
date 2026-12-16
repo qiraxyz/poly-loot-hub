@@ -164,13 +164,46 @@ table.sort (out)
 return out
 end
 local
+function cfgCopy(v)
+if type(v)~=("table")then
+return v
+end
+local out={}
+for k,x in pairs(v)do out[k]=cfgCopy(x)
+end
+return out
+end
+local
+function cfgPickMap(v)
+local out={}
+if type(v)==("table")then
+for k,x in pairs(v)do
+local nm=nil
+if type(x)==("boolean")then
+if x then nm=k
+end
+elseif type(x)==("table")then nm=x.Title or x.Name or x.Value
+elseif x~=nil then nm=x
+end
+if nm~=nil then out[tostring(nm)]=true
+end
+end
+end
+return out
+end
+local
 function cfgApply(data)
 if type(data)~=("table")then
 return false,("invalid config data")
 end
 for key,default in pairs(D)do
-if data[key]~=nil then(getgenv())[key]=data[key]
-else(getgenv())[key]=default
+local value=data[key]
+if value==nil then value=default
+end
+if key==("CastPick")or key==("MagnetPick")then
+(getgenv())[key]=cfgPickMap(value)
+else
+(getgenv())[key]=cfgCopy(value)
 end
 end
 return true
@@ -208,7 +241,13 @@ return false,("invalid config name")
 end
 cfgDir()
 local snapshot={}
-for key in pairs(D)do snapshot[key]=(getgenv())[key]
+for key in pairs(D)do
+local value=(getgenv())[key]
+if key==("CastPick")or key==("MagnetPick")then
+snapshot[key]=cfgPickMap(value)
+else
+snapshot[key]=cfgCopy(value)
+end
 end
 local ok,err=pcall(
 function()

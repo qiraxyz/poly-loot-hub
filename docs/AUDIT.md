@@ -9,7 +9,7 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 
 | Area | Previous Doc State | Actual Codebase State | Status |
 |------|--------------------|-----------------------|--------|
-| Dist file sizes | Listed `±198 KB` / `±5.7 KB` / `±203 KB` | `~191 KB` (`payload`, obfuscated), `~11 KB` (`loader`, obfuscated), `~195 KB` (`all_in_one`, obfuscated) | Fixed |
+| Dist file sizes | Listed `±198 KB` / `±5.7 KB` / `±203 KB` | `~193 KB` (`payload`, obfuscated), `~11 KB` (`loader`, obfuscated), `~196 KB` (`all_in_one`, obfuscated) | Fixed |
 | Default Accent Color | Listed `AccentColor = (125,85,255)` (purple) | Default red `DC3232` (`220, 50, 50`), customizable via `AccentHex` (`00_bootstrap_obsidian.lua`, `40_config.lua`) | Fixed |
 | Config persistence | Claimed `default → config.json → autoload` | Auto `config.json` persistence disabled; explicit save/load/autoload only (`kw_free/configs/*.json`, `kw_free/autoload.txt`) | Fixed |
 | Hide menu on load | Claimed enabled by default (`AutoShow = false`) | Disabled by default (`HideMenuOnLoad = false`); notifies with `0` keybind when enabled | Fixed |
@@ -43,7 +43,8 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 - `python tools/build.py` — builds all 5 `dist/arveliohub_*.lua` files cleanly.
 - `validate_syntax.py` (Lua 5.5 compile check) — all modules and `dist/` files compile with zero syntax errors.
 - `obsidian_adapter_test.lua` — Obsidian UI adapter smoke test passes.
-- `config_manager_test.lua` — Config save/load/overwrite/delete/autoload runtime test passes.
+- `config_manager_test.lua` - Config save/load/overwrite/delete/autoload runtime test passes.
+- Config-backed dropdowns (`CastPick`, `MagnetPick`, `MagnetMode`, `DGDungeon`, `DEDungeon`) are registered on `t` and synced in `Z.Restore()`; `Z.PickMap`/`Z.PickArray` normalize map and legacy array pick tables, and `cfgApply`/`cfgSave` normalize `CastPick`/`MagnetPick` and deep-copy config values.
 - `HEAD` check on all 5 raw GitHub `dist/arveliohub_*.lua` URLs — HTTP 200.
 
 ### Dungeon Reorganization

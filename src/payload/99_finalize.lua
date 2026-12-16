@@ -265,6 +265,17 @@ else
 end
 if Z.SetAccent then pcall(Z.SetAccent ,C.AccentCol or("DC3232"))
 end
+-- Keep config-backed dropdowns in sync after autoload/restore/config load.
+if t.CastPick then j(("CastPick"),Z.PickArray (Z.CAST_PICK_VALUES ,C.CastPick ))
+end
+if t.MagnetPick then j(("MagnetPick"),Z.PickArray (Z.MAGNET_PICK_VALUES ,C.MagnetPick ))
+end
+if t.MagnetMode then j(("MagnetMode"),tostring (C.MagnetMode or("Nearest All")))
+end
+if t.DGDungeon then j(("DGDungeon"),tostring (C.DGDungeon or("Auto (Any)")))
+end
+if t.DEDungeon then j(("DEDungeon"),tostring (C.DEDungeon or("Yeti Peak")))
+end
 j(("NotifyEnabled"),C.NotifyEnabled ==true);
 j(("KeyWidget"),C.KeyWidget ==true);
 j(("AutoHideMenu"),C.AutoHideMenu ==true);
