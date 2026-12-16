@@ -14,14 +14,15 @@ lib/
   ObsidianOld.luau                    Obsidian UI library (sole UI dependency)
 src/
   loader_entry.lua                    Loader entrypoint (creates loading screen, fetches & runs payload)
-  manifest.json                       Ordered module manifest (20 modules)
+  manifest.json                       Ordered module manifest (22 modules)
   payload/*.lua                       Modular payload sources (each valid Lua 5.1/Luau)
 tools/
   build.py                            Bundles src/payload/*.lua + loader into dist/*.lua
+  obfuscate.py                        High-level build-time obfuscator (2 layers: LZSS + stream cipher + Base64 chunks + checksum)
 dist/
-  arveliohub_payload.lua              Self-contained Obsidian payload (~263 KB)
-  arveliohub_loader.lua               Single-file remote loader (~9 KB)
-  arveliohub_all_in_one.lua           Loader + embedded payload (~268 KB)
+  arveliohub_payload.lua              Self-contained Obsidian payload, obfuscated (~191 KB)
+  arveliohub_loader.lua               Single-file remote loader, obfuscated (~11 KB)
+  arveliohub_all_in_one.lua           Loader + embedded payload, obfuscated (~195 KB)
   arveliohub_obsidian.lua             Compatibility alias for arveliohub_payload.lua
   arveliohub_obsidian_all_in_one.lua  Compatibility alias for arveliohub_all_in_one.lua
 docs/
@@ -67,7 +68,7 @@ All modules compile standalone (`load()` OK) and share one chunk at runtime:
 python tools/build.py
 ```
 
-`tools/build.py` reads `src/manifest.json` using `latin-1` encoding and writes all 5 files in `dist/`.
+`tools/build.py` reads `src/manifest.json` using `latin-1` encoding and writes all 5 files in `dist/`. Every output is passed through `tools/obfuscate.py` (default 2 layers): LZSS compression, randomized stream-cipher encryption, reversed/shuffled Base64 chunks, runtime integrity checksum, and a randomized-identifier loader stub. The stub decrypts and executes via `loadstring` when available, otherwise falls back to `load`, so the obfuscated files run in Roblox executors and in Luau `loadstring`/`load` environments while staying Lua 5.1-compatible for static checks.
 
 ---
 

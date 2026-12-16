@@ -20,6 +20,8 @@ import json
 import os
 import sys
 
+from obfuscate import DEFAULT_LAYERS, obfuscate_lua
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, "dist")
 MANIFEST = os.path.join(ROOT, "src", "manifest.json")
@@ -119,11 +121,10 @@ def main():
         ("arveliohub_obsidian_all_in_one.lua", all_in_one_source),
     )
 
+    print("built (obfuscated, %d layers):" % DEFAULT_LAYERS)
     for name, source in outputs:
-        write_text(os.path.join(DIST, name), source)
-
-    print("built:")
-    for name, _ in outputs:
+        obfuscated = obfuscate_lua(source, DEFAULT_LAYERS)
+        write_text(os.path.join(DIST, name), obfuscated)
         path = os.path.join(DIST, name)
         print("  %-40s %8d bytes" % (name, os.path.getsize(path)))
 
