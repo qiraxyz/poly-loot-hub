@@ -639,28 +639,21 @@ return false
 end
 local Y=E.Position 
 local rx,rz,r2=Y.X ,Y.Z ,f*f
-for c,I in ipairs(b:GetTagged(("Mob")))do
-local E=I.PrimaryPart 
-local Y=E and E.Position 
-if not Y and I:IsA(("Model"))then Y=(I:GetPivot()).Position 
-end
-if Y and(I.Parent and(((I:GetAttribute(("Health"))or 0))>0 and not I:GetAttribute(("_Dying"))))then
-local dx,dz=Y.X -rx,Y.Z -rz
+local rm=workspace:FindFirstChild(("RuntimeMounts"))
+for _,tag in ipairs({("Mob"),("Combatant")})do
+for _,item in ipairs(b:GetTagged(tag))do
+local hum=item:IsA(("Humanoid"))and item or item:FindFirstChildOfClass(("Humanoid"))
+local m=hum and hum.Parent or item
+if m and m.Parent and m~=I and not c:GetPlayerFromCharacter(m)and(not rm or not m:IsDescendantOf(rm))then
+local hp=tonumber(m:GetAttribute(("Health")))
+if(not hp or hp>0)and not m:GetAttribute(("_Dying"))and(not hum or hum.Health >0)then
+local root=m:FindFirstChild(("HumanoidRootPart"))or(m:IsA(("Model"))and m.PrimaryPart)
+local pos=root and root.Position or(m:IsA(("Model"))and m:GetPivot().Position)
+if pos then
+local dx,dz=pos.X -rx,pos.Z -rz
 if dx*dx+dz*dz<=r2 then
 return true
 end
-end
-end
-for E,Y in ipairs(b:GetTagged(("Combatant")))do
-if Y:IsA(("Humanoid"))and Y.Health >0 then
-local E=Y.Parent 
-if E and(E~=I and not c:GetPlayerFromCharacter(E))then
-local c=E:FindFirstChild(("HumanoidRootPart"))or E.PrimaryPart 
-if c then
-local p=c.Position 
-local dx,dz=p.X -rx,p.Z -rz
-if dx*dx+dz*dz<=r2 then
-return true
 end
 end
 end
@@ -2176,7 +2169,8 @@ mfExpectedPos=np
 mfLockUntil=now+.3
 hrp.Anchored =false
 mfCleanForces(hrp)
-pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
+if hum:GetState()==Enum.HumanoidStateType .Freefall then pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
+end
 ch:PivotTo(CFrame.lookAt(np,Vector3.new(tPos.X ,np.Y ,tPos.Z )))
 hrp.AssemblyLinearVelocity =Vector3.new(dir.X *spd,0,dir.Z *spd)
 adUpdatePad(hrp,hum)
@@ -2186,15 +2180,20 @@ elseif now<mfHoldUntil then
 mfLockUntil=now+.3
 hrp.Anchored =false
 mfCleanForces(hrp)
-pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
+if hum:GetState()==Enum.HumanoidStateType .Freefall then pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
+end
 ch:PivotTo(CFrame.lookAt(p,Vector3.new(tPos.X ,p.Y ,tPos.Z )))
 adUpdatePad(hrp,hum)
 else
 mfExpectedPos=nil
-hrp.Anchored =false
-mfCleanForces(hrp)
-pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
-ch:PivotTo(CFrame.lookAt(p,Vector3.new(tPos.X ,p.Y ,tPos.Z )))
+if hrp.Anchored then hrp.Anchored =false
+end
+if hum:GetState()==Enum.HumanoidStateType .Freefall then pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
+end
+local v=hrp.AssemblyLinearVelocity
+if v.Y <0 then hrp.AssemblyLinearVelocity =Vector3.new(v.X ,0,v.Z )
+end
+hrp.CFrame =CFrame.lookAt(hrp.Position ,Vector3.new(tPos.X ,hrp.Position .Y ,tPos.Z ))
 adUpdatePad(hrp,hum)
 end
 end))

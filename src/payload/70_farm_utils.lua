@@ -641,7 +641,8 @@ mfExpectedPos=np
 mfLockUntil=now+.3
 hrp.Anchored =false
 mfCleanForces(hrp)
-pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
+if hum:GetState()==Enum.HumanoidStateType .Freefall then pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
+end
 ch:PivotTo(CFrame.lookAt(np,Vector3.new(tPos.X ,np.Y ,tPos.Z )))
 hrp.AssemblyLinearVelocity =Vector3.new(dir.X *spd,0,dir.Z *spd)
 adUpdatePad(hrp,hum)
@@ -651,15 +652,20 @@ elseif now<mfHoldUntil then
 mfLockUntil=now+.3
 hrp.Anchored =false
 mfCleanForces(hrp)
-pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
+if hum:GetState()==Enum.HumanoidStateType .Freefall then pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
+end
 ch:PivotTo(CFrame.lookAt(p,Vector3.new(tPos.X ,p.Y ,tPos.Z )))
 adUpdatePad(hrp,hum)
 else
 mfExpectedPos=nil
-hrp.Anchored =false
-mfCleanForces(hrp)
-pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
-ch:PivotTo(CFrame.lookAt(p,Vector3.new(tPos.X ,p.Y ,tPos.Z )))
+if hrp.Anchored then hrp.Anchored =false
+end
+if hum:GetState()==Enum.HumanoidStateType .Freefall then pcall(hum.ChangeState,hum,Enum.HumanoidStateType .Running )
+end
+local v=hrp.AssemblyLinearVelocity
+if v.Y <0 then hrp.AssemblyLinearVelocity =Vector3.new(v.X ,0,v.Z )
+end
+hrp.CFrame =CFrame.lookAt(hrp.Position ,Vector3.new(tPos.X ,hrp.Position .Y ,tPos.Z ))
 adUpdatePad(hrp,hum)
 end
 end))
