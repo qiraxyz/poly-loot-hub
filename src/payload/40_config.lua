@@ -74,7 +74,7 @@ local D={FlyEnabled =false;
 [("InfJumpEnabled")]=false;
 [("InfJumpBind")]=("None");
 [("NoclipEnabled")]=false;
-[("NoclipBind")]=("None"),AutoLootEnabled =false,AutoCastEnabled =false,AutoCastRadius =40;
+[("NoclipBind")]=("None"),AutoLootEnabled =false,FixStuckBind =("None"),AutoFixStuckEnabled =false,AutoFixStuckDelay =4,AutoCastEnabled =false,AutoCastRadius =40;
 [("AutoCastBind")]=("None"),CastPick ={};
 [("AutoDodgeEnabled")]=false,AutoDodgeBind =("None"),AutoDodgeRadius =18,AutoDodgeDist =12,AutoDodgeCooldown =.8;
 [("MagnetFarmEnabled")]=false,MagnetFarmBind =("None"),MagnetRadius =2000,MagnetSpeed =35,MagnetDist =5,MagnetMode =("Nearest All"),MagnetPick ={};

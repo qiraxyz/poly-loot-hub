@@ -31,12 +31,11 @@ local c=f:Section({Title =("Free version"),Box =true,BoxBorder =true,Opened =tru
 [("Desc")]=("Included in this version:\
 - Combat: Auto Attack (radius, match weapon speed), Auto Cast Q, Anti Knockback\
 - Movement: Fly, Speed\
-- Other: Infinite Jump, Noclip, Auto Loot, loot stats\
 - Collect: Auto Collect with item filter\
 - Heroes: Archmage Vex and Captain Blackpowder auto kill\
 - Dungeon: Dark Dungeon (Effigy, auto advance) & Multi-Dungeon auto farm, lobby auto-join, Auto Continue/Again\
 - Dungeon Event: Yeti Boss, Yeti Peak (Grinch ENTRANCE), Xmas Dungeon (Auto Path & Nutcracker King)\
-- Misc: Performance Mode, Boost FPS and Auto Equip Weapon\
+- Misc: Infinite Jump, Noclip, Auto Loot, loot stats, Fix Stuck, Auto Fix Stuck, Performance Mode, Boost FPS and Auto Equip Weapon\
 - Settings: menu key, notifications, keybind widget, named configs + autoload, auto execute, kill script\
 Boss Farm, World Farm, Fishing, Auto Heal, Staff Watch and Server Search are available in the full version.")})
 local I=("Unknown")pcall(
@@ -387,279 +386,6 @@ if I then I.WalkSpeed =f
 end
 end
 end})
-end))()
-end task.wait ()do((
-function()
-local f=Z.mkTab (dd,{Title =("Other");
-[("Icon")]=("gift")})
-local c=f:Section({Title =("Misc Features"),Box =true;
-[("BoxBorder")]=true;
-[("Opened")]=true})
-local I=c:Group({})t.InfJumpEnabled =I:Toggle({Title =("Enable Infinite Jump"),Value =C.InfJumpEnabled ,Callback =
-function(f)Q(f)
-end})I:Space()Z.Kb (I,{Title =("Inf Jump Key"),Value =C.InfJumpBind ,Callback =
-function(f)C.InfJumpBind =f s()
-end})
-local E=c:Group({})t.NoclipEnabled =E:Toggle({Title =("Enable Noclip"),Value =C.NoclipEnabled ;
-[("Callback")]=
-function(f)N(f)
-end})E:Space()Z.Kb (E,{Title =("Noclip Key");
-[("Value")]=C.NoclipBind ;
-[("Callback")]=
-function(f)C.NoclipBind =f s()
-end})t.AutoLootEnabled =c:Toggle({Title =("Auto Loot");
-[("Desc")]=("Skip the reward screen"),Value =C.AutoLootEnabled ;
-[("Callback")]=
-function(f)C.AutoLootEnabled =f s()
-end})c:Button({Title =("Reset Loot Stats"),Icon =("rotate-ccw");
-[("Justify")]=("Center");
-[("Callback")]=
-function()(getgenv()).kw_loot ={coins =0;
-[("xp")]=0,items ={}}
-end})
-local b=f:Section({Title =("Loot farmed");
-[("Box")]=true,BoxBorder =true;
-[("Opened")]=true})t.LootStatsPar =b:Paragraph({Title =("Total"),Desc =("Nothing yet")})
-local d=1
-local
-function o(f,c)
-local I=t.LootStatsPar 
-if c~=d then
-local E,Y=pcall(
-function()
-return b:Paragraph({Title =("Total"),Desc =f})
-end)
-if E and Y then
-if I then pcall(
-function()I:Destroy()
-end)
-end t.LootStatsPar =Y d=c
-return
-end
-end
-if I then pcall(
-function()I:SetDesc(f)
-end)
-end
-end KILL.spawn(
-function()
-local f=V..("/lootstats.json")
-local c=getgenv()
-if type(c.kw_loot )~=("table")then c.kw_loot ={coins =0,xp =0;
-[("items")]={}}pcall(
-function()
-if isfile(f)then
-local I=Y:JSONDecode(readfile(f))
-if type(I)==("table")and type(I.items )==("table")then c.kw_loot ={coins =tonumber(I.coins )or 0;
-[("xp")]=tonumber(I.xp )or 0;
-[("items")]=I.items }
-end
-end
-end)
-end
-local I pcall(
-function()I=require(((F:WaitForChild(("Inventory_Engine"),30)):WaitForChild(("Modules"),30)):WaitForChild(("ItemRegistry"),30))
-end)
-local
-function E(f)
-local c,E=pcall(
-function()
-return I and(I[f]and I[f].Display )
-end)
-if c and(type(E)==("string")and E~=(""))then
-return E
-end
-return tostring(f)
-end
-local
-function b(f)
-local c=(((tostring(math.floor (tonumber(f)or 0))):reverse()):gsub(("(%d%d%d)"),("%1,"))):reverse()
-return(c:gsub(("^,"),("")))
-end
-local l=true
-local d,X={},{}
-local
-function D(f,c,I)
-local E=f[c]
-if E and(os.clock ()-E.t <120 and E.n >0)then
-local f=math.min (E.n ,I)E.n =E.n -f
-return f
-end
-return 0
-end
-local
-function M(f,c,I)
-local E=f[c]
-if not E or os.clock ()-E.t >=120 then E={n =0,t =0}f[c]=E
-end E.n =E.n +I E.t =os.clock ()
-end
-local
-function p(f,I)
-local E=c.kw_loot E.items [f]=((tonumber(E.items [f])or 0))+I l=true
-end pcall(
-function()
-local f=((F:WaitForChild(("Reward_Engine"),30)):WaitForChild(("Remotes"),30)):WaitForChild(("ShowRewardPopup"),30)f.OnClientEvent :Connect(
-function(f)
-if type(f)~=("table")then
-return
-end
-for f,I in ipairs(f)do
-if type(I)==("table")then
-local f=c.kw_loot 
-local E=tonumber(I.Amount )or 1
-if I.Kind ==("Coins")then f.coins =((tonumber(f.coins )or 0))+E l=true
-elseif I.Kind ==("XP")then f.xp =((tonumber(f.xp )or 0))+math.max (E,tonumber(I.Boosted )or 0)l=true
-elseif((I.Kind ==("Item")or I.Kind ==("Weapon")))and I.Id then
-local f=tostring(I.Id )
-local c=E-D(X,f,E)
-if c>0 then p(f,c)M(d,f,c)
-end
-end
-end
-end
-end)
-end)pcall(
-function()
-local f=((F:WaitForChild(("UI_Engine"),30)):WaitForChild(("Remotes"),30)):WaitForChild(("NewItemPickup"),30)f.OnClientEvent :Connect(
-function(f)
-if type(f)~=("table")then
-return
-end
-if f.id then f={f}
-end
-for f,c in ipairs(f)do
-if type(c)==("table")and c.id then
-local f=tostring(c.id )
-local I=tonumber(c.count )or 1
-local E=I-D(d,f,I)
-if E>0 then p(f,E)M(X,f,E)
-end
-end
-end
-end)
-end)
-local s,a=nil,0
-while task.wait (1)do
-local I=c.kw_loot 
-if I~=s then s=I l=true
-end
-if l then l=false
-local c={}
-if((tonumber(I.coins )or 0))>0 then c[#c+1]=("Coins: ")..b(I.coins )
-end
-if((tonumber(I.xp )or 0))>0 then c[#c+1]=("XP: ")..b(I.xp )
-end
-local F={}
-for f,c in pairs(I.items )do F[#F+1]={E(f);
-tonumber(c)or 0}
-end table.sort (F,
-function(f,c)
-if f[2]~=c[2]then
-return f[2]>c[2]
-end
-return f[1]<c[1]
-end)
-for f=1,math.min (#F,25),1 do c[#c+1]=F[f][1]..((" x")..b(F[f][2]))
-end
-if#F>25 then c[#c+1]=("... +")..((#F-25)..(" more"))
-end
-local d=#c>0 and table.concat (c,("\
-"))or ("Nothing yet")o(d,math.max (#c,1))
-if os.clock ()-a>5 then a=os.clock ()pcall(
-function()
-if not isfolder(V)then makefolder(V)
-end writefile(f,Y:JSONEncode(I))
-end)
-else l=true
-end
-end
-end
-end)KILL.spawn(
-function()
-local f,c=pcall(
-function()
-local f=F:WaitForChild(("Reward_Engine"),30)
-local c=f and f:WaitForChild(("Modules"),30)
-local I=c and c:WaitForChild(("RewardScreen"),30)
-return I and require(I)
-end)
-local I=getgenv()
-if I.kw_rewardHook then
-return
-end
-if not f or type(c)~=("table")or type(c.Show )~=("function")then I.kw_rewardHook =true KILL.spawn(
-function()
-local f=l:WaitForChild(("PlayerGui"),30)
-local c=f and f:WaitForChild(("RewardScreen"),30)
-if not((c and c:IsA(("ScreenGui"))))then
-return
-end
-local I=game:GetService(("VirtualInputManager"))
-local E={{.5;
-.5};
-{.5;
-.92},{.08,.92},{.92,.08}}
-local Y,F=0,0
-while task.wait (.1)do
-if C.AutoLootEnabled and c.Enabled then
-if os.clock ()-F>.3 then F=os.clock ()Y=Y%#E+1 pcall(
-function()
-local f=workspace.CurrentCamera .ViewportSize 
-local c,F=f.X *E[Y][1],f.Y *E[Y][2]I:SendMouseButtonEvent(c,F,0,true,game,0)I:SendMouseButtonEvent(c,F,0,false,game,0)
-end)
-end
-else F=0
-end
-end
-end)
-return
-end I.kw_rewardHook =true
-local E=c.Show 
-local
-function Y(f,c,I)
-if C.AutoLootEnabled and(type(I)==("table")and I.pages )then task.delay (.25,
-function()
-if type(f)==("table")then
-for f,I in ipairs(f)do
-if typeof(I)==("Instance")and I:IsA(("GuiObject"))then
-local f=false
-if c then f=pcall(c,I)
-end
-if not f then pcall(
-function()I:Destroy()
-end)
-end
-end
-end
-end
-end)
-return true
-end
-return false
-end
-local b=false
-if type(hookfunction)==("function")then pcall(
-function()
-local f f=hookfunction(E,
-function(c,I,E)
-if Y(c,I,E)then
-return
-end
-return f(c,I,E)
-end)b=type(f)==("function")
-end)
-end
-if not b then pcall(
-function()c.Show =
-function(f,c,I)
-if Y(f,c,I)then
-return
-end
-return E(f,c,I)
-end
-end)
-end
-end)
 end))()
 end task.wait ()do((
 function()
@@ -1236,6 +962,292 @@ local wSec=f:Section({Title =("Weapon"),Box =true,BoxBorder =true,Opened =true})
 wSec:Paragraph({Title =("Auto Equip Weapon"),Desc =("Automatically re-equips a weapon from your Backpack when your hands are empty. Uses Inventory_Engine EquipRequest with EquipTool fallback.")})
 t.AutoEquipEnabled =wSec:Toggle({Title =("Auto Equip Weapon"),Desc =("Keep a weapon equipped automatically"),Value =C.AutoEquipEnabled ==true,Callback =
 function(v)Z.AutoEquipWeapon (v)
+end})
+do
+local c=f:Section({Title =("Misc Features"),Box =true;
+[("BoxBorder")]=true;
+[("Opened")]=true})
+local I=c:Group({})t.InfJumpEnabled =I:Toggle({Title =("Enable Infinite Jump"),Value =C.InfJumpEnabled ,Callback =
+function(f)Q(f)
+end})I:Space()Z.Kb (I,{Title =("Inf Jump Key"),Value =C.InfJumpBind ,Callback =
+function(f)C.InfJumpBind =f s()
+end})
+local E=c:Group({})t.NoclipEnabled =E:Toggle({Title =("Enable Noclip"),Value =C.NoclipEnabled ;
+[("Callback")]=
+function(f)N(f)
+end})E:Space()Z.Kb (E,{Title =("Noclip Key");
+[("Value")]=C.NoclipBind ;
+[("Callback")]=
+function(f)C.NoclipBind =f s()
+end})t.AutoLootEnabled =c:Toggle({Title =("Auto Loot");
+[("Desc")]=("Skip the reward screen"),Value =C.AutoLootEnabled ;
+[("Callback")]=
+function(f)C.AutoLootEnabled =f s()
+end})c:Button({Title =("Reset Loot Stats"),Icon =("rotate-ccw");
+[("Justify")]=("Center");
+[("Callback")]=
+function()(getgenv()).kw_loot ={coins =0;
+[("xp")]=0,items ={}}
+end})
+local b=f:Section({Title =("Loot farmed");
+[("Box")]=true,BoxBorder =true;
+[("Opened")]=true})t.LootStatsPar =b:Paragraph({Title =("Total"),Desc =("Nothing yet")})
+local d=1
+local
+function o(f,c)
+local I=t.LootStatsPar 
+if c~=d then
+local E,Y=pcall(
+function()
+return b:Paragraph({Title =("Total"),Desc =f})
+end)
+if E and Y then
+if I then pcall(
+function()I:Destroy()
+end)
+end t.LootStatsPar =Y d=c
+return
+end
+end
+if I then pcall(
+function()I:SetDesc(f)
+end)
+end
+end KILL.spawn(
+function()
+local f=V..("/lootstats.json")
+local c=getgenv()
+if type(c.kw_loot )~=("table")then c.kw_loot ={coins =0,xp =0;
+[("items")]={}}pcall(
+function()
+if isfile(f)then
+local I=Y:JSONDecode(readfile(f))
+if type(I)==("table")and type(I.items )==("table")then c.kw_loot ={coins =tonumber(I.coins )or 0;
+[("xp")]=tonumber(I.xp )or 0;
+[("items")]=I.items }
+end
+end
+end)
+end
+local I pcall(
+function()I=require(((F:WaitForChild(("Inventory_Engine"),30)):WaitForChild(("Modules"),30)):WaitForChild(("ItemRegistry"),30))
+end)
+local
+function E(f)
+local c,E=pcall(
+function()
+return I and(I[f]and I[f].Display )
+end)
+if c and(type(E)==("string")and E~=(""))then
+return E
+end
+return tostring(f)
+end
+local
+function b(f)
+local c=(((tostring(math.floor (tonumber(f)or 0))):reverse()):gsub(("(%d%d%d)"),("%1,"))):reverse()
+return(c:gsub(("^,"),("")))
+end
+local l=true
+local d,X={},{}
+local
+function D(f,c,I)
+local E=f[c]
+if E and(os.clock ()-E.t <120 and E.n >0)then
+local f=math.min (E.n ,I)E.n =E.n -f
+return f
+end
+return 0
+end
+local
+function M(f,c,I)
+local E=f[c]
+if not E or os.clock ()-E.t >=120 then E={n =0,t =0}f[c]=E
+end E.n =E.n +I E.t =os.clock ()
+end
+local
+function p(f,I)
+local E=c.kw_loot E.items [f]=((tonumber(E.items [f])or 0))+I l=true
+end pcall(
+function()
+local f=((F:WaitForChild(("Reward_Engine"),30)):WaitForChild(("Remotes"),30)):WaitForChild(("ShowRewardPopup"),30)f.OnClientEvent :Connect(
+function(f)
+if type(f)~=("table")then
+return
+end
+for f,I in ipairs(f)do
+if type(I)==("table")then
+local f=c.kw_loot 
+local E=tonumber(I.Amount )or 1
+if I.Kind ==("Coins")then f.coins =((tonumber(f.coins )or 0))+E l=true
+elseif I.Kind ==("XP")then f.xp =((tonumber(f.xp )or 0))+math.max (E,tonumber(I.Boosted )or 0)l=true
+elseif((I.Kind ==("Item")or I.Kind ==("Weapon")))and I.Id then
+local f=tostring(I.Id )
+local c=E-D(X,f,E)
+if c>0 then p(f,c)M(d,f,c)
+end
+end
+end
+end
+end)
+end)pcall(
+function()
+local f=((F:WaitForChild(("UI_Engine"),30)):WaitForChild(("Remotes"),30)):WaitForChild(("NewItemPickup"),30)f.OnClientEvent :Connect(
+function(f)
+if type(f)~=("table")then
+return
+end
+if f.id then f={f}
+end
+for f,c in ipairs(f)do
+if type(c)==("table")and c.id then
+local f=tostring(c.id )
+local I=tonumber(c.count )or 1
+local E=I-D(d,f,I)
+if E>0 then p(f,E)M(X,f,E)
+end
+end
+end
+end)
+end)
+local s,a=nil,0
+while task.wait (1)do
+local I=c.kw_loot 
+if I~=s then s=I l=true
+end
+if l then l=false
+local c={}
+if((tonumber(I.coins )or 0))>0 then c[#c+1]=("Coins: ")..b(I.coins )
+end
+if((tonumber(I.xp )or 0))>0 then c[#c+1]=("XP: ")..b(I.xp )
+end
+local F={}
+for f,c in pairs(I.items )do F[#F+1]={E(f);
+tonumber(c)or 0}
+end table.sort (F,
+function(f,c)
+if f[2]~=c[2]then
+return f[2]>c[2]
+end
+return f[1]<c[1]
+end)
+for f=1,math.min (#F,25),1 do c[#c+1]=F[f][1]..((" x")..b(F[f][2]))
+end
+if#F>25 then c[#c+1]=("... +")..((#F-25)..(" more"))
+end
+local d=#c>0 and table.concat (c,("\
+"))or ("Nothing yet")o(d,math.max (#c,1))
+if os.clock ()-a>5 then a=os.clock ()pcall(
+function()
+if not isfolder(V)then makefolder(V)
+end writefile(f,Y:JSONEncode(I))
+end)
+else l=true
+end
+end
+end
+end)KILL.spawn(
+function()
+local f,c=pcall(
+function()
+local f=F:WaitForChild(("Reward_Engine"),30)
+local c=f and f:WaitForChild(("Modules"),30)
+local I=c and c:WaitForChild(("RewardScreen"),30)
+return I and require(I)
+end)
+local I=getgenv()
+if I.kw_rewardHook then
+return
+end
+if not f or type(c)~=("table")or type(c.Show )~=("function")then I.kw_rewardHook =true KILL.spawn(
+function()
+local f=l:WaitForChild(("PlayerGui"),30)
+local c=f and f:WaitForChild(("RewardScreen"),30)
+if not((c and c:IsA(("ScreenGui"))))then
+return
+end
+local I=game:GetService(("VirtualInputManager"))
+local E={{.5;
+.5};
+{.5;
+.92},{.08,.92},{.92,.08}}
+local Y,F=0,0
+while task.wait (.1)do
+if C.AutoLootEnabled and c.Enabled then
+if os.clock ()-F>.3 then F=os.clock ()Y=Y%#E+1 pcall(
+function()
+local f=workspace.CurrentCamera .ViewportSize 
+local c,F=f.X *E[Y][1],f.Y *E[Y][2]I:SendMouseButtonEvent(c,F,0,true,game,0)I:SendMouseButtonEvent(c,F,0,false,game,0)
+end)
+end
+else F=0
+end
+end
+end)
+return
+end I.kw_rewardHook =true
+local E=c.Show 
+local
+function Y(f,c,I)
+if C.AutoLootEnabled and(type(I)==("table")and I.pages )then task.delay (.25,
+function()
+if type(f)==("table")then
+for f,I in ipairs(f)do
+if typeof(I)==("Instance")and I:IsA(("GuiObject"))then
+local f=false
+if c then f=pcall(c,I)
+end
+if not f then pcall(
+function()I:Destroy()
+end)
+end
+end
+end
+end
+end)
+return true
+end
+return false
+end
+local b=false
+if type(hookfunction)==("function")then pcall(
+function()
+local f f=hookfunction(E,
+function(c,I,E)
+if Y(c,I,E)then
+return
+end
+return f(c,I,E)
+end)b=type(f)==("function")
+end)
+end
+if not b then pcall(
+function()c.Show =
+function(f,c,I)
+if Y(f,c,I)then
+return
+end
+return E(f,c,I)
+end
+end)
+end
+end)
+end
+local srSec=f:Section({Title = ("Stuck Recovery"),Box =true,BoxBorder =true,Opened =true})
+srSec:Paragraph({Title = ("Unstick tools"),Desc = ("Fix Stuck clears your velocity, unseats you and moves you to the nearest open spot. Auto Fix Stuck watches for blocked movement and unsticks you automatically after the detect time.")})
+local srGrp=srSec:Group({})
+srGrp:Button({Title = ("Fix Stuck"),Desc = ("Unstick your character now"),Icon = ("life-buoy"),Justify = ("Center"),Callback =
+function()
+if Z.FixStuck then pcall(Z.FixStuck) end
+end})
+srGrp:Space()
+Z.Kb(srGrp,{Title = ("Fix Stuck Key"),Value = C.FixStuckBind,Callback =
+function(v)C.FixStuckBind =v s()
+end})
+t.AutoFixStuckEnabled =srSec:Toggle({Title = ("Auto Fix Stuck"),Desc = ("Automatically unstick when movement is blocked"),Value =C.AutoFixStuckEnabled ==true,Callback =
+function(v)if Z.AutoFixStuck then Z.AutoFixStuck(v) end end})
+srSec:Slider({Title = ("Stuck detect time (s)"),Step =0.5,Value ={Min =1,Max =15,Default =math.clamp(tonumber(C.AutoFixStuckDelay)or 4,1,15)},Callback =
+function(v)C.AutoFixStuckDelay =v s()
 end})
 end))()
 end task.wait ()do((

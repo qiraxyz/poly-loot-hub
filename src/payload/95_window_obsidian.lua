@@ -645,7 +645,6 @@ Z.Win = dd
 Z.TABS_OPT = {
   "Combat",
   "Movement",
-  "Other",
   "Inventory",
   "Collect",
   "Dungeon",

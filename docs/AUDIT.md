@@ -9,7 +9,7 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 
 | Area | Previous Doc State | Actual Codebase State | Status |
 |------|--------------------|-----------------------|--------|
-| Dist file sizes | Listed `±198 KB` / `±5.7 KB` / `±203 KB` | `~193 KB` (`payload`, obfuscated), `~11 KB` (`loader`, obfuscated), `~196 KB` (`all_in_one`, obfuscated) | Fixed |
+| Dist file sizes | Listed `±198 KB` / `±5.7 KB` / `±203 KB` | `~194 KB` (`payload`, obfuscated), `~11 KB` (`loader`, obfuscated), `~197 KB` (`all_in_one`, obfuscated) | Fixed |
 | Default Accent Color | Listed `AccentColor = (125,85,255)` (purple) | Default red `DC3232` (`220, 50, 50`), customizable via `AccentHex` (`00_bootstrap_obsidian.lua`, `40_config.lua`) | Fixed |
 | Config persistence | Claimed `default → config.json → autoload` | Auto `config.json` persistence disabled; explicit save/load/autoload only (`kw_free/configs/*.json`, `kw_free/autoload.txt`) | Fixed |
 | Hide menu on load | Claimed enabled by default (`AutoShow = false`) | Disabled by default (`HideMenuOnLoad = false`); notifies with `0` keybind when enabled | Fixed |
@@ -23,7 +23,7 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 ## 2. Codebase & Architecture Audit
 
 ### Build & Encoding
-- `tools/build.py` reads `src/manifest.json` (22 modules) using `latin-1` encoding and outputs 5 files to `dist/`.
+- `tools/build.py` reads `src/manifest.json` (23 modules) using `latin-1` encoding and outputs 5 files to `dist/`.
 - All 5 `dist` outputs are obfuscated by `tools/obfuscate.py` with 2 wrapper layers (LZSS + RC4-style stream cipher + Base64 chunks + checksum + randomized identifiers). Wrapper uses `loadstring` with `load` fallback, is Lua 5.1/Luau compatible (Roblox executors and Luau `loadstring`), and decrypt-roundtrip + execution tests pass for all outputs.
 - All `src/payload/*.lua` modules must remain `latin-1` safe (ASCII-only recommended).
 
@@ -58,3 +58,5 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 - **Boost FPS**: temporarily switches `settings().Rendering.QualityLevel` to `Level01` and `UserGameSettings.SavedQualityLevel` to `QualityLevel1`, disables shadows and post-processing effects.
 - `Z.PerfReset()` restores all originals on `Z.StopAll()` / `Z.Kill()`; `Z.PerfSync()` re-applies saved state on `Z.Restore()` and config load.
 - Added **Auto Equip Weapon** toggle (`AutoEquipEnabled`, default `false`) in the same **Misc** tab (`56_auto_equip.lua`): scans `LocalPlayer.Backpack` for a `Tool` with `WeaponId`, fires `ReplicatedStorage.Inventory_Engine.Remotes.EquipRequest` with `InventorySerial` (recursive `EquipRequest` fallback), and calls `Humanoid:EquipTool(tool)` as backup with a 0.8 s cooldown. Re-applied via `Z.Restore()`.
+- Removed the **Other** tab and migrated Infinite Jump, Noclip, Auto Loot, Reset Loot Stats, Loot farmed, the reward hook, and loot stats watchers into **Misc** (`97_tabs.lua`; `Z.TABS_OPT` updated).
+- Added **Stuck Recovery** in **Misc** (`57_fix_stuck.lua`): **Fix Stuck** button + `FixStuckBind` keybind (default `"None"`) calling `Z.FixStuck` (clears velocity, unseats, preserves `PlatformStand` while flying, relocates to nearest `GetPartBoundsInBox`-free spot), and **Auto Fix Stuck** toggle (`AutoFixStuckEnabled`, default `false`, `AutoFixStuckDelay` default `4`) monitoring `Humanoid.MoveDirection` vs position delta with a 3 s cooldown. Wired into `99_finalize.lua` keybind handling, `KeyWidget`, `Z.StopAll()`, and `Z.Restore()`.

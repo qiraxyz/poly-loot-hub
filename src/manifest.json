@@ -32,6 +32,10 @@
     "file": "src/payload/56_auto_equip.lua"
   },
   {
+    "name": "57_fix_stuck",
+    "file": "src/payload/57_fix_stuck.lua"
+  },
+  {
     "name": "60_collect",
     "file": "src/payload/60_collect.lua"
   },

@@ -14,15 +14,15 @@ lib/
   ObsidianOld.luau                    Obsidian UI library (sole UI dependency)
 src/
   loader_entry.lua                    Loader entrypoint (creates loading screen, fetches & runs payload)
-  manifest.json                       Ordered module manifest (22 modules)
+  manifest.json                       Ordered module manifest (23 modules)
   payload/*.lua                       Modular payload sources (each valid Lua 5.1/Luau)
 tools/
   build.py                            Bundles src/payload/*.lua + loader into dist/*.lua
   obfuscate.py                        High-level build-time obfuscator (2 layers: LZSS + stream cipher + Base64 chunks + checksum)
 dist/
-  arveliohub_payload.lua              Self-contained Obsidian payload, obfuscated (~193 KB)
+  arveliohub_payload.lua              Self-contained Obsidian payload, obfuscated (~194 KB)
   arveliohub_loader.lua               Single-file remote loader, obfuscated (~11 KB)
-  arveliohub_all_in_one.lua           Loader + embedded payload, obfuscated (~196 KB)
+  arveliohub_all_in_one.lua           Loader + embedded payload, obfuscated (~197 KB)
   arveliohub_obsidian.lua             Compatibility alias for arveliohub_payload.lua
   arveliohub_obsidian_all_in_one.lua  Compatibility alias for arveliohub_all_in_one.lua
 docs/
@@ -45,6 +45,7 @@ All modules compile standalone (`load()` OK) and share one chunk at runtime:
 | 50 | `50_core` | Core state, `getgenv` proxy, range check `P(f)`, Auto Attack `L(c)` (`Z.AtkInit(c)`), notify/keybind helpers. |
 | 55 | `55_perf` | Misc Performance Mode (`Z.PerfMode`) and Boost FPS (`Z.FpsBoost`) with full restore on disable/unload/kill. |
 | 56 | `56_auto_equip` | Misc Auto Equip Weapon (`Z.AutoEquipWeapon`), re-equipping `WeaponId` tools via `Inventory_Engine.Remotes.EquipRequest` + `Humanoid:EquipTool` fallback. |
+| 57 | `57_fix_stuck` | Misc Fix Stuck button/keybind (`Z.FixStuck`) and Auto Fix Stuck monitor (`Z.AutoFixStuck`): clears motion, unseats, and moves the character to the nearest open spot; auto-detects blocked movement. |
 | 60 | `60_collect` | Item database and Auto Collect. |
 | 70 | `70_farm_utils` | Dungeon lock checks, farm noclip (`K.farmNoclip`), event-driven Anti Knockback (`ChildAdded`), red-hitbox Auto Dodge (`Z.AutoDodge`, `Z.DodgeStep`), Magnet Auto Farm (`Z.MagnetFarm`, `Z.MagnetStep`), Inf Jump, and Noclip. |
 | 80 | `80_movement` | Fly (`BodyGyro` + `BodyVelocity`), Speed, and movement step hooks. |
@@ -57,7 +58,7 @@ All modules compile standalone (`load()` OK) and share one chunk at runtime:
 | 94 | `94_dungeon_retry` | Dungeon result listener and auto-repeat (`Dungeons_Engine`). |
 | 95 | `95_window_obsidian` | WindUI-to-Obsidian adapter, `Z.SetAccent`, `AutoShow`, version footer. |
 | 96 | `96_tab_api` | Tab and section helpers. |
-| 97 | `97_tabs` | All UI tabs (`Home`, `Combat`, `Movement`, `Other`, `Inventory`, `Collect`, `Dungeon`, `Dungeon Event`, `Heroes`, `Misc`, `Settings`), watchers, config manager UI, and Misc toggles (Performance Mode, Boost FPS, Auto Equip Weapon). |
+| 97 | `97_tabs` | All UI tabs (`Home`, `Combat`, `Movement`, `Inventory`, `Collect`, `Dungeon`, `Dungeon Event`, `Heroes`, `Misc`, `Settings`), watchers, config manager UI, and Misc controls (Performance Mode, Boost FPS, Auto Equip Weapon, Fix Stuck, Auto Fix Stuck, plus migrated Infinite Jump, Noclip, Auto Loot, and Loot farmed stats). |
 | 99 | `99_finalize` | `KeyWidget`, `InputBegan` keybinds, `Z.StopAll()`, `Z.Restore()`, destroys `ARVELIOHUB_LOAD_UI`, and `Z.Kill()`. |
 
 ---
@@ -132,6 +133,9 @@ All toggles, buttons, and keybinds default to disabled (`false` / `"None"`), exc
 - **Performance Mode (`PerfMode`, default `false`)**: Disables `Lighting.GlobalShadows`, sets `EnvironmentDiffuseScale` / `EnvironmentSpecularScale` / `ShadowSoftness` / `Terrain` water waves to `0`, and disables post-processing effects (`BlurEffect`, `BloomEffect`, `SunRaysEffect`, `ColorCorrectionEffect`, `DepthOfFieldEffect`) plus world emitters/lights (`ParticleEmitter`, `Smoke`, `Fire`, `Sparkles`, `Trail`, `Beam`, `PointLight`, `SpotLight`, `SurfaceLight`), including newly streamed instances via `DescendantAdded`. Original values are snapshotted and restored when turned off, on config load (`Z.StopAll()`), or when the script is killed.
 - **Boost FPS (`FpsBoost`, default `false`)**: Lowers `settings().Rendering.QualityLevel` to `Level01` and `UserGameSettings.SavedQualityLevel` to `QualityLevel1`, disables `Lighting.GlobalShadows`, and disables post-processing effects; restores the previous quality level and shadows/effects when turned off. Both toggles save into named configs and re-apply on `Z.Restore()`.
 - **Auto Equip Weapon (`AutoEquipEnabled`, default `false`)**: While your character has no tool with a `WeaponId` attribute equipped, finds a weapon tool in `Backpack` and equips it by firing `ReplicatedStorage.Inventory_Engine.Remotes.EquipRequest(InventorySerial)` with a `Humanoid:EquipTool` fallback (0.8 s cooldown, avoids double-toggle). Loop runs only while the toggle is enabled; restores on `Z.Restore()` after config load.
+- **Infinite Jump, Noclip, Auto Loot, Loot farmed**: migrated from the removed **Other** tab into **Misc → Misc Features** and **Misc → Loot farmed** (same config keys `InfJumpEnabled`/`InfJumpBind`, `NoclipEnabled`/`NoclipBind`, `AutoLootEnabled`; all disabled by default). The reward hook and live loot stats watcher keep working from the Misc tab.
+- **Fix Stuck (`Z.FixStuck`, keybind `FixStuckBind` default `"None"`)**: clears `HumanoidRootPart` velocities, unseats/clears `PlatformStand` (preserved while Fly/Magnet Farm is active), then scans upward and sideways with `OverlapParams`/`GetPartBoundsInBox` to move the character to the nearest non-colliding spot. Triggered by the **Fix Stuck** button in **Misc → Stuck Recovery** or its optional keybind.
+- **Auto Fix Stuck (`AutoFixStuckEnabled`, default `false`)**: watches `Humanoid.MoveDirection`; when movement input is active for `AutoFixStuckDelay` seconds (default `4`, range `1–15`) while position stays within `0.75` studs, it runs the non-destructive unstuck routine automatically with a 3 s cooldown. Skips seated/dead/airborne characters, saves in named configs, and restores via `Z.Restore()`.
 
 ### Settings → Configurations
 - **Create / Save**, **Select**, **Load**, **Overwrite**, **Delete** named configs in `kw_free/configs/<name>.json`.

@@ -66,7 +66,7 @@ local f={{("Fly"),("FlyBind");
 {("Auto Collect"),("AutoCollectBind"),("AutoCollectEnabled")};
 {("Inf Jump"),("InfJumpBind");
 ("InfJumpEnabled")},{("Auto Cast");
-("AutoCastBind"),("AutoCastEnabled")},{("Auto Dodge"),("AutoDodgeBind"),("AutoDodgeEnabled")},{("Magnet Farm"),("MagnetFarmBind"),("MagnetFarmEnabled")},{("Noclip"),("NoclipBind"),("NoclipEnabled")};
+("AutoCastBind"),("AutoCastEnabled")},{("Auto Dodge"),("AutoDodgeBind"),("AutoDodgeEnabled")},{("Magnet Farm"),("MagnetFarmBind"),("MagnetFarmEnabled")},{("Noclip"),("NoclipBind"),("NoclipEnabled")},{("Fix Stuck"),("FixStuckBind")};
 {("Vex"),("VXBind");
 ("VXEnabled")},{("Captain");
 ("CPBind");
@@ -124,6 +124,9 @@ local f=not C.MagnetFarmEnabled j(("MagnetFarmEnabled"),f)Z.MagnetFarm (f)
 end
 if I==C.NoclipBind and C.NoclipBind ~=("None")then
 local f=not C.NoclipEnabled j(("NoclipEnabled"),f)Z.Noclip (f)
+end
+if I==C.FixStuckBind and C.FixStuckBind ~=("None")then
+if Z.FixStuck then pcall(Z.FixStuck) end
 end
 if I==C.VXBind and C.VXBind ~=("None")then
 local f=not C.VXEnabled j(("VXEnabled"),f)Z.Vex (f)
@@ -204,6 +207,8 @@ if Z.PortalArrows then pcall(Z.PortalArrows ,false)
 end
 if Z.PerfReset then pcall(Z.PerfReset)
 end
+if Z.AutoFixStuck then pcall(Z.AutoFixStuck ,false)
+end
 pcall(j,("AutoSellOn"),false);
 m.flyByFarm =false;
 for key in pairs(D)do
@@ -262,6 +267,11 @@ if C.AutoEquipEnabled and Z.AutoEquipWeapon then
   Z.AutoEquipWeapon (true)
 else
   j(("AutoEquipEnabled"),false)
+end
+if C.AutoFixStuckEnabled and Z.AutoFixStuck then
+  Z.AutoFixStuck(true)
+else
+  j(("AutoFixStuckEnabled"),false)
 end
 if Z.SetAccent then pcall(Z.SetAccent ,C.AccentCol or("DC3232"))
 end
