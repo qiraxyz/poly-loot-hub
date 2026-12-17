@@ -106,6 +106,7 @@ local D={FlyEnabled =false;
 [("EspDist")]=1000,EspVexCol =("36E07A"),EspKrakenCol =("2F8CFF"),AccentCol =("DC3232");
 [("EspArrows")]=false;
 [("EspArrowR")]=90,EspArrowD =15000,BossSignPos ={},MenuW =0;
+[("EspEntityEnabled")]=false,EspEntityMob =true,EspEntityBoss =true,EspEntityHero =true,EspEntityPlayer =true,EspEntityDist =1000;
 [("MenuH")]=0,AutoHideMenu =false,AutoExec =false;
 [("AutoExecURL")]=("")}
 for f,c in pairs(D)do

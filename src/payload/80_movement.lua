@@ -156,10 +156,11 @@ if I then b=I
 end
 end
 end
-if Z._adDashUntil and os.clock()<Z._adDashUntil then
+if Z._adDashUntil and os.clock()<Z._adDashUntil and Z.DodgeStep then
 local df,dl=Z.DodgeStep (c)
-o=df or Vector3.zero
+if df then o=df
 if dl then b=dl
+end
 end
 end
 if V~=x.walking then x.walking =V pcall(

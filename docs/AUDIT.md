@@ -23,7 +23,7 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 ## 2. Codebase & Architecture Audit
 
 ### Build & Encoding
-- `tools/build.py` reads `src/manifest.json` (24 modules) using `latin-1` encoding and outputs 5 files to `dist/`.
+- `tools/build.py` reads `src/manifest.json` (25 modules) using `latin-1` encoding and outputs 5 files to `dist/`.
 - All 5 `dist` outputs are obfuscated by `tools/obfuscate.py` with 2 wrapper layers (LZSS + RC4-style stream cipher + Base64 chunks + checksum + randomized identifiers). Wrapper uses `loadstring` with `load` fallback, is Lua 5.1/Luau compatible (Roblox executors and Luau `loadstring`), and decrypt-roundtrip + execution tests pass for all outputs.
 - All `src/payload/*.lua` modules must remain `latin-1` safe (ASCII-only recommended).
 
@@ -41,7 +41,7 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 
 ### Static Verification Checklist
 - `python tools/build.py` — builds all 5 `dist/arveliohub_*.lua` files cleanly.
-- Lua compile check (`load()` under Lua 5.5) — all 24 modules, the bundled payload, `lib/loader.lua`, and `src/loader_entry.lua` compile with zero syntax errors.
+- Lua compile check (`load()` under Lua 5.5) — all 25 modules, the bundled payload, `lib/loader.lua`, and `src/loader_entry.lua` compile with zero syntax errors.
 - Obfuscated `dist/` outputs decrypt and execute to the payload (host-side run stops only at the missing `game` global, which is expected outside Roblox).
 - Config-backed dropdowns (`CastPick`, `MagnetPick`, `MagnetMode`, `DGDungeon`, `DEDungeon`) are registered on `t` and synced in `Z.Restore()`; `Z.PickMap`/`Z.PickArray` normalize map and legacy array pick tables, and `cfgApply`/`cfgSave` normalize `CastPick`/`MagnetPick` and deep-copy config values.
 - Kill-switch coverage: every long-lived connection is registered through `KILL.track` (`20_hud`, `55_perf`, `70_farm_utils`, `80_movement`, `90_vex`, `91_captain_blackpowder`, `92_dark_dungeon`, `94_dungeon_retry`, `97_tabs`, `99_finalize`), so `Z.Kill()` disconnects keybinds, GUI drag handlers, remote listeners, and stepping hooks.

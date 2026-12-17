@@ -14,7 +14,7 @@ lib/
   ObsidianOld.luau                    Obsidian UI library (sole UI dependency)
 src/
   loader_entry.lua                    Loader entrypoint (creates loading screen, fetches & runs payload)
-  manifest.json                       Ordered module manifest (24 modules)
+  manifest.json                       Ordered module manifest (25 modules)
   payload/*.lua                       Modular payload sources (each valid Lua 5.1/Luau)
 tools/
   build.py                            Bundles src/payload/*.lua + loader into dist/*.lua

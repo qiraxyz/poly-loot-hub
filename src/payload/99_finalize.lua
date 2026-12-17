@@ -217,6 +217,8 @@ if Z.PortalEsp then pcall(Z.PortalEsp ,false)
 end
 if Z.PortalArrows then pcall(Z.PortalArrows ,false)
 end
+if Z.EntityEsp then pcall(Z.EntityEsp ,false)
+end
 if Z.PerfReset then pcall(Z.PerfReset)
 end
 if Z.AutoFixStuck then pcall(Z.AutoFixStuck ,false)
@@ -276,6 +278,10 @@ end
 if C.EspPortals then Z.PortalEsp (true)
 end
 if C.EspArrows then Z.PortalArrows (true)
+end
+if C.EspEntityEnabled and Z.EntityEsp then Z.EntityEsp (true)
+else
+j(("EspEntityEnabled"),false)
 end
 if (C.PerfMode or C.FpsBoost) and Z.PerfSync then pcall(Z.PerfSync)
 end

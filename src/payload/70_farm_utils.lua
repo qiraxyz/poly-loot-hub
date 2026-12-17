@@ -93,182 +93,74 @@ end f:Notify({Title =("Anti Knockback");
 [("Duration")]=2})
 end
 end
--- Auto Dodge motion: tween HumanoidRootPart CFrame out of reach, then tween back
--- toward the enemy. Manual CFrame lerp instead of TweenService because the HRP is
--- unanchored and TweenService fights character physics (ponytail: swap to
--- TweenService if we ever anchor the root during the dodge).
-local adTwId=0
-local adIsRedHitbox
-local adPsRestore,adPsHum,adPsBase
--- nearest red hitbox around a point (used by dodge escape + hold)
-function adRedNear(pos,radius)
-if not radius or radius<=0 then
-return nil
-end
-local op=OverlapParams.new()
-op.FilterType =Enum.RaycastFilterType .Exclude
-local ex={}
-if l.Character then ex[1]=l.Character
-end
-op.FilterDescendantsInstances =ex
-local ok,parts=pcall(
-function()return workspace:GetPartBoundsInRadius(pos,radius,op)
-end)
-if not ok or not parts then
-return nil
-end
-local best,bd=nil,nil
-for _,obj in ipairs(parts)do
-if adIsRedHitbox(obj)then
-local d=(obj.Position -pos).Magnitude
-if not bd or d<bd then best,bd=obj,d
-end
-end
-end
-return best,bd
-end
+-- Auto Dodge motion: velocity dash behind/away from the attacking mob (Fly mode
+-- routes the velocity through Z.DodgeStep in 80_movement.lua).
+local adDashId=0
 local
-function adCancelTween()
-adTwId=adTwId+1
-Z._adDashUntil =0
-adPsRestore()
-end
-local
-function adCFAt(base,dest,lookPos)
-if not lookPos then
-return base -base.Position +dest
-end
-return CFrame.lookAt(dest,Vector3.new(lookPos.X ,dest.Y ,lookPos.Z ))
-end
-local
-function adTweenTo(ch,hrp,fromCF,dest,lookPos,dur)
-local myId=adTwId
-local hum=ch:FindFirstChildOfClass(("Humanoid"))
-local destCF=adCFAt(fromCF,dest,lookPos)
-local t=0
-local a=0
-repeat
-if adTwId~=myId or not C.AutoDodgeEnabled or not hrp.Parent or not ch.Parent or(hum and hum.Health <=0)then
-return false
-end
-hrp.CFrame =fromCF:Lerp(destCF,a)
-hrp.AssemblyLinearVelocity =Vector3.zero
-local dt=I.RenderStepped :Wait()
-t=t+dt
-a=math.min(t/dur,1)
-a=a*a*(3-2*a)
-until a>=1
-if adTwId==myId and hrp.Parent then
-hrp.CFrame =destCF
-end
-return true
-end
-local adPsHum,adPsBase=nil,nil
-function adPsRestore()
-if adPsHum then pcall(
-function()
-if adPsHum.Parent then adPsHum.PlatformStand =adPsBase and true or false
-end
-end)
-adPsHum,adPsBase=nil,nil
-end
-end
-local
-function adTweenDodge(ch,hrp,awayPos,lookPos,minHold)
-local p0=hrp.CFrame
-local total=Vector3.new(awayPos.X -p0.Position.X ,0,awayPos.Z -p0.Position.Z ).Magnitude
+function adDashTo(ch,hrp,dest,lookPos)
+adDashId=adDashId+1
+local myId=adDashId
+local p0=hrp.Position
+local total=Vector3.new(dest.X -p0.X ,0,dest.Z -p0.Z ).Magnitude
 if total<=1 then
 return
 end
-adPsRestore()
-adTwId=adTwId+1
-local myId=adTwId
--- snap out of reach in the same frame so the hitbox never touches us
-local awayCF=adCFAt(p0,awayPos,lookPos)
-hrp.CFrame =awayCF
-hrp.AssemblyLinearVelocity =Vector3.zero
-local backPos
-if lookPos then
-local flat=Vector3.new(p0.Position.X -lookPos.X ,0,p0.Position.Z -lookPos.Z )
-local backDist=math.clamp((tonumber(C.AutoDodgeDist)or 12)*.5,4,10)
-backPos=flat.Magnitude >.5 and(Vector3.new(lookPos.X ,awayPos.Y ,lookPos.Z )+flat.Unit *backDist)or awayPos
-else
-backPos=p0.Position
-end
-local backDur=math.clamp((awayPos -backPos).Magnitude/90,.06,.16)
+local dur=math.clamp(total/60,.08,.22)
+if C.FlyEnabled or hrp:FindFirstChildOfClass(("BodyVelocity"))then
+Z._adDashDest =dest
 Z._adDashLook =lookPos
-Z._adDashUntil =os.clock()+backDur+1
+Z._adDashUntil =os.clock()+dur
+return
+end
 KILL.spawn(
 function()
-local hum=ch:FindFirstChildOfClass(("Humanoid"))
--- on foot the Humanoid state machine rewrites the root every step, which is why
--- a bare CFrame snap looked like it "never dodged". PlatformStand hands the root
--- to us; Fly already does this itself, so only touch it when not flying.
-local flying=C.FlyEnabled or hrp:FindFirstChildOfClass(("BodyVelocity"))~=nil
-local ps=hum and hum.PlatformStand
-if hum and not flying then
-adPsHum,adPsBase=hum,ps
-pcall(
-function()hum.PlatformStand =true
-end)
-end
--- keep escaping while a red hitbox is live or expanding, then tween back in.
--- Holding still is not enough: AoE hitboxes grow over us.
-local t=0
-while t<1.2 do
-if adTwId~=myId or not C.AutoDodgeEnabled or not hrp.Parent or not ch.Parent or(hum and hum.Health <=0)then break end
-local red=adRedNear(hrp.Position,16)
-if red then
-local cp=red.Position
-local flat=Vector3.new(hrp.Position.X -cp.X ,0,hrp.Position.Z -cp.Z )
-local dir=flat.Magnitude >.2 and flat.Unit or Vector3.new(1,0,0)
-local need=math.max(tonumber(red:GetAttribute(("Radius")))or(math.max(red.Size .X ,red.Size .Z )*.5)+4,10)
-local dest=Vector3.new(cp.X ,hrp.Position.Y ,cp.Z )+dir*need
-local rp=RaycastParams.new()
-rp.FilterType =Enum.RaycastFilterType .Exclude
-rp.FilterDescendantsInstances ={ch,red.Parent}
-local res=workspace:Raycast(hrp.Position,Vector3.new(dest.X -hrp.Position.X ,0,dest.Z -hrp.Position.Z ),rp)
-if res then
-local gap=(res.Position -hrp.Position).Magnitude-2
-if gap>2 then dest=hrp.Position+Vector3.new(dest.X -hrp.Position.X ,0,dest.Z -hrp.Position.Z ).Unit*gap
-else dest=nil
-end
-end
-if dest then
-hrp.CFrame =adCFAt(hrp.CFrame,dest,lookPos)
-hrp.AssemblyLinearVelocity =Vector3.zero
-end
-elseif t>=minHold then
+local elapsed=0
+local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
+local spd=math.clamp(total/dur,24,55)
+while elapsed<dur do
+if adDashId~=myId or not C.AutoDodgeEnabled or not hrp.Parent or not ch.Parent or(hum and hum.Health <=0)then
 break
 end
-t=t+I.Heartbeat :Wait()
+local dt=I.Heartbeat :Wait()
+elapsed=elapsed+dt
+local p=hrp.Position
+local dx,dz=dest.X -p.X ,dest.Z -p.Z
+local rem=math.sqrt(dx*dx+dz*dz)
+if rem<=1 then
+break
 end
-if adTwId==myId then
-adTweenTo(ch,hrp,hrp.CFrame ,backPos,lookPos,backDur)
+hrp.AssemblyLinearVelocity =Vector3.new((dx/rem)*spd,hrp.AssemblyLinearVelocity .Y ,(dz/rem)*spd)
 end
-adPsRestore()
-if adTwId==myId then Z._adDashUntil =0 end
+if adDashId==myId and hrp.Parent then
+hrp.AssemblyLinearVelocity =Vector3.new(0,hrp.AssemblyLinearVelocity .Y ,0)
+if lookPos then
+local p=hrp.Position
+hrp.CFrame =CFrame.lookAt(p,Vector3.new(lookPos.X ,p.Y ,lookPos.Z ))
+end
+end
 end)
 end
 function Z.DodgeStep(hrp)
-if not hrp or not hrp.Parent or os.clock()>=(Z._adDashUntil or 0)then
+local dest=Z._adDashDest
+if not dest or os.clock()>=(Z._adDashUntil or 0)or not hrp or not hrp.Parent then
 return nil
 end
-local look=Z._adDashLook
-if not look then
-return Vector3.zero,nil
-end
 local p=hrp.Position
-return Vector3.zero,CFrame.lookAt(p,Vector3.new(look.X ,p.Y ,look.Z ))
+local look=Z._adDashLook
+local lookCF=look and CFrame.lookAt(p,Vector3.new(look.X ,p.Y ,look.Z ))or nil
+local dx,dz=dest.X -p.X ,dest.Z -p.Z
+local rem=math.sqrt(dx*dx+dz*dz)
+if rem<=1 then
+Z._adDashUntil =0
+return Vector3.zero,lookCF
+end
+local spd=math.clamp(rem*12,24,55)
+return Vector3.new((dx/rem)*spd,0,(dz/rem)*spd),lookCF
 end
 do
 local adConns={}
 local adLast=0
-local adLastPart=nil
-local adScanning=false
-local adVfx={("telegraph"),("aoe"),("danger"),("warning"),("hitbox"),("slam"),("shockwave"),("meteor"),("strike"),("laser"),("beam"),("circle"),("ring"),("slash"),("blast"),("slam"),("attack"),("windup"),("impact"),("indicator")}
--- animation names that are NOT attacks; anything else on a mob counts as a windup
-local adAnimSkip={idle=true,walk=true,run=true,move=true,jump=true,fall=true,swim=true,climb=true,sit=true,death=true,die=true,hurt=true,hit=true,stun=true,spawn=true,stand=true,breathe=true,turn=true,emote=true,equip=true,sheathe=true,stagger=true,knockback=true,flee=true}
+local adVfx={("telegraph"),("aoe"),("danger"),("warning"),("hitbox"),("slam"),("shockwave"),("meteor"),("strike"),("laser"),("beam"),("circle"),("ring"),("slash"),("blast")}
 local
 function adClearConns()
 for _,cn in ipairs(adConns)do pcall(
@@ -283,6 +175,7 @@ if cn then adConns[#adConns+1]=KILL.track(cn)
 end
 return cn
 end
+local
 function adIsRedHitbox(obj)
 if not obj or not obj:IsA(("BasePart"))then
 return false
@@ -294,32 +187,18 @@ local ch=l.Character
 if ch and obj:IsDescendantOf(ch)then
 return false
 end
+local col=obj.Color
+local isRed=col.R >.55 and col.G <.45 and col.B <.45
+if isRed and not obj.CanCollide then
+return true
+end
 if obj:GetAttribute(("CobraVFXKind"))~=nil or obj:GetAttribute(("Hitbox"))~=nil or obj:GetAttribute(("Damage"))~=nil then
 return true
 end
 local nm=string.lower(obj.Name)
-local named=false
 for _,kw in ipairs(adVfx)do
 if string.find(nm,kw,1,true)then
-named=true break
-end
-end
-if named then
 return true
-end
-local col=obj.Color
-if col.R >.55 and col.G <.45 and col.B <.45 then
--- red + non-colliding is a hitbox; red + colliding only counts inside a mob
--- model, otherwise red map decoration would make us dodge forever
-if not obj.CanCollide then
-return true
-end
-local cur=obj.Parent
-while cur and cur~=workspace do
-if b:HasTag(cur,("Mob"))or b:HasTag(cur,("Combatant"))or b:HasTag(cur,("Boss"))or b:HasTag(cur,("DungeonBoss"))then
-return true
-end
-cur=cur.Parent
 end
 end
 return false
@@ -404,20 +283,13 @@ local step=res and math.max(0,(res.Position -p).Magnitude -2)or mag
 return p+dir*step,step,mag
 end
 local
-function adDodgeFrom(threatPos,threatPart,detectOverride,distOverride,hbR,lookPos)
+function adDodgeFrom(threatPos,threatPart,detectOverride,distOverride)
 if not C.AutoDodgeEnabled then
 return
 end
 local now=os.clock()
 local cd=math.clamp(tonumber(C.AutoDodgeCooldown)or .8,.2,3)
--- a different hitbox means a new attack: never let the cooldown eat it
-if threatPart~=adLastPart and now-adLast<cd then
-cd=0
-end
 if now-adLast<cd then
-return
-end
-if threatPart==adLastPart and adTwId~=0 and now<(Z._adDashUntil or 0)then
 return
 end
 local ch=l.Character
@@ -434,31 +306,34 @@ if d2>r*r then
 return
 end
 adLast=now
-adLastPart=threatPart
 Z._adLast =now
--- always clear the hitbox itself, plus the configured stand-off distance
-local hb=math.max(tonumber(hbR)or 0,0)
-local dist=math.clamp(math.max(distOverride or tonumber(C.AutoDodgeDist)or 12,hb+4),4,60)
+local dist=math.clamp(distOverride or tonumber(C.AutoDodgeDist)or 12,4,40)
 local excl={ch}
 if threatPart and threatPart.Parent then excl[2]=threatPart.Parent
 end
-local dir=(d2<.01)and hrp.CFrame .RightVector or(Vector3.new(dx,0,dz)).Unit
-local side=Vector3.new(-dir.Z ,0,dir.X )
+if threatPart and threatPart.Parent then
+local lv=threatPart.CFrame .LookVector
+local flat=Vector3.new(lv.X ,0,lv.Z )
+if flat.Magnitude >.01 then
+local back=flat.Unit
+local right=Vector3.new(-back.Z ,0,back.X )
 local candidates={
-Vector3.new(threatPos.X ,p.Y ,threatPos.Z )+dir*dist,
-Vector3.new(threatPos.X ,p.Y ,threatPos.Z )+(dir*.75+side*.65)*dist,
-Vector3.new(threatPos.X ,p.Y ,threatPos.Z )+(dir*.75-side*.65)*dist,
+Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-back*dist,
+Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-(back*.75-right*.65)*dist,
+Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-(back*.75+right*.65)*dist,
 }
-local face=lookPos or threatPos
 for _,cand in ipairs(candidates)do
 local dest,step,mag=adTryStep(hrp,p,cand,excl)
 if dest and step>=math.min(4,mag*.5)then
-adTweenDodge(ch,hrp,dest,face,.3)
+adDashTo(ch,hrp,dest,threatPos)
 return
 end
 end
+end
+end
+local dir=(d2<.01)and hrp.CFrame .RightVector or(Vector3.new(dx,0,dz)).Unit
 local dest,step=adTryStep(hrp,p,p+dir*dist,excl)
-if dest and step>1 then adTweenDodge(ch,hrp,dest,nil,.3)
+if dest and step>1 then adDashTo(ch,hrp,dest,nil)
 end
 end
 local
@@ -473,46 +348,15 @@ return
 end
 local em,eroot=adFindEnemyForHitbox(obj)
 local detectR,behindD,hbR=adGetHitboxDist(em,eroot,obj)
--- gate on the hitbox itself, not the enemy root: ranged/AoE attacks (gorilla slam)
--- drop a hitbox on us while the caster stands far outside AutoDodgeRadius
 local dObj=obj.Position -hrp.Position
-local gate=math.max(detectR,hbR+5)
-if(dObj.X *dObj.X +dObj.Z *dObj.Z)>gate*gate then
+local inHb=(dObj.X *dObj.X +dObj.Z *dObj.Z )<=math.max(detectR,hbR+5)^2
+if not inHb then
 return
 end
-local face=eroot and eroot.Parent and eroot.Position or nil
-adDodgeFrom(obj.Position,obj,detectR,behindD,hbR,face)
-end
--- watchdog: red hitbox can be pooled/resized/recolored/hidden before we hook it,
--- so scan nearby parts every tick and dodge the moment one turns red.
-local
-function adScanNearby()
-local ch=l.Character
-local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
-if not hrp or not hrp.Parent then
-return
-end
-local r=math.max(tonumber(C.AutoDodgeRadius)or 18,18)+12
-local op=OverlapParams.new()
-op.FilterType =Enum.RaycastFilterType .Exclude
-op.FilterDescendantsInstances ={ch}
-local ok,parts=pcall(
-function()return workspace:GetPartBoundsInRadius(hrp.Position,r,op)
-end)
-if not ok or not parts then
-return
-end
-local p=hrp.Position
-local best,bestD2=nil,nil
-for _,obj in ipairs(parts)do
-if adIsRedHitbox(obj)then
-local d=obj.Position -p
-local d2=d.X *d.X +d.Z *d.Z
-if not bestD2 or d2<bestD2 then best,bestD2=obj,d2
-end
-end
-end
-if best then adOnHitbox(best)
+if eroot and eroot.Parent then
+adDodgeFrom(eroot.Position,eroot,detectR,behindD)
+else
+adDodgeFrom(obj.Position,nil,detectR,math.max(tonumber(C.AutoDodgeDist)or 12,hbR+5))
 end
 end
 local
@@ -527,29 +371,6 @@ function()
 if C.AutoDodgeEnabled and obj.Transparency <.95 then adOnHitbox(obj)
 end
 end))
-end
-local
-function adIsAttackAnim(track)
-if not track then
-return false
-end
-local anim=track.Animation
-local nm=string.lower(tostring((anim and anim.Name)or track.Name or ("")))
-for k in pairs(adAnimSkip)do
-if string.find(nm,k,1,true)then
-return false
-end
-end
-local prio=track.Priority
-if prio==Enum.AnimationPriority .Action or prio==Enum.AnimationPriority .Action2 or prio==Enum.AnimationPriority .Action3 or prio==Enum.AnimationPriority .Action4 then
-return true
-end
-for _,kw in ipairs(adVfx)do
-if string.find(nm,kw,1,true)then
-return true
-end
-end
-return false
 end
 local
 function adHookMob(model)
@@ -572,34 +393,10 @@ function(d)
 if C.AutoDodgeEnabled and d:IsA(("BasePart"))then adWatchPart(d)
 end
 end))
--- windup trigger: dodge when the attack animation starts, long before the hitbox
--- (this is how the dungeon-boss farm survives boss hits)
-local hum=model:FindFirstChildOfClass(("Humanoid"))
-local animator=hum and(hum:FindFirstChildOfClass(("Animator"))or hum)
-if animator and animator.AnimationPlayed then
-adTrack(animator.AnimationPlayed :Connect(
-function(track)
-if not C.AutoDodgeEnabled or not adIsAttackAnim(track)then
-return
-end
-local root=model:FindFirstChild(("HumanoidRootPart"))or model.PrimaryPart
-if not root or not root.Parent then
-return
-end
-if not adIsAlive(model,hum)then
-return
-end
-local detectR,behindD=adGetHitboxDist(model,root,nil)
-adDodgeFrom(root.Position,root,detectR,behindD,0,root.Position)
-end))
-end
 end
 local
 function adSet(v)
 adClearConns()
-adCancelTween()
-adLast=0
-adLastPart=nil
 C.AutoDodgeEnabled =v and true or false
 s()
 if C.AutoDodgeEnabled then
@@ -614,18 +411,6 @@ function(obj)
 if C.AutoDodgeEnabled and obj:IsA(("BasePart"))then adOnHitbox(obj)
 end
 end))
-if not adScanning then
-adScanning=true
-KILL.spawn(
-function()
-while C.AutoDodgeEnabled do
-I.Heartbeat :Wait()
-if C.AutoDodgeEnabled then pcall(adScanNearby)
-end
-end
-adScanning=false
-end)
-end
 f:Notify({Title =("Auto Dodge"),Content =("Activated"),Duration =2})
 else
 f:Notify({Title =("Auto Dodge"),Content =("Deactivated"),Duration =2})

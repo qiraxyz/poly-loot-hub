@@ -1406,7 +1406,22 @@ end
 s()
 end})
 end
-local Y=c:Section({Title =("ESP"),Box =true,BoxBorder =true,Opened =true})Y:Paragraph({Title =("Portal ESP");
+local Y=c:Section({Title =("ESP"),Box =true,BoxBorder =true,Opened =true})
+local enSec=Y:Group({})t.EspEntityEnabled=enSec:Toggle({Title =("Entity ESP"),Desc =("Highlight + name, HP% and distance for mobs, bosses, heroes and enemy players"),Value =C.EspEntityEnabled ==true,Callback =
+function(f)Z.EntityEsp (f)
+end})
+local enSub=Y:Group({})t.EspEntityMob=enSub:Toggle({Title =("Mobs"),Value =C.EspEntityMob ~=false,Callback =
+function(f)C.EspEntityMob =f s()Z.EntityEspTick ()
+end})enSub:Space()t.EspEntityBoss=enSub:Toggle({Title =("Bosses"),Value =C.EspEntityBoss ~=false,Callback =
+function(f)C.EspEntityBoss =f s()Z.EntityEspTick ()
+end})enSub:Space()t.EspEntityHero=enSub:Toggle({Title =("Heroes"),Value =C.EspEntityHero ~=false,Callback =
+function(f)C.EspEntityHero =f s()Z.EntityEspTick ()
+end})enSub:Space()t.EspEntityPlayer=enSub:Toggle({Title =("Enemy players"),Value =C.EspEntityPlayer ~=false,Callback =
+function(f)C.EspEntityPlayer =f s()Z.EntityEspTick ()
+end})Y:Slider({Title =("Entity max distance (studs)"),Step =50,Value ={Min =50,Max =5000,Default =math.clamp (tonumber(C.EspEntityDist )or 1000,50,5000)},Callback =
+function(f)C.EspEntityDist =f s()Z.EntityEspTick ()
+end})
+Y:Paragraph({Title =("Portal ESP");
 [("Desc")]=("Outlines the Vex and Abyssor portals through walls. Only portals closer than the distance below are outlined.")})t.EspPortals =Y:Toggle({Title =("Portal ESP"),Value =C.EspPortals ;
 [("Callback")]=
 function(f)Z.PortalEsp (f)

@@ -48,6 +48,10 @@
     "file": "src/payload/70_farm_utils.lua"
   },
   {
+    "name": "71_entity_esp",
+    "file": "src/payload/71_entity_esp.lua"
+  },
+  {
     "name": "80_movement",
     "file": "src/payload/80_movement.lua"
   },
