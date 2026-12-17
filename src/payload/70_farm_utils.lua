@@ -98,6 +98,7 @@ end
 -- unanchored and TweenService fights character physics (ponytail: swap to
 -- TweenService if we ever anchor the root during the dodge).
 local adTwId=0
+local adIsRedHitbox
 local
 function adCancelTween()
 adTwId=adTwId+1
@@ -134,7 +135,7 @@ end
 return true
 end
 local
-function adTweenDodge(ch,hrp,awayPos,lookPos)
+function adTweenDodge(ch,hrp,awayPos,lookPos,guard)
 local p0=hrp.CFrame
 local total=Vector3.new(awayPos.X -p0.Position.X ,0,awayPos.Z -p0.Position.Z ).Magnitude
 if total<=1 then
@@ -156,10 +157,19 @@ backPos=p0.Position
 end
 local backDur=math.clamp((awayPos -backPos).Magnitude/90,.06,.16)
 Z._adDashLook =lookPos
-Z._adDashUntil =os.clock()+backDur+.15
+Z._adDashUntil =os.clock()+backDur+1
 KILL.spawn(
 function()
+-- stay clear while the hitbox is still live, otherwise we tween straight back
+-- into the attack and eat the damage we just dodged
+local wait=0
+while guard and guard.Parent and adIsRedHitbox(guard)and wait<.9 do
+if adTwId~=myId then return end
+wait=wait+I.Heartbeat :Wait()
+end
+if adTwId==myId then
 adTweenTo(ch,hrp,awayCF,backPos,lookPos,backDur)
+end
 if adTwId==myId then Z._adDashUntil =0 end
 end)
 end
@@ -177,6 +187,8 @@ end
 do
 local adConns={}
 local adLast=0
+local adLastPart=nil
+local adScanning=false
 local adVfx={("telegraph"),("aoe"),("danger"),("warning"),("hitbox"),("slam"),("shockwave"),("meteor"),("strike"),("laser"),("beam"),("circle"),("ring"),("slash"),("blast")}
 local
 function adClearConns()
@@ -192,7 +204,6 @@ if cn then adConns[#adConns+1]=KILL.track(cn)
 end
 return cn
 end
-local
 function adIsRedHitbox(obj)
 if not obj or not obj:IsA(("BasePart"))then
 return false
@@ -206,7 +217,7 @@ return false
 end
 local col=obj.Color
 local isRed=col.R >.55 and col.G <.45 and col.B <.45
-if isRed and not obj.CanCollide then
+if isRed and(not obj.CanCollide or obj.Anchored or obj.Massless)then
 return true
 end
 if obj:GetAttribute(("CobraVFXKind"))~=nil or obj:GetAttribute(("Hitbox"))~=nil or obj:GetAttribute(("Damage"))~=nil then
@@ -300,16 +311,20 @@ local step=res and math.max(0,(res.Position -p).Magnitude -2)or mag
 return p+dir*step,step,mag
 end
 local
-function adDodgeFrom(threatPos,threatPart,detectOverride,distOverride)
+function adDodgeFrom(threatPos,threatPart,detectOverride,distOverride,hbR,lookPos)
 if not C.AutoDodgeEnabled then
 return
 end
 local now=os.clock()
 local cd=math.clamp(tonumber(C.AutoDodgeCooldown)or .8,.2,3)
+-- a different hitbox means a new attack: never let the cooldown eat it
+if threatPart~=adLastPart and now-adLast<cd then
+cd=0
+end
 if now-adLast<cd then
 return
 end
-if adTwId~=0 and os.clock()<(Z._adDashUntil or 0)then
+if threatPart==adLastPart and adTwId~=0 and now<(Z._adDashUntil or 0)then
 return
 end
 local ch=l.Character
@@ -326,34 +341,31 @@ if d2>r*r then
 return
 end
 adLast=now
+adLastPart=threatPart
 Z._adLast =now
-local dist=math.clamp(distOverride or tonumber(C.AutoDodgeDist)or 12,4,40)
+-- always clear the hitbox itself, plus the configured stand-off distance
+local hb=math.max(tonumber(hbR)or 0,0)
+local dist=math.clamp(math.max(distOverride or tonumber(C.AutoDodgeDist)or 12,hb+4),4,60)
 local excl={ch}
 if threatPart and threatPart.Parent then excl[2]=threatPart.Parent
 end
-if threatPart and threatPart.Parent then
-local lv=threatPart.CFrame .LookVector
-local flat=Vector3.new(lv.X ,0,lv.Z )
-if flat.Magnitude >.01 then
-local back=flat.Unit
-local right=Vector3.new(-back.Z ,0,back.X )
+local dir=(d2<.01)and hrp.CFrame .RightVector or(Vector3.new(dx,0,dz)).Unit
+local side=Vector3.new(-dir.Z ,0,dir.X )
 local candidates={
-Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-back*dist,
-Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-(back*.75-right*.65)*dist,
-Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-(back*.75+right*.65)*dist,
+Vector3.new(threatPos.X ,p.Y ,threatPos.Z )+dir*dist,
+Vector3.new(threatPos.X ,p.Y ,threatPos.Z )+(dir*.75+side*.65)*dist,
+Vector3.new(threatPos.X ,p.Y ,threatPos.Z )+(dir*.75-side*.65)*dist,
 }
+local face=lookPos or threatPos
 for _,cand in ipairs(candidates)do
 local dest,step,mag=adTryStep(hrp,p,cand,excl)
 if dest and step>=math.min(4,mag*.5)then
-adTweenDodge(ch,hrp,dest,threatPos)
+adTweenDodge(ch,hrp,dest,face,threatPart)
 return
 end
 end
-end
-end
-local dir=(d2<.01)and hrp.CFrame .RightVector or(Vector3.new(dx,0,dz)).Unit
 local dest,step=adTryStep(hrp,p,p+dir*dist,excl)
-if dest and step>1 then adTweenDodge(ch,hrp,dest,nil)
+if dest and step>1 then adTweenDodge(ch,hrp,dest,nil,threatPart)
 end
 end
 local
@@ -368,15 +380,46 @@ return
 end
 local em,eroot=adFindEnemyForHitbox(obj)
 local detectR,behindD,hbR=adGetHitboxDist(em,eroot,obj)
+-- gate on the hitbox itself, not the enemy root: ranged/AoE attacks (gorilla slam)
+-- drop a hitbox on us while the caster stands far outside AutoDodgeRadius
 local dObj=obj.Position -hrp.Position
-local inHb=(dObj.X *dObj.X +dObj.Z *dObj.Z )<=math.max(detectR,hbR+5)^2
-if not inHb then
+local gate=math.max(detectR,hbR+5)
+if(dObj.X *dObj.X +dObj.Z *dObj.Z)>gate*gate then
 return
 end
-if eroot and eroot.Parent then
-adDodgeFrom(eroot.Position,eroot,detectR,behindD)
-else
-adDodgeFrom(obj.Position,nil,detectR,math.max(tonumber(C.AutoDodgeDist)or 12,hbR+5))
+local face=eroot and eroot.Parent and eroot.Position or nil
+adDodgeFrom(obj.Position,obj,detectR,behindD,hbR,face)
+end
+-- watchdog: red hitbox can be pooled/resized/recolored/hidden before we hook it,
+-- so scan nearby parts every tick and dodge the moment one turns red.
+local
+function adScanNearby()
+local ch=l.Character
+local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
+if not hrp or not hrp.Parent then
+return
+end
+local r=math.max(tonumber(C.AutoDodgeRadius)or 18,18)+12
+local op=OverlapParams.new()
+op.FilterType =Enum.RaycastFilterType .Exclude
+op.FilterDescendantsInstances ={ch}
+local ok,parts=pcall(
+function()return workspace:GetPartBoundsInRadius(hrp.Position,r,op)
+end)
+if not ok or not parts then
+return
+end
+local p=hrp.Position
+local best,bestD2=nil,nil
+for _,obj in ipairs(parts)do
+if adIsRedHitbox(obj)then
+local d=obj.Position -p
+local d2=d.X *d.X +d.Z *d.Z
+if not bestD2 or d2<bestD2 then best,bestD2=obj,d2
+end
+end
+end
+if best then adOnHitbox(best)
 end
 end
 local
@@ -418,6 +461,8 @@ local
 function adSet(v)
 adClearConns()
 adCancelTween()
+adLast=0
+adLastPart=nil
 C.AutoDodgeEnabled =v and true or false
 s()
 if C.AutoDodgeEnabled then
@@ -432,6 +477,18 @@ function(obj)
 if C.AutoDodgeEnabled and obj:IsA(("BasePart"))then adOnHitbox(obj)
 end
 end))
+if not adScanning then
+adScanning=true
+KILL.spawn(
+function()
+while C.AutoDodgeEnabled do
+I.Heartbeat :Wait()
+if C.AutoDodgeEnabled then pcall(adScanNearby)
+end
+end
+adScanning=false
+end)
+end
 f:Notify({Title =("Auto Dodge"),Content =("Activated"),Duration =2})
 else
 f:Notify({Title =("Auto Dodge"),Content =("Deactivated"),Duration =2})
