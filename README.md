@@ -14,15 +14,15 @@ lib/
   ObsidianOld.luau                    Obsidian UI library (sole UI dependency)
 src/
   loader_entry.lua                    Loader entrypoint (creates loading screen, fetches & runs payload)
-  manifest.json                       Ordered module manifest (23 modules)
+  manifest.json                       Ordered module manifest (24 modules)
   payload/*.lua                       Modular payload sources (each valid Lua 5.1/Luau)
 tools/
   build.py                            Bundles src/payload/*.lua + loader into dist/*.lua
   obfuscate.py                        High-level build-time obfuscator (2 layers: LZSS + stream cipher + Base64 chunks + checksum)
 dist/
-  arveliohub_payload.lua              Self-contained Obsidian payload, obfuscated (~194 KB)
+  arveliohub_payload.lua              Self-contained Obsidian payload, obfuscated (~215 KB)
   arveliohub_loader.lua               Single-file remote loader, obfuscated (~11 KB)
-  arveliohub_all_in_one.lua           Loader + embedded payload, obfuscated (~197 KB)
+  arveliohub_all_in_one.lua           Loader + embedded payload, obfuscated (~218 KB)
   arveliohub_obsidian.lua             Compatibility alias for arveliohub_payload.lua
   arveliohub_obsidian_all_in_one.lua  Compatibility alias for arveliohub_all_in_one.lua
 docs/
@@ -46,6 +46,7 @@ All modules compile standalone (`load()` OK) and share one chunk at runtime:
 | 55 | `55_perf` | Misc Performance Mode (`Z.PerfMode`) and Boost FPS (`Z.FpsBoost`) with full restore on disable/unload/kill. |
 | 56 | `56_auto_equip` | Misc Auto Equip Weapon (`Z.AutoEquipWeapon`), re-equipping `WeaponId` tools via `Inventory_Engine.Remotes.EquipRequest` + `Humanoid:EquipTool` fallback. |
 | 57 | `57_fix_stuck` | Misc Fix Stuck button/keybind (`Z.FixStuck`) and Auto Fix Stuck monitor (`Z.AutoFixStuck`): clears motion, unseats, and moves the character to the nearest open spot; auto-detects blocked movement. |
+| 58 | `58_auto_consume` | Inventory Auto Heal (`Z.AutoHeal`) and Auto Item (`Z.AutoItem`): discovers healing/consumable items from known IDs plus `Inventory_Engine.Modules.ItemRegistry`, reads inventory from `Data_Client.PlayerData` / Backpack tools / hotbar, equips via `EquipRequest`/`HotbarBindRequest` and activates the tool to consume. |
 | 60 | `60_collect` | Item database and Auto Collect. |
 | 70 | `70_farm_utils` | Dungeon lock checks, farm noclip (`K.farmNoclip`), event-driven Anti Knockback (`ChildAdded`), red-hitbox Auto Dodge (`Z.AutoDodge`, `Z.DodgeStep`), Magnet Auto Farm (`Z.MagnetFarm`, `Z.MagnetStep`), Inf Jump, and Noclip. |
 | 80 | `80_movement` | Fly (`BodyGyro` + `BodyVelocity`), Speed, and movement step hooks. |
@@ -119,6 +120,12 @@ All toggles, buttons, and keybinds default to disabled (`false` / `"None"`), exc
   - Auto-enables `AutoDodge` and `AutoAttack`.
   - Configurable **Safe Distance** (`MagnetDist`, default `5` studs), **Search Radius** (`MagnetRadius`, `20`–`5000`, default `2000`), and **Move Speed** (`MagnetSpeed`, `15`–`40`, default `35`).
   - Uses `80_movement.lua` Fly physics (`BodyVelocity` + `BodyGyro` via `Z._farmFlyOn`/`Z._farmFlyOff` and `Z.MagnetStep`) with `K.farmNoclip("magnet", true)` so character passes through walls, stays airborne without falling, faces the target, and keeps client/server positions synchronized so `AutoAttack` hits register reliably. Also integrates `Z.DodgeStep` for smooth Fly-mode Auto Dodge dashes.
+
+### Inventory
+- **Auto Sell**: Select weapon/armor drops to sell, sell thresholds and free-slot triggers, and **Sell now**.
+- **Auto Heal (`HealEnabled`, default `false`)**: Auto-consumes healing consumables when HP falls to **Heal at HP %** (`HealStart`, default `50`) and keeps consuming until HP reaches **Heal until HP %** (`HealStop`, default `90`). Healing items are detected from known consumables (Health Potion, Apple, Golden Apple, Milk, Egg, Coconut) plus `Inventory_Engine.Modules.ItemRegistry` heal metadata; optional multi-select filter `HealFood` (empty = all healing items). Uses the existing `HealBind` keybind (default `"None"`) and restores the previously held weapon after consuming.
+- **Auto Item (`AutoItemEnabled`, default `false`)**: Auto-consumes selected consumable items (Health Potion, Apple, Golden Apple, Milk, Egg, Coconut, Invincibility Potion and any registry consumables) on a **Use every (sec)** interval (`AutoItemDelay`, default `5`, range `1`–`60`). Optional multi-select filter `AutoItemList` (empty = all consumables); healing items are skipped while Auto Heal is enabled unless selected explicitly. Keybind `AutoItemBind` defaults to `"None"`.
+- **How items are consumed**: `58_auto_consume.lua` reads inventory serials from `Data_Client.PlayerData`, matches Backpack/Character `Tool` instances (`InventorySerial`, `ItemId`, `IsConsumableTool`), fires `Inventory_Engine.Remotes.EquipRequest(serial)` (with `Humanoid:EquipTool` fallback), binds via `Inventory_Engine.Remotes.HotbarBindRequest` when needed, then calls `Tool:Activate()` and waits for `IsDrinking` to finish. Both features save in named configs and restore via `Z.Restore()`.
 
 ### Dungeons & Dungeon Event
 - **Dungeon Pumpkin (Halloween)** has been disabled and removed from the UI and module pipeline.

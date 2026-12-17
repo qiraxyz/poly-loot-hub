@@ -66,7 +66,7 @@ local f={{("Fly"),("FlyBind");
 {("Auto Collect"),("AutoCollectBind"),("AutoCollectEnabled")};
 {("Inf Jump"),("InfJumpBind");
 ("InfJumpEnabled")},{("Auto Cast");
-("AutoCastBind"),("AutoCastEnabled")},{("Auto Dodge"),("AutoDodgeBind"),("AutoDodgeEnabled")},{("Magnet Farm"),("MagnetFarmBind"),("MagnetFarmEnabled")},{("Noclip"),("NoclipBind"),("NoclipEnabled")},{("Fix Stuck"),("FixStuckBind")};
+("AutoCastBind"),("AutoCastEnabled")},{("Auto Dodge"),("AutoDodgeBind"),("AutoDodgeEnabled")},{("Magnet Farm"),("MagnetFarmBind"),("MagnetFarmEnabled")},{("Noclip"),("NoclipBind"),("NoclipEnabled")},{("Fix Stuck"),("FixStuckBind")},{("Auto Heal"),("HealBind"),("HealEnabled")},{("Auto Item"),("AutoItemBind"),("AutoItemEnabled")};
 {("Vex"),("VXBind");
 ("VXEnabled")},{("Captain");
 ("CPBind");
@@ -127,6 +127,14 @@ local f=not C.NoclipEnabled j(("NoclipEnabled"),f)Z.Noclip (f)
 end
 if I==C.FixStuckBind and C.FixStuckBind ~=("None")then
 if Z.FixStuck then pcall(Z.FixStuck) end
+end
+if I==C.HealBind and C.HealBind ~=("None")then
+local f=not C.HealEnabled
+if Z.AutoHeal then Z.AutoHeal (f) end
+end
+if I==C.AutoItemBind and C.AutoItemBind ~=("None")then
+local f=not C.AutoItemEnabled
+if Z.AutoItem then Z.AutoItem (f) end
 end
 if I==C.VXBind and C.VXBind ~=("None")then
 local f=not C.VXEnabled j(("VXEnabled"),f)Z.Vex (f)
@@ -209,6 +217,10 @@ if Z.PerfReset then pcall(Z.PerfReset)
 end
 if Z.AutoFixStuck then pcall(Z.AutoFixStuck ,false)
 end
+if Z.AutoHeal then pcall(Z.AutoHeal ,false)
+end
+if Z.AutoItem then pcall(Z.AutoItem ,false)
+end
 pcall(j,("AutoSellOn"),false);
 m.flyByFarm =false;
 for key in pairs(D)do
@@ -273,6 +285,16 @@ if C.AutoFixStuckEnabled and Z.AutoFixStuck then
 else
   j(("AutoFixStuckEnabled"),false)
 end
+if C.HealEnabled and Z.AutoHeal then
+  Z.AutoHeal (true)
+else
+  j(("HealEnabled"),false)
+end
+if C.AutoItemEnabled and Z.AutoItem then
+  Z.AutoItem (true)
+else
+  j(("AutoItemEnabled"),false)
+end
 if Z.SetAccent then pcall(Z.SetAccent ,C.AccentCol or("DC3232"))
 end
 -- Keep config-backed dropdowns in sync after autoload/restore/config load.
@@ -285,6 +307,10 @@ end
 if t.DGDungeon then j(("DGDungeon"),tostring (C.DGDungeon or("Auto (Any)")))
 end
 if t.DEDungeon then j(("DEDungeon"),tostring (C.DEDungeon or("Yeti Peak")))
+end
+if t.HealFood and Z.AutoConsume then j(("HealFood"),Z.AutoConsume.pickDisplay (("heal"),C.HealFood ))
+end
+if t.AutoItemList and Z.AutoConsume then j(("AutoItemList"),Z.AutoConsume.pickDisplay (("item"),C.AutoItemList ))
 end
 j(("NotifyEnabled"),C.NotifyEnabled ==true);
 j(("KeyWidget"),C.KeyWidget ==true);

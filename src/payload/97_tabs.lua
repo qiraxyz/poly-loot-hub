@@ -31,13 +31,14 @@ local c=f:Section({Title =("Free version"),Box =true,BoxBorder =true,Opened =tru
 [("Desc")]=("Included in this version:\
 - Combat: Auto Attack (radius, match weapon speed), Auto Cast Q, Anti Knockback\
 - Movement: Fly, Speed\
+- Inventory: Auto Sell, Auto Heal and Auto Item\
 - Collect: Auto Collect with item filter\
 - Heroes: Archmage Vex and Captain Blackpowder auto kill\
 - Dungeon: Dark Dungeon (Effigy, auto advance) & Multi-Dungeon auto farm, lobby auto-join, Auto Continue/Again\
 - Dungeon Event: Yeti Boss, Yeti Peak (Grinch ENTRANCE), Xmas Dungeon (Auto Path & Nutcracker King)\
 - Misc: Infinite Jump, Noclip, Auto Loot, loot stats, Fix Stuck, Auto Fix Stuck, Performance Mode, Boost FPS and Auto Equip Weapon\
 - Settings: menu key, notifications, keybind widget, named configs + autoload, auto execute, kill script\
-Boss Farm, World Farm, Fishing, Auto Heal, Staff Watch and Server Search are available in the full version.")})
+Boss Farm, World Farm, Fishing, Staff Watch and Server Search are available in the full version.")})
 local I=("Unknown")pcall(
 function()
 if identifyexecutor then
@@ -461,6 +462,83 @@ local f={}
 for c in pairs(Y)do f[#f+1]=c
 end table.sort (f)C.AutoSellItems =f
 end F()
+do
+local ac=Z.AutoConsume
+local healNames,consNames,healIdByName,consIdByName={},{},{},{}
+if ac then
+for f,I in ipairs(ac.healItems())do healNames[#healNames+1]=I.name healIdByName[I.name]=I.id
+end
+for f,I in ipairs(ac.consumableItems())do consNames[#consNames+1]=I.name consIdByName[I.name]=I.id
+end
+end
+local
+function selNames(v)
+local out={}
+if type(v)==("table")then
+for k,x in pairs(v)do
+if type(x)==("boolean")then
+if x then out[#out+1]=tostring(k)
+end
+elseif type(x)==("string")then out[#out+1]=x
+elseif type(x)==("table")then
+local nm=x.Title or x.Name or x.Value
+if nm~=nil then out[#out+1]=tostring(nm)
+end
+end
+end
+end
+return out
+end
+local hSec=f:Section({Title =("Auto Heal"),Box =true,BoxBorder =true,Opened =true})
+hSec:Paragraph({Title =("Auto consume healing items"),Desc =("Consumes consumable items that can heal (Health Potion, Apple, Golden Apple, Milk, Egg, Coconut and any heal item found in the item registry) when HP drops to the start value, and keeps consuming until HP reaches the stop value. Equips and activates the item via Inventory_Engine.")})
+local hGrp=hSec:Group({})
+t.HealEnabled =hGrp:Toggle({Title =("Enable Auto Heal"),Value =C.HealEnabled ==true,Callback =
+function(v)if Z.AutoHeal then Z.AutoHeal (v)
+end
+end})
+hGrp:Space()
+Z.Kb (hGrp,{Title =("Auto Heal Key"),Value =C.HealBind;Callback =
+function(v)C.HealBind =v s()
+end})
+hSec:Slider({Title =("Heal at HP %"),Step =1,Value ={Min =5,Max =95,Default =math.clamp (tonumber(C.HealStart )or 50,5,95)},Callback =
+function(v)C.HealStart =v s()
+end})
+hSec:Slider({Title =("Heal until HP %"),Step =1,Value ={Min =10,Max =100,Default =math.clamp (tonumber(C.HealStop )or 90,10,100)},Callback =
+function(v)C.HealStop =v s()
+end})
+if#healNames>0 then
+local sel=(ac and ac.pickDisplay and ac.pickDisplay (("heal"),C.HealFood ))or{}
+t.HealFood =hSec:Dropdown({Title =("Healing items (none = all)"),Values =healNames,Value =(#sel>0)and sel or nil;Multi =true,AllowNone =true,Callback =
+function(v)
+local out={}
+for f,I in ipairs(selNames(v))do out[healIdByName[I]or I]=true
+end C.HealFood =out s()
+end})
+end
+local iSec=f:Section({Title =("Auto Item"),Box =true,BoxBorder =true,Opened =true})
+iSec:Paragraph({Title =("Auto consume consumables"),Desc =("Periodically consumes the selected consumable items (empty = all consumables). Healing items are skipped while Auto Heal is enabled unless you pick them explicitly here. Uses the same equip + activate flow through Inventory_Engine and HotbarBindRequest.")})
+local iGrp=iSec:Group({})
+t.AutoItemEnabled =iGrp:Toggle({Title =("Enable Auto Item"),Value =C.AutoItemEnabled ==true,Callback =
+function(v)if Z.AutoItem then Z.AutoItem (v)
+end
+end})
+iGrp:Space()
+Z.Kb (iGrp,{Title =("Auto Item Key"),Value =C.AutoItemBind;Callback =
+function(v)C.AutoItemBind =v s()
+end})
+iSec:Slider({Title =("Use every (sec)"),Step =1,Value ={Min =1,Max =60,Default =math.clamp (tonumber(C.AutoItemDelay )or 5,1,60)},Callback =
+function(v)C.AutoItemDelay =v s()
+end})
+if#consNames>0 then
+local sel=(ac and ac.pickDisplay and ac.pickDisplay (("item"),C.AutoItemList ))or{}
+t.AutoItemList =iSec:Dropdown({Title =("Items to auto-use (none = all)"),Values =consNames,Value =(#sel>0)and sel or nil;Multi =true,AllowNone =true,Callback =
+function(v)
+local out={}
+for f,I in ipairs(selNames(v))do out[consIdByName[I]or I]=true
+end C.AutoItemList =out s()
+end})
+end
+end
 local b=f:Section({Title =("Auto Sell");
 [("Box")]=true;
 [("BoxBorder")]=true,Opened =true})b:Paragraph({Title =("How it works");

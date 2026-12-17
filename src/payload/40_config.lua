@@ -26,6 +26,8 @@ local D={FlyEnabled =false;
 [("VXProne")]=false,VXFace =false,VXAutoRift =false;
 [("CSkipEnabled")]=false,CSkipDracula =false,CSkipVex =false,CSkipPirate =false;
 [("HealEnabled")]=false;
+[("HealBind")]=("None"),AutoItemEnabled =false;
+[("AutoItemBind")]=("None"),AutoItemDelay =5,AutoItemList ={};
 [("HealStart")]=50;
 [("HealStop")]=90;
 [("HealFood")]={},HealOnlyRun =false;
@@ -200,7 +202,7 @@ for key,default in pairs(D)do
 local value=data[key]
 if value==nil then value=default
 end
-if key==("CastPick")or key==("MagnetPick")then
+if key==("CastPick")or key==("MagnetPick")or key==("HealFood")or key==("AutoItemList")then
 (getgenv())[key]=cfgPickMap(value)
 else
 (getgenv())[key]=cfgCopy(value)
@@ -243,7 +245,7 @@ cfgDir()
 local snapshot={}
 for key in pairs(D)do
 local value=(getgenv())[key]
-if key==("CastPick")or key==("MagnetPick")then
+if key==("CastPick")or key==("MagnetPick")or key==("HealFood")or key==("AutoItemList")then
 snapshot[key]=cfgPickMap(value)
 else
 snapshot[key]=cfgCopy(value)
@@ -333,7 +335,8 @@ end cfgAutoApply ();
 (getgenv()).DEOffset =math.clamp (tonumber((getgenv()).DEOffset )or 5,0,15);
 (getgenv()).VXHeight =math.clamp (tonumber((getgenv()).VXHeight )or 10,0,10);
 (getgenv()).HealStart =math.clamp (tonumber((getgenv()).HealStart )or 50,5,95);
-(getgenv()).HealStop =math.clamp (tonumber((getgenv()).HealStop )or 90,10,100)
+(getgenv()).HealStop =math.clamp (tonumber((getgenv()).HealStop )or 90,10,100);
+(getgenv()).AutoItemDelay =math.clamp (tonumber((getgenv()).AutoItemDelay )or 5,1,60)
 for f,c in ipairs({("DKHeightDog");
 ("DKHeightSpider"),("DKHeightHound");
 ("DKHeightBoss");

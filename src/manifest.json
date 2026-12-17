@@ -36,6 +36,10 @@
     "file": "src/payload/57_fix_stuck.lua"
   },
   {
+    "name": "58_auto_consume",
+    "file": "src/payload/58_auto_consume.lua"
+  },
+  {
     "name": "60_collect",
     "file": "src/payload/60_collect.lua"
   },

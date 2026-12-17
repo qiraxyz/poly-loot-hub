@@ -1,0 +1,898 @@
+-- 58_auto_consume: Inventory Auto Heal and Auto Item (consumable items)
+local AutoConsume do
+  local KNOWN = {
+    HealthPotion = { name = "Health Potion", heal = true, priority = 6 },
+    Apple = { name = "Apple", heal = true, priority = 1 },
+    GoldenApple = { name = "Golden Apple", heal = true, priority = 5 },
+    Milk = { name = "Milk", heal = true, priority = 2 },
+    Egg = { name = "Egg", heal = true, priority = 3 },
+    Coconut = { name = "Coconut", heal = true, priority = 4 },
+    InvincibilityPotion = { name = "Invincibility Potion", heal = false, priority = 50 },
+  }
+
+  local function norm(v)
+    return (tostring(v or ""):lower():gsub("[%s_%-]", ""))
+  end
+
+  local KNOWN_BY_NORM = {}
+  for id, info in pairs(KNOWN) do
+    KNOWN_BY_NORM[norm(id)] = id
+    KNOWN_BY_NORM[norm(info.name)] = id
+  end
+
+  local state = {
+    registry = nil,
+    registryTried = -1e9,
+    pdModule = nil,
+    pdTried = -1e9,
+    meta = {},
+    healActive = false,
+    busy = false,
+    lastConsume = -1e9,
+    lastFind = -1e9,
+    autoItemAt = 0,
+    usedSerial = {},
+    notifyAt = {},
+  }
+
+  local function notify(title, content)
+    local now = os.clock()
+    if now - (state.notifyAt[title] or -1e9) < 1.5 then return end
+    state.notifyAt[title] = now
+    pcall(function()
+      f:Notify({ Title = title, Content = content, Duration = 2 })
+    end)
+  end
+
+  local function prettyName(id)
+    local cid = KNOWN_BY_NORM[norm(id)]
+    if cid then return KNOWN[cid].name end
+    local s = tostring(id or ""):gsub("_", " ")
+    s = s:gsub("(%l)(%u)", "%1 %2")
+    return s
+  end
+
+  local function getRegistry()
+    if state.registry then return state.registry end
+    local now = os.clock()
+    if now - state.registryTried < 3 then return nil end
+    state.registryTried = now
+    local ok, reg = pcall(function()
+      local inv = F:FindFirstChild("Inventory_Engine")
+      local mods = inv and inv:FindFirstChild("Modules")
+      local node = mods and mods:FindFirstChild("ItemRegistry")
+      if not node then return nil end
+      local res = require(node)
+      if type(res) ~= "table" then return nil end
+      return res
+    end)
+    if ok and type(reg) == "table" then
+      for _ in pairs(reg) do
+        state.registry = reg
+        break
+      end
+    end
+    return state.registry
+  end
+
+  local function regEntry(id, reg)
+    reg = reg or getRegistry()
+    if not reg then return nil end
+    local e = reg[id]
+    if type(e) == "table" then return e end
+    for _, k in ipairs({ "Items", "items", "ItemList", "Definitions", "ById" }) do
+      local sub = reg[k]
+      if type(sub) == "table" and type(sub[id]) == "table" then return sub[id] end
+    end
+    return nil
+  end
+
+  local KIND_KEYS = { kind = true, type = true, category = true, class = true, itemtype = true, tags = true, tag = true, subtype = true }
+  local function isKindKey(k)
+    return k ~= "" and KIND_KEYS[k] == true
+  end
+
+  local function classify(id, entry)
+    local raw = tostring(id or "")
+    local knownId = KNOWN_BY_NORM[norm(raw)]
+    local cid = knownId or raw
+    local m = { id = cid, name = knownId and KNOWN[knownId].name or prettyName(cid), consumable = false, heal = false, healValue = nil, priority = knownId and KNOWN[knownId].priority or 50 }
+
+    local kindConsumable = false
+    local healFlag = knownId ~= nil and KNOWN[knownId].heal == true
+    if knownId then
+      m.consumable = true
+      if KNOWN[knownId].heal then m.heal = true end
+    else
+      local idl = raw:lower()
+      if idl:sub(-6) == "potion" and not idl:find("spear", 1, true) then m.consumable = true end
+      local nm = norm(raw)
+      if nm:find("heal", 1, true) then m.consumable = true; healFlag = true end
+    end
+
+    if type(entry) == "table" then
+      local seen = {}
+      local function visit(tbl, depth, kindCtx)
+        if type(tbl) ~= "table" or depth > 3 or seen[tbl] then return end
+        seen[tbl] = true
+        for k, v in pairs(tbl) do
+          local kl = type(k) == "string" and k:lower() or ""
+          local kCtx = kindCtx or isKindKey(kl)
+          if type(v) == "string" then
+            local vl = v:lower()
+            if kl == "display" or kl == "name" or kl == "title" or kl:find("display", 1, true) then
+              if v ~= "" and not knownId then m.name = v end
+            end
+            if kCtx and (vl:find("consum", 1, true) or vl == "food" or vl == "drink" or vl == "potion") then
+              kindConsumable = true
+            end
+            if vl:find("heal", 1, true) then healFlag = true end
+            if vl:find("restore", 1, true) and (vl:find("health", 1, true) or vl:find("hp", 1, true)) then healFlag = true end
+          elseif type(v) == "number" then
+            local bad = kl:find("max", 1, true) or kl:find("min", 1, true) or kl:find("price", 1, true) or kl:find("sell", 1, true) or kl:find("cost", 1, true) or kl:find("cool", 1, true) or kl:find("time", 1, true) or kl:find("chance", 1, true) or kl:find("level", 1, true) or kl:find("tier", 1, true)
+            if not bad and kl ~= "" and v > 0 and (kl:find("heal", 1, true) or kl:find("restore", 1, true) or kl:find("regen", 1, true) or kl == "health" or kl == "hp") then
+              healFlag = true
+              if not m.healValue then m.healValue = v end
+            end
+          elseif type(v) == "boolean" then
+            if v and (kl:find("consum", 1, true) or kl == "food" or kl == "heal") then
+              if kl:find("consum", 1, true) then kindConsumable = true end
+              if kl:find("heal", 1, true) then healFlag = true end
+            end
+          elseif type(v) == "table" then
+            if depth < 3 and (kCtx or kl == "" or kl:find("effect", 1, true) or kl:find("consum", 1, true) or kl:find("heal", 1, true) or kl:find("use", 1, true) or kl:find("data", 1, true) or kl:find("stat", 1, true) or kl:find("prop", 1, true)) then
+              visit(v, depth + 1, kCtx)
+            end
+          end
+        end
+      end
+      visit(entry, 0, false)
+    end
+
+    if kindConsumable then m.consumable = true end
+    if m.consumable and healFlag then m.heal = true end
+    if m.heal and not m.consumable then m.consumable = true end
+    return m
+  end
+
+  local function itemMeta(id)
+    local raw = tostring(id or "")
+    if raw == "" then return { id = "", name = "", consumable = false, heal = false } end
+    local canonical = KNOWN_BY_NORM[norm(raw)]
+    local key = canonical or raw
+    local reg = getRegistry()
+    local cached = state.meta[key]
+    if cached and cached._reg == reg then return cached end
+    local m = classify(key, regEntry(key, reg))
+    m._reg = reg
+    state.meta[key] = m
+    return m
+  end
+
+  local function pickSet(v)
+    local out = {}
+    if type(v) == "table" then
+      for k, x in pairs(v) do
+        if type(x) == "boolean" then
+          if x then out[tostring(k)] = true end
+        elseif type(x) == "string" then
+          out[x] = true
+        elseif type(x) == "table" then
+          local nm = x.Title or x.Name or x.Value
+          if nm ~= nil then out[tostring(nm)] = true end
+        end
+      end
+    end
+    return out
+  end
+
+  local function registryCollect(reg)
+    local out = {}
+    if type(reg) ~= "table" then return out end
+    local seen = {}
+    local function walk(tbl, depth)
+      if type(tbl) ~= "table" or depth > 2 or seen[tbl] then return end
+      seen[tbl] = true
+      for k, v in pairs(tbl) do
+        if type(k) == "string" and type(v) == "table" then
+          local m = itemMeta(k)
+          if m.consumable then out[m.id] = true end
+          local kl = k:lower()
+          if kl == "items" or kl == "itemlist" or kl == "definitions" or kl == "byid" then
+            walk(v, depth + 1)
+          end
+        end
+      end
+    end
+    walk(reg, 0)
+    return out
+  end
+
+  local function listConsumables(onlyHeal)
+    local ids = {}
+    for id in pairs(KNOWN) do ids[id] = true end
+    local reg = getRegistry()
+    if reg then
+      for id in pairs(registryCollect(reg)) do ids[id] = true end
+    end
+    local arr = {}
+    for id in pairs(ids) do
+      local m = itemMeta(id)
+      if m.consumable and (not onlyHeal or m.heal) then
+        arr[#arr + 1] = { id = m.id, name = m.name, heal = m.heal, healValue = m.healValue, priority = m.priority or 50 }
+      end
+    end
+    table.sort(arr, function(a, b)
+      if a.name ~= b.name then return a.name:lower() < b.name:lower() end
+      return a.id < b.id
+    end)
+    return arr
+  end
+
+  local function getPlayerData()
+    local now = os.clock()
+    if not state.pdModule and now - state.pdTried > 3 then
+      state.pdTried = now
+      local ok, mod = pcall(function()
+        local roots = {}
+        local sp = game:GetService("StarterPlayer")
+        local sps = sp and sp:FindFirstChild("StarterPlayerScripts")
+        if sps then roots[#roots + 1] = sps end
+        local ps = l and l:FindFirstChild("PlayerScripts")
+        if ps then roots[#roots + 1] = ps end
+        for _, root in ipairs(roots) do
+          local dc = root:FindFirstChild("Data_Client")
+          local node = dc and dc:FindFirstChild("PlayerData")
+          if node then return require(node) end
+        end
+        return nil
+      end)
+      if ok and mod then state.pdModule = mod end
+    end
+    if state.pdModule then
+      local ok, res = pcall(function() return state.pdModule:Get() end)
+      if ok and type(res) == "table" then return res end
+    end
+    return nil
+  end
+
+  local function dataOf(pd)
+    if type(pd) ~= "table" then return nil end
+    if type(pd.Data) == "table" then return pd.Data end
+    return pd
+  end
+
+  local function inventoryItems(data)
+    local out = {}
+    local inv = data and data.Inventory
+    if type(inv) ~= "table" then return out end
+    local slots = {}
+    if type(data.Hotbar) == "table" then
+      for slot = 1, 9 do
+        local serial = data.Hotbar[slot]
+        if type(serial) == "string" then slots[serial] = slot end
+      end
+    end
+    local seen = {}
+    for container, bag in pairs(inv) do
+      if type(bag) == "table" then
+        for k, v in pairs(bag) do
+          local id, serial, info
+          if type(v) == "table" then
+            id = v.Id or v.id or v.ItemId or v.itemId
+            if type(id) == "string" then
+              serial = v.Serial or v.serial or v.InventorySerial or v.inventorySerial
+              if not serial and type(k) == "string" then serial = k end
+              info = v
+            end
+          elseif type(v) == "string" and type(k) == "string" then
+            id = v
+            serial = k
+          end
+          if type(id) == "string" and id ~= "" then
+            local key = serial or (tostring(container) .. ":" .. id .. ":" .. tostring(k))
+            if not seen[key] then
+              seen[key] = true
+              local amount = info and (tonumber(info.Amount) or tonumber(info.Count) or tonumber(info.Quantity) or tonumber(info.Stack)) or 1
+              if amount > 0 then
+                out[#out + 1] = { id = id, serial = serial, amount = amount, slot = serial and slots[serial] or nil }
+              end
+            end
+          end
+        end
+      end
+    end
+    return out
+  end
+
+  local function hotbarGuiItems()
+    local out = {}
+    pcall(function()
+      local pg = l:FindFirstChildOfClass("PlayerGui") or l:FindFirstChild("PlayerGui")
+      local hb = pg and pg:FindFirstChild("Hotbar")
+      local holder = hb and hb:FindFirstChild("Holder")
+      if holder then
+        for slot = 1, 9 do
+          local node = holder:FindFirstChild("Slot" .. slot)
+          if node then
+            local id = node:GetAttribute("ItemId") or node:GetAttribute("itemId")
+            if type(id) == "string" and id ~= "" then
+              out[#out + 1] = { id = id, slot = slot, serial = node:GetAttribute("InventorySerial") or node:GetAttribute("Serial") }
+            end
+          end
+        end
+      end
+    end)
+    return out
+  end
+
+  local function toolItemId(tool)
+    for _, attr in ipairs({ "ItemId", "itemId", "ConsumableId", "ToolId", "Id" }) do
+      local v = tool:GetAttribute(attr)
+      if type(v) == "string" and v ~= "" then return v end
+    end
+    local nm = norm(tool.Name)
+    local knownId = KNOWN_BY_NORM[nm]
+    if knownId then return knownId end
+    local reg = getRegistry()
+    if reg then
+      local ids = {}
+      local function addKeys(tbl)
+        if type(tbl) ~= "table" then return end
+        for k in pairs(tbl) do if type(k) == "string" then ids[#ids + 1] = k end end
+      end
+      addKeys(reg)
+      for _, k in ipairs({ "Items", "items", "ItemList", "Definitions", "ById" }) do addKeys(reg[k]) end
+      for _, id in ipairs(ids) do
+        local m = itemMeta(id)
+        if m.consumable and (norm(m.name) == nm or norm(m.id) == nm) then return m.id end
+      end
+    end
+    return nil
+  end
+
+  local function scanTools()
+    local out = {}
+    local containers = {}
+    local ch = l.Character
+    if ch then containers[#containers + 1] = { node = ch, held = true } end
+    local bp = l:FindFirstChildOfClass("Backpack") or l:FindFirstChild("Backpack")
+    if bp then containers[#containers + 1] = { node = bp, held = false } end
+    for _, c in ipairs(containers) do
+      local ok, list = pcall(function() return c.node:GetChildren() end)
+      if ok and type(list) == "table" then
+        for _, tool in ipairs(list) do
+          if tool and tool:IsA("Tool") then
+            local id = toolItemId(tool)
+            if not id and tool:GetAttribute("IsConsumableTool") == true then
+              id = tostring(tool.Name or "")
+            end
+            if id and id ~= "" then
+              local m = itemMeta(id)
+              if m.consumable then
+                out[#out + 1] = { id = m.id, serial = tool:GetAttribute("InventorySerial"), tool = tool, held = c.held }
+              end
+            end
+          end
+        end
+      end
+    end
+    return out
+  end
+
+  local function availableItems()
+    local now = os.clock()
+    local items = {}
+    local bySerial = {}
+    local tools = scanTools()
+
+    local function add(entry)
+      if type(entry.id) ~= "string" or entry.id == "" then return end
+      local m = itemMeta(entry.id)
+      if not m.consumable then return end
+      entry.id = m.id
+      entry.meta = m
+      if entry.serial then
+        if state.usedSerial[entry.serial] and state.usedSerial[entry.serial] > now then return end
+        local existing = bySerial[entry.serial]
+        if existing then
+          if entry.slot and not existing.slot then existing.slot = entry.slot end
+          if entry.tool and not existing.tool then existing.tool = entry.tool; existing.held = entry.held end
+        else
+          local copy = { id = entry.id, serial = entry.serial, slot = entry.slot, tool = entry.tool, held = entry.held, meta = m }
+          bySerial[entry.serial] = copy
+          items[#items + 1] = copy
+        end
+      else
+        local key = entry.id .. "|" .. tostring(entry.slot or "")
+        local dup = false
+        for _, ex in ipairs(items) do
+          if ex._key == key then dup = true break end
+        end
+        if not dup then
+          items[#items + 1] = { id = entry.id, serial = nil, slot = entry.slot, tool = entry.tool, held = entry.held, meta = m, _key = key }
+        end
+      end
+    end
+
+    for _, t in ipairs(tools) do add(t) end
+
+    local pd = getPlayerData()
+    local data = dataOf(pd)
+    local hbSlots = {}
+    if data then
+      if type(data.Hotbar) == "table" then
+        for slot = 1, 9 do
+          local serial = data.Hotbar[slot]
+          if type(serial) == "string" then hbSlots[serial] = slot end
+        end
+      end
+      for _, it in ipairs(inventoryItems(data)) do
+        if not it.slot and it.serial then it.slot = hbSlots[it.serial] end
+        add(it)
+      end
+    end
+
+    for _, hs in ipairs(hotbarGuiItems()) do add(hs) end
+
+    for _, item in ipairs(items) do
+      if not item.tool then
+        for _, t in ipairs(tools) do
+          local match = false
+          if item.serial and t.serial then
+            match = tostring(item.serial) == tostring(t.serial)
+          elseif t.id == item.id then
+            match = not item.serial or not t.serial or tostring(item.serial) == tostring(t.serial)
+          end
+          if match then
+            item.tool = t.tool
+            item.held = t.held
+            break
+          end
+        end
+      end
+    end
+    return items
+  end
+
+  local function hasSelection(key)
+    local sel = pickSet(C[key])
+    for _ in pairs(sel) do return true end
+    return false
+  end
+
+  local function isSelected(key, item)
+    if not hasSelection(key) then return true, false end
+    local sel = pickSet(C[key])
+    if sel[item.id] or sel[item.meta.name] or sel[item.meta.id] then return true, true end
+    return false, true
+  end
+
+  local function pickHealItem()
+    local items = availableItems()
+    local cands = {}
+    for _, it in ipairs(items) do
+      if it.meta.heal and isSelected("HealFood", it) then cands[#cands + 1] = it end
+    end
+    if #cands == 0 then return nil end
+    table.sort(cands, function(a, b)
+      local av, bv = a.meta.healValue, b.meta.healValue
+      if type(av) == "number" and type(bv) == "number" and av ~= bv then return av < bv end
+      local ap = a.meta.priority or 50
+      local bp = b.meta.priority or 50
+      if ap ~= bp then return ap < bp end
+      return tostring(a.id) < tostring(b.id)
+    end)
+    return cands[1]
+  end
+
+  local function pickAutoItem()
+    local items = availableItems()
+    local cands = {}
+    for _, it in ipairs(items) do
+      local allowed, explicit = isSelected("AutoItemList", it)
+      if allowed then
+        if it.meta.heal and C.HealEnabled == true and not explicit then
+          -- Auto Heal owns healing items when its filter is on "all"
+        else
+          cands[#cands + 1] = it
+        end
+      end
+    end
+    if #cands == 0 then return nil end
+    table.sort(cands, function(a, b)
+      -- Prefer non-healing consumables (buffs/utility) so healing items are kept for Auto Heal.
+      local ah = a.meta.heal and 1 or 0
+      local bh = b.meta.heal and 1 or 0
+      if ah ~= bh then return ah < bh end
+      return tostring(a.id) < tostring(b.id)
+    end)
+    return cands[1]
+  end
+
+  local function getChar()
+    local ch = l.Character
+    if not ch then return nil end
+    local hum = ch:FindFirstChildOfClass("Humanoid")
+    if not hum then return nil end
+    return ch, hum
+  end
+
+  local function inventoryRemotes()
+    local inv = F:FindFirstChild("Inventory_Engine")
+    return inv and inv:FindFirstChild("Remotes")
+  end
+
+  local function remoteNamed(name)
+    local rem = inventoryRemotes()
+    return rem and rem:FindFirstChild(name)
+  end
+
+  local function toolMatches(t, id, serial)
+    if not t or not t:IsA("Tool") then return false end
+    if serial then
+      local ts = t:GetAttribute("InventorySerial")
+      if ts ~= nil and tostring(ts) == tostring(serial) then return true end
+    end
+    local tid = toolItemId(t)
+    if id and tid and (tid == id or norm(tid) == norm(id)) then return true end
+    if id then
+      local m = itemMeta(id)
+      local nm = norm(t.Name)
+      if nm ~= "" and (nm == norm(m.name) or nm == norm(m.id) or nm == norm(id)) then return true end
+    end
+    return false
+  end
+
+  local function scanContainer(container, id, serial, serialOnly)
+    if not container then return nil end
+    local ok, list = pcall(function() return container:GetChildren() end)
+    if not ok or type(list) ~= "table" then return nil end
+    for _, t in ipairs(list) do
+      if t and t:IsA("Tool") then
+        if serialOnly then
+          local ts = t:GetAttribute("InventorySerial")
+          if serial and ts ~= nil and tostring(ts) == tostring(serial) then return t end
+        elseif toolMatches(t, id, serial) then
+          return t
+        end
+      end
+    end
+    return nil
+  end
+
+  local function findTool(id, serial)
+    local ch = l.Character
+    local bp = l:FindFirstChildOfClass("Backpack") or l:FindFirstChild("Backpack")
+    if serial then
+      local t = scanContainer(ch, id, serial, true)
+      if t then return t, true end
+      t = scanContainer(bp, id, serial, true)
+      if t then return t, false end
+    end
+    local t = scanContainer(ch, id, serial, false)
+    if t then return t, true end
+    t = scanContainer(bp, id, serial, false)
+    if t then return t, false end
+    return nil, false
+  end
+
+  local function waitForTool(id, serial, timeout)
+    local t0 = os.clock()
+    repeat
+      local tool, held = findTool(id, serial)
+      if tool then return tool, held end
+      task.wait(0.08)
+    until os.clock() - t0 >= timeout
+    return nil, false
+  end
+
+  local function heldWeaponSerial()
+    local ch = l.Character
+    if not ch then return nil end
+    local ok, list = pcall(function() return ch:GetChildren() end)
+    if ok and type(list) == "table" then
+      for _, t in ipairs(list) do
+        if t:IsA("Tool") and t:GetAttribute("WeaponId") ~= nil then
+          local s = t:GetAttribute("InventorySerial")
+          if s ~= nil then return s end
+        end
+      end
+    end
+    return nil
+  end
+
+  local function restoreWeapon(serial)
+    if not serial then return end
+    local ch = l.Character
+    if not ch then return end
+    local ok, list = pcall(function() return ch:GetChildren() end)
+    if ok and type(list) == "table" then
+      for _, t in ipairs(list) do
+        if t:IsA("Tool") and t:GetAttribute("WeaponId") ~= nil then return end
+      end
+    end
+    local equip = remoteNamed("EquipRequest")
+    if equip then pcall(function() equip:FireServer(serial) end) end
+  end
+
+  local function pressHotbarSlot(slot)
+    if type(slot) ~= "number" or slot < 1 or slot > 9 then return end
+    pcall(function()
+      local names = { "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine" }
+      local key = Enum.KeyCode[names[slot]]
+      local vim = game:GetService("VirtualInputManager")
+      vim:SendKeyEvent(true, key, false, game)
+      task.wait(0.06)
+      vim:SendKeyEvent(false, key, false, game)
+    end)
+  end
+
+  local function freeHotbarSlot()
+    local pd = getPlayerData()
+    local data = dataOf(pd)
+    if data and type(data.Hotbar) == "table" then
+      for slot = 2, 9 do
+        local v = data.Hotbar[slot]
+        if type(v) ~= "string" or v == "" then return slot end
+      end
+      return nil
+    end
+    local used = {}
+    for _, hs in ipairs(hotbarGuiItems()) do used[hs.slot] = true end
+    for slot = 2, 9 do
+      if not used[slot] then return slot end
+    end
+    return nil
+  end
+
+  local function findUseRemote()
+    local ok, res = pcall(function()
+      local rem = inventoryRemotes()
+      if not rem then return nil end
+      for _, node in ipairs(rem:GetChildren()) do
+        if node:IsA("RemoteEvent") then
+          local n = node.Name:lower()
+          if (n:find("use", 1, true) or n:find("consum", 1, true)) and not n:find("equip", 1, true) and not n:find("sell", 1, true) and not n:find("bind", 1, true) then
+            return node
+          end
+        end
+      end
+      return nil
+    end)
+    if ok then return res end
+    return nil
+  end
+
+  local function useConsumable(cand)
+    if state.busy or not cand then return false end
+    local ch, hum = getChar()
+    if not ch or not hum or hum.Health <= 0 then return false end
+    if ch:GetAttribute("IsDrinking") == true then return false end
+    local now = os.clock()
+    if cand.serial and state.usedSerial[cand.serial] and state.usedSerial[cand.serial] > now then return false end
+
+    state.busy = true
+    local prevWeapon = heldWeaponSerial()
+    local ok, result = pcall(function()
+      local id, serial = cand.id, cand.serial
+      local tool, held = findTool(id, serial)
+      if not tool and cand.tool and cand.tool.Parent ~= nil then tool, held = cand.tool, cand.held end
+      local equip = remoteNamed("EquipRequest")
+
+      if serial and equip and not (tool and held and tool.Parent == ch) then
+        pcall(function() equip:FireServer(serial) end)
+        local found, isHeld = waitForTool(id, serial, 0.45)
+        if found then tool, held = found, isHeld end
+      end
+
+      if not tool and serial then
+        local bind = remoteNamed("HotbarBindRequest")
+        if bind then
+          local slot = freeHotbarSlot()
+          local variants = { function() bind:FireServer(serial) end }
+          if slot then
+            variants[#variants + 1] = function() bind:FireServer(serial, slot) end
+            variants[#variants + 1] = function() bind:FireServer(slot, serial) end
+          end
+          for _, fn in ipairs(variants) do
+            pcall(fn)
+            local found, isHeld = waitForTool(id, serial, 0.25)
+            if found then tool, held = found, isHeld break end
+          end
+        end
+      end
+
+      if not tool and cand.slot then
+        pressHotbarSlot(cand.slot)
+        task.wait(0.2)
+        local found, isHeld = waitForTool(id, serial, 0.5)
+        if found then tool, held = found, isHeld end
+      end
+
+      if tool and tool.Parent ~= nil and not held and tool.Parent ~= ch then
+        if serial and equip then pcall(function() equip:FireServer(serial) end) end
+        pcall(function() hum:EquipTool(tool) end)
+        local found, isHeld = waitForTool(id, serial, 0.6)
+        if found then tool, held = found, isHeld end
+      end
+
+      local activated = false
+      if tool and tool.Parent ~= nil then
+        task.wait(0.12)
+        local chNow, humNow = getChar()
+        if not chNow or not humNow or humNow.Health <= 0 then return false end
+        if tool.Parent ~= chNow then
+          tool = nil
+        else
+          pcall(function()
+            if tool.Activate then tool:Activate() activated = true end
+          end)
+          local t0 = os.clock()
+          local sawEffect = false
+          while os.clock() - t0 < 0.45 do
+            local cur = l.Character
+            if cur and cur:GetAttribute("IsDrinking") == true then sawEffect = true end
+            if not tool.Parent then sawEffect = true break end
+            task.wait(0.06)
+          end
+          if activated and not sawEffect and tool.Parent then
+            pcall(function() tool:Activate() end)
+          end
+        end
+      end
+      if not activated and serial then
+        local useRem = findUseRemote()
+        if useRem then
+          local okFire = pcall(function() useRem:FireServer(serial) end)
+          if okFire then activated = true end
+        end
+      end
+      if not activated then return false end
+
+      local t1 = os.clock()
+      while os.clock() - t1 < 3 do
+        local cur = l.Character
+        local drinking = false
+        if cur then pcall(function() drinking = cur:GetAttribute("IsDrinking") == true end) end
+        if not drinking and (os.clock() - t1 > 0.5) then break end
+        task.wait(0.1)
+      end
+      if serial then state.usedSerial[serial] = os.clock() + 2 end
+      return true
+    end)
+    -- Always restore the weapon, even if the consume attempt failed after equipping the item.
+    if prevWeapon then pcall(restoreWeapon, prevWeapon) end
+    state.busy = false
+    return ok and result == true
+  end
+
+  local function tickHeal()
+    if C.HealEnabled ~= true then
+      state.healActive = false
+      return
+    end
+    local ch, hum = getChar()
+    if not ch or not hum or hum.Health <= 0 then
+      state.healActive = false
+      return
+    end
+    local maxH = (hum.MaxHealth and hum.MaxHealth > 0) and hum.MaxHealth or 100
+    local pct = (hum.Health / maxH) * 100
+    local startAt = math.clamp(tonumber(C.HealStart) or 50, 5, 95)
+    local stopAt = math.clamp(tonumber(C.HealStop) or 90, 10, 100)
+    if stopAt <= startAt then stopAt = math.min(100, startAt + 5) end
+    if pct >= stopAt then
+      state.healActive = false
+      return
+    end
+    if not state.healActive then
+      if pct > startAt then return end
+      state.healActive = true
+    end
+    if state.busy or ch:GetAttribute("IsDrinking") == true then return end
+    local now = os.clock()
+    if now - state.lastConsume < 0.9 then return end
+    if now - state.lastFind < 0.25 then return end
+    state.lastFind = now
+    local item = pickHealItem()
+    if not item then return end
+    state.lastConsume = now
+    useConsumable(item)
+  end
+
+  local function tickAutoItem()
+    if C.AutoItemEnabled ~= true then return end
+    if state.busy then return end
+    local now = os.clock()
+    if now < (state.autoItemAt or 0) then return end
+    local ch, hum = getChar()
+    if not ch or not hum or hum.Health <= 0 then return end
+    if ch:GetAttribute("IsDrinking") == true then return end
+    local item = pickAutoItem()
+    if not item then
+      state.autoItemAt = now + 1
+      return
+    end
+    local delay = math.clamp(tonumber(C.AutoItemDelay) or 5, 1, 60)
+    state.lastConsume = now
+    local used = useConsumable(item)
+    local finish = os.clock()
+    state.autoItemAt = finish + (used and delay or math.min(delay, 1))
+  end
+
+  local function tick()
+    tickHeal()
+    tickAutoItem()
+  end
+
+  KILL.spawn(function()
+    while task.wait(0.25) do
+      if C.HealEnabled == true or C.AutoItemEnabled == true then
+        pcall(tick)
+      else
+        state.healActive = false
+      end
+    end
+  end)
+
+  function Z.AutoHeal(on)
+    on = on and true or false
+    C.HealEnabled = on
+    state.healActive = false
+    if not on then state.lastConsume = -1e9 end
+    s()
+    j("HealEnabled", on)
+    notify("Auto Heal", on and "Activated (consumes healing items)" or "Deactivated")
+  end
+
+  function Z.AutoItem(on)
+    on = on and true or false
+    C.AutoItemEnabled = on
+    if not on then state.autoItemAt = 0 end
+    s()
+    j("AutoItemEnabled", on)
+    notify("Auto Item", on and "Activated (auto consumes items)" or "Deactivated")
+  end
+
+  AutoConsume = {
+    tick = tick,
+    use = useConsumable,
+    healItems = function() return listConsumables(true) end,
+    consumableItems = function() return listConsumables(false) end,
+    healValues = function()
+      local out = {}
+      for _, it in ipairs(listConsumables(true)) do out[#out + 1] = it.name end
+      return out
+    end,
+    consumableValues = function()
+      local out = {}
+      for _, it in ipairs(listConsumables(false)) do out[#out + 1] = it.name end
+      return out
+    end,
+    idForName = function(kind, name)
+      local onlyHeal = kind == "heal"
+      for _, it in ipairs(listConsumables(onlyHeal)) do
+        if it.name == name or it.id == name then return it.id end
+      end
+      return nil
+    end,
+    pickDisplay = function(kind, value)
+      local onlyHeal = kind == "heal"
+      local sel = pickSet(value)
+      local out = {}
+      for _, it in ipairs(listConsumables(onlyHeal)) do
+        if sel[it.id] or sel[it.name] then out[#out + 1] = it.name end
+      end
+      return out
+    end,
+    refresh = function()
+      state.meta = {}
+      state.registry = nil
+      state.registryTried = -1e9
+      state.pdModule = nil
+      state.pdTried = -1e9
+    end,
+  }
+  Z.AutoConsume = AutoConsume
+end
