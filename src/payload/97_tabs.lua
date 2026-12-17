@@ -1036,6 +1036,10 @@ c:Space()
 t.FpsBoost =c:Toggle({Title =("Boost FPS"),Desc =("Lower rendering quality and disable shadows/effects"),Value =C.FpsBoost ==true,Callback =
 function(v)Z.FpsBoost (v)
 end})
+c:Space()
+t.RenderReduce =c:Toggle({Title =("Reduce Rendering"),Desc =("Turn off shadows, post-effects, particles/emitters, terrain decorations and lighting outlines for max FPS"),Value =C.RenderReduce ==true,Callback =
+function(v)Z.RenderReduce (v)
+end})
 local wSec=f:Section({Title =("Weapon"),Box =true,BoxBorder =true,Opened =true})
 wSec:Paragraph({Title =("Auto Equip Weapon"),Desc =("Automatically re-equips a weapon from your Backpack when your hands are empty. Uses Inventory_Engine EquipRequest with EquipTool fallback.")})
 t.AutoEquipEnabled =wSec:Toggle({Title =("Auto Equip Weapon"),Desc =("Keep a weapon equipped automatically"),Value =C.AutoEquipEnabled ==true,Callback =

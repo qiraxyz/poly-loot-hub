@@ -283,7 +283,7 @@ if C.EspEntityEnabled and Z.EntityEsp then Z.EntityEsp (true)
 else
 j(("EspEntityEnabled"),false)
 end
-if (C.PerfMode or C.FpsBoost) and Z.PerfSync then pcall(Z.PerfSync)
+if (C.PerfMode or C.FpsBoost or C.RenderReduce) and Z.PerfSync then pcall(Z.PerfSync)
 end
 if C.AutoEquipEnabled and Z.AutoEquipWeapon then
   Z.AutoEquipWeapon (true)

@@ -108,8 +108,7 @@ local D={FlyEnabled =false;
 [("EspArrowR")]=90,EspArrowD =15000,BossSignPos ={},MenuW =0;
 [("EspEntityEnabled")]=false,EspEntityMob =true,EspEntityBoss =true,EspEntityHero =true,EspEntityPlayer =true,EspEntityDist =1000;
 [("MenuH")]=0,AutoHideMenu =false,AutoExec =false;
-[("AutoExecURL")]=("")}
-for f,c in pairs(D)do
+[("AutoExecURL")]=(""),RenderReduce =false}for f,c in pairs(D)do
 (getgenv())[f]=c
 end
 local

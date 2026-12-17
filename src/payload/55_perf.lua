@@ -37,6 +37,8 @@ local Perf do
     userQualitySaved = nil,
     hasQuality = false,
     hasUserQuality = false,
+    renderSaved = nil,
+    hasRender = false,
   }
 
   local function getLighting()
@@ -74,7 +76,7 @@ local Perf do
     local lgt = getLighting()
     if lgt then
       state.light = lgt
-      for _, key in ipairs({ "GlobalShadows", "EnvironmentDiffuseScale", "EnvironmentSpecularScale", "ShadowSoftness" }) do
+      for _, key in ipairs({ "GlobalShadows", "EnvironmentDiffuseScale", "EnvironmentSpecularScale", "ShadowSoftness", "Outlines" }) do
         local ok, val = pcall(function() return lgt[key] end)
         if ok then state.lightSaved[key] = val end
       end
@@ -83,7 +85,7 @@ local Perf do
     local ter = getTerrain()
     if ter then
       state.terrain = ter
-      for _, key in ipairs({ "WaterWaveSize", "WaterWaveSpeed", "WaterReflectance" }) do
+      for _, key in ipairs({ "WaterWaveSize", "WaterWaveSpeed", "WaterReflectance", "Decoration" }) do
         local ok, val = pcall(function() return ter[key] end)
         if ok then state.terrainSaved[key] = val end
       end
@@ -152,6 +154,25 @@ local Perf do
     end
   end
 
+  local function applyReduceExtra(on)
+    local lgt = state.light
+    if lgt then
+      if on then
+        pcall(function() lgt.Outlines = false end)
+      elseif state.lightSaved.Outlines ~= nil then
+        pcall(function() lgt.Outlines = state.lightSaved.Outlines end)
+      end
+    end
+    local ter = state.terrain
+    if ter then
+      if on then
+        pcall(function() ter.Decoration = false end)
+      elseif state.terrainSaved.Decoration ~= nil then
+        pcall(function() ter.Decoration = state.terrainSaved.Decoration end)
+      end
+    end
+  end
+
   local function disableEffect(inst)
     if not inst or state.effects[inst] ~= nil then return end
     local ok, val = pcall(function() return inst.Enabled end)
@@ -210,7 +231,7 @@ local Perf do
       local ok, list = pcall(function() return workspace:GetDescendants() end)
       if ok and type(list) == "table" then
         for i = 1, #list do
-          if state.emittersActive and C.PerfMode == true then
+          if state.emittersActive and (C.PerfMode == true or C.RenderReduce == true) then
             local inst = list[i]
             if inst and EMITTER_CLASSES[inst.ClassName] then
               disableEmitter(inst)
@@ -222,7 +243,7 @@ local Perf do
       state.emitterBusy = false
       if state.emitterDirty then
         state.emitterDirty = false
-        if state.emittersActive and C.PerfMode == true then
+        if state.emittersActive and (C.PerfMode == true or C.RenderReduce == true) then
           scanEmitters()
         end
       end
@@ -233,10 +254,10 @@ local Perf do
     if not inst then return end
     local cls = inst.ClassName
     if not cls then return end
-    if EFFECT_CLASSES[cls] and (C.PerfMode == true or C.FpsBoost == true) then
+    if EFFECT_CLASSES[cls] and (C.PerfMode == true or C.FpsBoost == true or C.RenderReduce == true) then
       disableEffect(inst)
     end
-    if EMITTER_CLASSES[cls] and C.PerfMode == true then
+    if EMITTER_CLASSES[cls] and (C.PerfMode == true or C.RenderReduce == true) then
       disableEmitter(inst)
     end
   end
@@ -294,6 +315,7 @@ local Perf do
     if state.snapped then
       applyLighting(false, false)
       applyTerrain(false)
+      applyReduceExtra(false)
     end
     if state.effectsActive then
       restoreTable(state.effects, "Enabled")
@@ -318,8 +340,9 @@ local Perf do
   end
 
   local function sync()
-    local perf = C.PerfMode == true
-    local boost = C.FpsBoost == true
+    local reduce = C.RenderReduce == true
+    local perf = C.PerfMode == true or reduce
+    local boost = C.FpsBoost == true or reduce
     if not perf and not boost then
       restoreAll()
       return
@@ -328,6 +351,7 @@ local Perf do
     snapshot()
     applyLighting(perf, boost)
     applyTerrain(perf)
+    applyReduceExtra(reduce)
 
     if perf or boost then
       if not state.effectsActive then
@@ -384,12 +408,23 @@ local Perf do
     notifyPerf("Boost FPS", on and "Activated (lowest quality, shadows off)" or "Deactivated (settings restored)")
   end
 
+  function Z.RenderReduce(on)
+    on = on and true or false
+    C.RenderReduce = on
+    s()
+    j("RenderReduce", on)
+    sync()
+    notifyPerf("Reduce Rendering", on and "Activated (shadows, effects, emitters and terrain decoration off)" or "Deactivated (settings restored)")
+  end
+
   function Z.PerfReset()
     C.PerfMode = false
     C.FpsBoost = false
+    C.RenderReduce = false
     restoreAll()
     j("PerfMode", false)
     j("FpsBoost", false)
+    j("RenderReduce", false)
   end
 
   function Z.PerfSync()
