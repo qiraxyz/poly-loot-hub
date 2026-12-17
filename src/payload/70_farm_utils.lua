@@ -99,6 +99,7 @@ end
 -- TweenService if we ever anchor the root during the dodge).
 local adTwId=0
 local adIsRedHitbox
+local adPsRestore,adPsHum,adPsBase
 -- nearest red hitbox around a point (used by dodge escape + hold)
 function adRedNear(pos,radius)
 if not radius or radius<=0 then
@@ -130,6 +131,7 @@ local
 function adCancelTween()
 adTwId=adTwId+1
 Z._adDashUntil =0
+adPsRestore()
 end
 local
 function adCFAt(base,dest,lookPos)
@@ -161,6 +163,16 @@ hrp.CFrame =destCF
 end
 return true
 end
+local adPsHum,adPsBase=nil,nil
+function adPsRestore()
+if adPsHum then pcall(
+function()
+if adPsHum.Parent then adPsHum.PlatformStand =adPsBase and true or false
+end
+end)
+adPsHum,adPsBase=nil,nil
+end
+end
 local
 function adTweenDodge(ch,hrp,awayPos,lookPos,minHold)
 local p0=hrp.CFrame
@@ -168,6 +180,7 @@ local total=Vector3.new(awayPos.X -p0.Position.X ,0,awayPos.Z -p0.Position.Z ).M
 if total<=1 then
 return
 end
+adPsRestore()
 adTwId=adTwId+1
 local myId=adTwId
 -- snap out of reach in the same frame so the hitbox never touches us
@@ -193,7 +206,9 @@ local hum=ch:FindFirstChildOfClass(("Humanoid"))
 -- to us; Fly already does this itself, so only touch it when not flying.
 local flying=C.FlyEnabled or hrp:FindFirstChildOfClass(("BodyVelocity"))~=nil
 local ps=hum and hum.PlatformStand
-if hum and not flying then pcall(
+if hum and not flying then
+adPsHum,adPsBase=hum,ps
+pcall(
 function()hum.PlatformStand =true
 end)
 end
@@ -230,12 +245,9 @@ t=t+I.Heartbeat :Wait()
 end
 if adTwId==myId then
 adTweenTo(ch,hrp,hrp.CFrame ,backPos,lookPos,backDur)
-if hum and not flying then pcall(
-function()hum.PlatformStand =ps and true or false
-end)
 end
-Z._adDashUntil =0
-end
+adPsRestore()
+if adTwId==myId then Z._adDashUntil =0 end
 end)
 end
 function Z.DodgeStep(hrp)
