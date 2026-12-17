@@ -11,7 +11,7 @@ local Y=I and I:WaitForChild(("Choice"),10)
 if not((E and Y))then
 return
 end
-local b,l=0,false E.OnClientEvent :Connect(
+local b,l=0,false KILL.track(E.OnClientEvent :Connect(
 function(c,I)
 if c~=("state")or type(I)~=("table")then
 return
@@ -48,5 +48,5 @@ function()pcall(
 function()Y:FireServer(("again"),V)
 end)
 end)
-end)
+end))
 end)

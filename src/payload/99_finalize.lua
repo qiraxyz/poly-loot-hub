@@ -20,15 +20,19 @@ local p=Instance.new (("Frame"))p.AnchorPoint =Vector2.new (1,0)p.Position =UDim
 (Instance.new (("UICorner"),p)).CornerRadius =UDim.new (0,6)
 local a=Instance.new (("UIPadding"))a.PaddingLeft =UDim.new (0,8)a.PaddingRight =UDim.new (0,8)a.PaddingTop =UDim.new (0,5)a.PaddingBottom =UDim.new (0,5)a.Parent =p
 local t=Instance.new (("TextLabel"))t.AutomaticSize =Enum.AutomaticSize .XY t.Size =UDim2.new (0,0,0,0)t.BackgroundTransparency =1 t.Font =Enum.Font .Code t.TextSize =13 t.RichText =true t.TextXAlignment =Enum.TextXAlignment .Left t.TextColor3 =Color3.new (1,1,1)t.Text =("")t.Parent =p
-local Z,j,P,L=false,nil,0,0 p.InputBegan :Connect(
+local Z,j,P,L,H=false,nil,0,0 KILL.track(p.InputBegan :Connect(
 function(f)
-if f.UserInputType ==Enum.UserInputType .MouseButton1 or f.UserInputType ==Enum.UserInputType .Touch then Z=true j=Vector2.new (f.Position .X ,f.Position .Y )P=p.AbsolutePosition .X +p.AbsoluteSize .X L=p.AbsolutePosition .Y f.Changed :Connect(
+if f.UserInputType ==Enum.UserInputType .MouseButton1 or f.UserInputType ==Enum.UserInputType .Touch then Z=true j=Vector2.new (f.Position .X ,f.Position .Y )P=p.AbsolutePosition .X +p.AbsoluteSize .X L=p.AbsolutePosition .Y
+if H then pcall(
+function()H:Disconnect()
+end)H=nil
+end H=f.Changed :Connect(
 function()
 if f.UserInputState ==Enum.UserInputState .End and Z then Z=false C[c],C[I]=D,M s()
 end
 end)
 end
-end)E.InputChanged :Connect(
+end))KILL.track(E.InputChanged :Connect(
 function(f)
 if Z and(j and((f.UserInputType ==Enum.UserInputType .MouseMovement or f.UserInputType ==Enum.UserInputType .Touch )))then
 local c=X.AbsoluteSize 
@@ -36,7 +40,7 @@ if c.X <1 or c.Y <1 then
 return
 end D=math.clamp ((((P+f.Position .X )-j.X ))/c.X ,.05,1)M=math.clamp ((((L+f.Position .Y )-j.Y ))/c.Y ,0,.95)p.Position =UDim2.new (D,0,M,0)
 end
-end)
+end))
 function o.refresh()
 local on=C[b]==true
 X.Enabled =on
@@ -92,7 +96,7 @@ end
 if not Z.Mobile then t.KW =od(("kw_keys"),("KeyWidgetX"),("KeyWidgetY"),.99,.35,("KeyWidget"),c)
 end
 end))()
-end E.InputBegan :Connect(
+end KILL.track(E.InputBegan :Connect(
 function(f,c)
 if c then
 return
@@ -154,7 +158,7 @@ end
 if I==C.CPBind and C.CPBind ~=("None")then
 local f=not C.CPEnabled j(("CPEnabled"),f)Z.Captain (f)
 end
-end)
+end))
 local
 function destroyNamedGui(name)
 local roots={}
@@ -371,6 +375,7 @@ destroyNamedGui (("kw_hud"));
 destroyNamedGui (("kw_keys"));
 destroyNamedGui (("FlyBtns"));
 destroyNamedGui (("kw_portal_arrows"));
+destroyNamedGui (("kw_portal_esp"));
 destroyNamedGui (("arveliohub_loading"));
 Z.Win =nil
 end)

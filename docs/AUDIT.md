@@ -27,13 +27,13 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 - All 5 `dist` outputs are obfuscated by `tools/obfuscate.py` with 2 wrapper layers (LZSS + RC4-style stream cipher + Base64 chunks + checksum + randomized identifiers). Wrapper uses `loadstring` with `load` fallback, is Lua 5.1/Luau compatible (Roblox executors and Luau `loadstring`), and decrypt-roundtrip + execution tests pass for all outputs.
 - All `src/payload/*.lua` modules must remain `latin-1` safe (ASCII-only recommended).
 
-### Untracked / Unused Files
-- `lib/SaveManager.luau` exists in the working tree as an untracked file and is not referenced by `src/manifest.json` or `tools/build.py`. Keep excluded from commits.
-- `dist/poly-test-example.lua` is an untracked Luau reference script (uses `+=` operators) used only as behavioral reference for Dungeon Event mechanics; keep excluded from commits and from Lua 5.5 compile checks.
+### Tracked but Unused Files
+- `lib/SaveManager.luau` is tracked in git but not referenced by `src/manifest.json` or `tools/build.py`. Keep it out of runtime wiring unless adopted.
+- `dist/poly-test-example.lua` is a tracked Luau reference script (uses `+=` operators) used only as behavioral reference for Dungeon Event mechanics; exclude it from Lua 5.5 compile checks.
 
 ### Combat & Movement (`src/payload/70_farm_utils.lua`)
 - **Anti Knockback**: Event-driven via `ChildAdded` (no `Heartbeat` polling).
-- **Auto Dodge**: Listens to `workspace.DescendantAdded` and `Mob`/`Combatant` parts (`Transparency < 0.95`), auto-calculates radius, dashes behind enemy back with left/right wall-raycast fallback (`Z.DodgeStep` via Fly movers when flying, `AssemblyLinearVelocity` when on foot).
+- **Auto Dodge**: Listens to `workspace.DescendantAdded` and `Mob`/`Combatant` parts (`Transparency < 0.95`), auto-calculates radius, tweens `HumanoidRootPart.CFrame` behind enemy back with left/right wall-raycast fallback, then tweens back toward the enemy (`adTweenDodge`/`adTweenTo`; Fly `Z.DodgeStep` returns zero velocity + look CFrame so BodyVelocity/BodyGyro don't fight the tween).
 - **Magnet Auto Farm**:
   - Target locking (`mfTarget`) avoids frame-by-frame target oscillation on far mobs (`MagnetRadius` up to `5000`).
   - Filters out `Workspace.RuntimeMounts` and uses `Model:GetPivot().Position` fallback when `HumanoidRootPart` is streamed out (`StreamingEnabled = true`).
@@ -41,11 +41,10 @@ Scope: `README.md`, `src/manifest.json`, `src/loader_entry.lua`, `src/payload/*.
 
 ### Static Verification Checklist
 - `python tools/build.py` — builds all 5 `dist/arveliohub_*.lua` files cleanly.
-- `validate_syntax.py` (Lua 5.5 compile check) — all modules and `dist/` files compile with zero syntax errors.
-- `obsidian_adapter_test.lua` — Obsidian UI adapter smoke test passes.
-- `config_manager_test.lua` - Config save/load/overwrite/delete/autoload runtime test passes.
+- Lua compile check (`load()` under Lua 5.5) — all 24 modules, the bundled payload, `lib/loader.lua`, and `src/loader_entry.lua` compile with zero syntax errors.
+- Obfuscated `dist/` outputs decrypt and execute to the payload (host-side run stops only at the missing `game` global, which is expected outside Roblox).
 - Config-backed dropdowns (`CastPick`, `MagnetPick`, `MagnetMode`, `DGDungeon`, `DEDungeon`) are registered on `t` and synced in `Z.Restore()`; `Z.PickMap`/`Z.PickArray` normalize map and legacy array pick tables, and `cfgApply`/`cfgSave` normalize `CastPick`/`MagnetPick` and deep-copy config values.
-- `HEAD` check on all 5 raw GitHub `dist/arveliohub_*.lua` URLs — HTTP 200.
+- Kill-switch coverage: every long-lived connection is registered through `KILL.track` (`20_hud`, `55_perf`, `70_farm_utils`, `80_movement`, `90_vex`, `91_captain_blackpowder`, `92_dark_dungeon`, `94_dungeon_retry`, `97_tabs`, `99_finalize`), so `Z.Kill()` disconnects keybinds, GUI drag handlers, remote listeners, and stepping hooks.
 
 ### Dungeon Reorganization
 - Removed `93_pumpkin_dungeon.lua` and `"Dungeon Pumpkin"` category.

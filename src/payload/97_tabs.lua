@@ -1148,7 +1148,7 @@ function p(f,I)
 local E=c.kw_loot E.items [f]=((tonumber(E.items [f])or 0))+I l=true
 end pcall(
 function()
-local f=((F:WaitForChild(("Reward_Engine"),30)):WaitForChild(("Remotes"),30)):WaitForChild(("ShowRewardPopup"),30)f.OnClientEvent :Connect(
+local f=((F:WaitForChild(("Reward_Engine"),30)):WaitForChild(("Remotes"),30)):WaitForChild(("ShowRewardPopup"),30)KILL.track(f.OnClientEvent :Connect(
 function(f)
 if type(f)~=("table")then
 return
@@ -1167,10 +1167,10 @@ end
 end
 end
 end
-end)
+end))
 end)pcall(
 function()
-local f=((F:WaitForChild(("UI_Engine"),30)):WaitForChild(("Remotes"),30)):WaitForChild(("NewItemPickup"),30)f.OnClientEvent :Connect(
+local f=((F:WaitForChild(("UI_Engine"),30)):WaitForChild(("Remotes"),30)):WaitForChild(("NewItemPickup"),30)KILL.track(f.OnClientEvent :Connect(
 function(f)
 if type(f)~=("table")then
 return
@@ -1186,7 +1186,7 @@ if E>0 then p(f,E)M(X,f,E)
 end
 end
 end
-end)
+end))
 end)
 local s,a=nil,0
 while task.wait (1)do

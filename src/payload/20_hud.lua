@@ -4,11 +4,11 @@ local f=("BottomLeft")
 local c,E=pcall(
 function()
 local c=game:GetService(("VirtualUser"))
-local E=game:GetService(("CoreGui"))l.Idled :Connect(
+local E=game:GetService(("CoreGui"))KILL.track(l.Idled :Connect(
 function()pcall(
 function()c:CaptureController()c:ClickButton2(Vector2.new (0,0))
 end)
-end)
+end))
 local Y={TopLeft ={Vector2.new (0,0);
 UDim2.new (0,8,0,8)},TopRight ={Vector2.new (1,0),UDim2.new (1,-8,0,8)};
 [("BottomLeft")]={Vector2.new (0,1),UDim2.new (0,8,1,-8)},BottomRight ={Vector2.new (1,1);

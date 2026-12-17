@@ -46,15 +46,15 @@ end
 local
 function c(c,I,E)
 local Y=Instance.new (("TextButton"))Y.Size =UDim2.fromOffset (64,64)Y.Position =UDim2.new (1,-90,.5,I)Y.BackgroundColor3 =Color3.fromRGB (30,30,36)Y.BackgroundTransparency =.25 Y.TextColor3 =Color3.new (1,1,1)Y.TextSize =30 Y.Font =Enum.Font .GothamBold Y.Text =c Y.AutoButtonColor =true Y.Parent =f
-local F=Instance.new (("UICorner"))F.CornerRadius =UDim.new (0,14)F.Parent =Y Y.InputBegan :Connect(
+local F=Instance.new (("UICorner"))F.CornerRadius =UDim.new (0,14)F.Parent =Y KILL.track(Y.InputBegan :Connect(
 function(f)
 if f.UserInputType ==Enum.UserInputType .Touch or f.UserInputType ==Enum.UserInputType .MouseButton1 then x.btn =E
 end
-end)Y.InputEnded :Connect(
+end))KILL.track(Y.InputEnded :Connect(
 function(f)
 if((f.UserInputType ==Enum.UserInputType .Touch or f.UserInputType ==Enum.UserInputType .MouseButton1 ))and x.btn ==E then x.btn =0
 end
-end)
+end))
 end c(("▲"),-72,1)c(("▼"),8,-1)x.gui =f
 end
 local
@@ -71,7 +71,7 @@ end n()x.active =true
 if C.AntiKnockbackEnabled then pcall(i,false)pcall(j,("AntiKnockbackEnabled"),false)
 end pcall(
 function()F.PlatformStand =true
-end)x.bg =Instance.new (("BodyGyro"),Y)x.bg .P =90000 x.bg .MaxTorque =Vector3.new (9000000000,9000000000,9000000000)x.bg .CFrame =Y.CFrame x.bv =Instance.new (("BodyVelocity"),Y)x.bv .Velocity =Vector3.zero x.bv .MaxForce =Vector3.new (9000000000,9000000000,9000000000)x.mkButtons ()x.up =E.InputBegan :Connect(
+end)x.bg =Instance.new (("BodyGyro"),Y)x.bg .P =90000 x.bg .MaxTorque =Vector3.new (9000000000,9000000000,9000000000)x.bg .CFrame =Y.CFrame x.bv =Instance.new (("BodyVelocity"),Y)x.bv .Velocity =Vector3.zero x.bv .MaxForce =Vector3.new (9000000000,9000000000,9000000000)x.mkButtons ()x.up =KILL.track(E.InputBegan :Connect(
 function(f,c)
 if c then
 return
@@ -80,13 +80,13 @@ if f.KeyCode ==Enum.KeyCode .E then x.vertical =1
 end
 if f.KeyCode ==Enum.KeyCode .Q then x.vertical =-1
 end
-end)x.down =E.InputEnded :Connect(
+end))x.down =KILL.track(E.InputEnded :Connect(
 function(f)
 if f.KeyCode ==Enum.KeyCode .E and x.vertical ==1 then x.vertical =0
 end
 if f.KeyCode ==Enum.KeyCode .Q and x.vertical ==-1 then x.vertical =0
 end
-end)KILL.spawn(
+end))KILL.spawn(
 function()
 while x.active do I.RenderStepped :Wait()
 local f=l.Character 
@@ -156,11 +156,10 @@ if I then b=I
 end
 end
 end
-if Z._adDashUntil and os.clock()<Z._adDashUntil and Z.DodgeStep then
+if Z._adDashUntil and os.clock()<Z._adDashUntil then
 local df,dl=Z.DodgeStep (c)
-if df then o=df
+o=df or Vector3.zero
 if dl then b=dl
-end
 end
 end
 if V~=x.walking then x.walking =V pcall(
@@ -195,7 +194,7 @@ end
 if f then k()
 else B()
 end
-end l.CharacterAdded :Connect(
+end KILL.track(l.CharacterAdded :Connect(
 function(f)task.wait (.5)
 if C.FlyEnabled then k()
 end
@@ -206,7 +205,7 @@ end
 end
 if C.AntiKnockbackEnabled then T()
 end
-end)
+end))
 local
 function W(c)
 if K.speed then K.speed :Disconnect()K.speed =nil
@@ -215,13 +214,13 @@ local E=l.Character
 local Y=E and E:FindFirstChildOfClass(("Humanoid"))
 if c then
 if Y then Y.WalkSpeed =C.WalkSpeed 
-end K.speed =I.Stepped :Connect(
+end K.speed =KILL.track(I.Stepped :Connect(
 function()
 local f=l.Character 
 local c=f and f:FindFirstChildOfClass(("Humanoid"))
 if c and c.WalkSpeed ~=C.WalkSpeed then c.WalkSpeed =C.WalkSpeed 
 end
-end)f:Notify({Title =("Speed"),Content =("Walk speed: %d"):format(C.WalkSpeed );
+end))f:Notify({Title =("Speed"),Content =("Walk speed: %d"):format(C.WalkSpeed );
 [("Duration")]=2})
 else
 if Y then Y.WalkSpeed =16

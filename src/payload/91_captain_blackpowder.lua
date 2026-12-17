@@ -566,7 +566,7 @@ local f=F:WaitForChild(("UI_Engine"),30)
 local c=f and f:WaitForChild(("Remotes"),30)
 return c and c:WaitForChild(("NewItemPickup"),30)
 end)
-if f and c then c.OnClientEvent :Connect(
+if f and c then KILL.track(c.OnClientEvent :Connect(
 function(f)
 if type(f)~=("table")then
 return
@@ -576,7 +576,7 @@ else
 for f,c in pairs(f)do D(c)
 end
 end
-end)
+end))
 end
 end)
 end
@@ -584,10 +584,10 @@ if f.conn then
 return
 end
 local c=X()
-if c then f.conn =c.OnClientEvent :Connect(
+if c then f.conn =KILL.track(c.OnClientEvent :Connect(
 function(c,I,E)f.reply ={ok =c==true,why =E}
 local Y=c
-end)
+end))
 end
 end
 local

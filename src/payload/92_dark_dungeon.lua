@@ -277,7 +277,7 @@ local c=f and f:WaitForChild(("Remotes"),10)
 local Y=c and c:WaitForChild(("Scene"),10)
 if not Y then
 return
-end Y.OnClientEvent :Connect(
+end KILL.track(Y.OnClientEvent :Connect(
 function(f,c)c=type(c)==("table")and c or{}
 if f==("arrive")or f==("left")or f==("failed")or f==("exit")or f==("descend")then o()
 elseif f==("room")then E.lock ,E.openAt ,E.reachedAt =nil,nil,nil
@@ -290,7 +290,7 @@ end
 end
 elseif f==("wayout")then E.wayOut =true
 end
-end)
+end))
 end)
 return{applyDarkFarm =y,dkClampH =c}
 end))()Yd=c.applyDarkFarm Fd=c.dkClampH 
@@ -670,9 +670,9 @@ local M=I.flat and(Vector3.new (I.pos .X -V.X ,0,I.pos .Z -V.Z )).Magnitude or((
 end
 end
 end
-end t.conn =I.RenderStepped :Connect(
+end t.conn =KILL.track(I.RenderStepped :Connect(
 function()pcall(H)
-end)
+end))
 function Z.PortalEsp(f)C.EspPortals =f and true or false s()
 if not C.EspPortals then pcall(D)
 end j(("EspPortals"),C.EspPortals )

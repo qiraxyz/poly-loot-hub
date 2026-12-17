@@ -9,7 +9,7 @@ for f,c in pairs(K.fo )do
 if c then E=true break
 end
 end
-if E and not K.fnc then K.fnc =I.Stepped :Connect(
+if E and not K.fnc then K.fnc =KILL.track(I.Stepped :Connect(
 function()
 local f=l.Character 
 if f then
@@ -18,7 +18,7 @@ if c:IsA(("BasePart"))and c.CanCollide then c.CanCollide =false
 end
 end
 end
-end)
+end))
 elseif not E and K.fnc then K.fnc :Disconnect()K.fnc =nil
 end
 end
@@ -93,67 +93,86 @@ end f:Notify({Title =("Anti Knockback");
 [("Duration")]=2})
 end
 end
-local adDashId=0
+-- Auto Dodge motion: tween HumanoidRootPart CFrame out of reach, then tween back
+-- toward the enemy. Manual CFrame lerp instead of TweenService because the HRP is
+-- unanchored and TweenService fights character physics (ponytail: swap to
+-- TweenService if we ever anchor the root during the dodge).
+local adTwId=0
 local
-function adDashTo(ch,hrp,dest,lookPos)
-adDashId=adDashId+1
-local myId=adDashId
-local p0=hrp.Position
-local total=Vector3.new(dest.X -p0.X ,0,dest.Z -p0.Z ).Magnitude
+function adCancelTween()
+adTwId=adTwId+1
+Z._adDashUntil =0
+end
+local
+function adCFAt(base,dest,lookPos)
+if not lookPos then
+return base -base.Position +dest
+end
+return CFrame.lookAt(dest,Vector3.new(lookPos.X ,dest.Y ,lookPos.Z ))
+end
+local
+function adTweenTo(ch,hrp,fromCF,dest,lookPos,dur)
+local myId=adTwId
+local hum=ch:FindFirstChildOfClass(("Humanoid"))
+local destCF=adCFAt(fromCF,dest,lookPos)
+local t=0
+local a=0
+repeat
+if adTwId~=myId or not C.AutoDodgeEnabled or not hrp.Parent or not ch.Parent or(hum and hum.Health <=0)then
+return false
+end
+hrp.CFrame =fromCF:Lerp(destCF,a)
+hrp.AssemblyLinearVelocity =Vector3.zero
+local dt=I.RenderStepped :Wait()
+t=t+dt
+a=math.min(t/dur,1)
+a=a*a*(3-2*a)
+until a>=1
+if adTwId==myId and hrp.Parent then
+hrp.CFrame =destCF
+end
+return true
+end
+local
+function adTweenDodge(ch,hrp,awayPos,lookPos)
+local p0=hrp.CFrame
+local total=Vector3.new(awayPos.X -p0.Position.X ,0,awayPos.Z -p0.Position.Z ).Magnitude
 if total<=1 then
 return
 end
-local dur=math.clamp(total/60,.08,.22)
-if C.FlyEnabled or hrp:FindFirstChildOfClass(("BodyVelocity"))then
-Z._adDashDest =dest
-Z._adDashLook =lookPos
-Z._adDashUntil =os.clock()+dur
-return
+adTwId=adTwId+1
+local myId=adTwId
+-- snap out of reach in the same frame so the hitbox never touches us
+local awayCF=adCFAt(p0,awayPos,lookPos)
+hrp.CFrame =awayCF
+hrp.AssemblyLinearVelocity =Vector3.zero
+local backPos
+if lookPos then
+local flat=Vector3.new(p0.Position.X -lookPos.X ,0,p0.Position.Z -lookPos.Z )
+local backDist=math.clamp((tonumber(C.AutoDodgeDist)or 12)*.5,4,10)
+backPos=flat.Magnitude >.5 and(Vector3.new(lookPos.X ,awayPos.Y ,lookPos.Z )+flat.Unit *backDist)or awayPos
+else
+backPos=p0.Position
 end
+local backDur=math.clamp((awayPos -backPos).Magnitude/90,.06,.16)
+Z._adDashLook =lookPos
+Z._adDashUntil =os.clock()+backDur+.15
 KILL.spawn(
 function()
-local elapsed=0
-local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
-local spd=math.clamp(total/dur,24,55)
-while elapsed<dur do
-if adDashId~=myId or not C.AutoDodgeEnabled or not hrp.Parent or not ch.Parent or(hum and hum.Health <=0)then
-break
-end
-local dt=I.Heartbeat :Wait()
-elapsed=elapsed+dt
-local p=hrp.Position
-local dx,dz=dest.X -p.X ,dest.Z -p.Z
-local rem=math.sqrt(dx*dx+dz*dz)
-if rem<=1 then
-break
-end
-hrp.AssemblyLinearVelocity =Vector3.new((dx/rem)*spd,hrp.AssemblyLinearVelocity .Y ,(dz/rem)*spd)
-end
-if adDashId==myId and hrp.Parent then
-hrp.AssemblyLinearVelocity =Vector3.new(0,hrp.AssemblyLinearVelocity .Y ,0)
-if lookPos then
-local p=hrp.Position
-hrp.CFrame =CFrame.lookAt(p,Vector3.new(lookPos.X ,p.Y ,lookPos.Z ))
-end
-end
+adTweenTo(ch,hrp,awayCF,backPos,lookPos,backDur)
+if adTwId==myId then Z._adDashUntil =0 end
 end)
 end
 function Z.DodgeStep(hrp)
-local dest=Z._adDashDest
-if not dest or os.clock()>=(Z._adDashUntil or 0)or not hrp or not hrp.Parent then
+if not hrp or not hrp.Parent or os.clock()>=(Z._adDashUntil or 0)then
 return nil
 end
-local p=hrp.Position
 local look=Z._adDashLook
-local lookCF=look and CFrame.lookAt(p,Vector3.new(look.X ,p.Y ,look.Z ))or nil
-local dx,dz=dest.X -p.X ,dest.Z -p.Z
-local rem=math.sqrt(dx*dx+dz*dz)
-if rem<=1 then
-Z._adDashUntil =0
-return Vector3.zero,lookCF
+if not look then
+return Vector3.zero,nil
 end
-local spd=math.clamp(rem*12,24,55)
-return Vector3.new((dx/rem)*spd,0,(dz/rem)*spd),lookCF
+local p=hrp.Position
+return Vector3.zero,CFrame.lookAt(p,Vector3.new(look.X ,p.Y ,look.Z ))
 end
 do
 local adConns={}
@@ -290,6 +309,9 @@ local cd=math.clamp(tonumber(C.AutoDodgeCooldown)or .8,.2,3)
 if now-adLast<cd then
 return
 end
+if adTwId~=0 and os.clock()<(Z._adDashUntil or 0)then
+return
+end
 local ch=l.Character
 local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
 local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
@@ -323,7 +345,7 @@ Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-(back*.75+right*.65)*dist,
 for _,cand in ipairs(candidates)do
 local dest,step,mag=adTryStep(hrp,p,cand,excl)
 if dest and step>=math.min(4,mag*.5)then
-adDashTo(ch,hrp,dest,threatPos)
+adTweenDodge(ch,hrp,dest,threatPos)
 return
 end
 end
@@ -331,7 +353,7 @@ end
 end
 local dir=(d2<.01)and hrp.CFrame .RightVector or(Vector3.new(dx,0,dz)).Unit
 local dest,step=adTryStep(hrp,p,p+dir*dist,excl)
-if dest and step>1 then adDashTo(ch,hrp,dest,nil)
+if dest and step>1 then adTweenDodge(ch,hrp,dest,nil)
 end
 end
 local
@@ -395,6 +417,7 @@ end
 local
 function adSet(v)
 adClearConns()
+adCancelTween()
 C.AutoDodgeEnabled =v and true or false
 s()
 if C.AutoDodgeEnabled then
@@ -595,13 +618,13 @@ local
 function Q(c)
 if K.inf then K.inf :Disconnect()K.inf =nil
 end C.InfJumpEnabled =c s()
-if c then K.inf =E.JumpRequest :Connect(
+if c then K.inf =KILL.track(E.JumpRequest :Connect(
 function()
 local f=l.Character 
 local c=f and f:FindFirstChildOfClass(("Humanoid"))
 if c then c:ChangeState(Enum.HumanoidStateType .Jumping )
 end
-end)f:Notify({Title =("Inf Jump"),Content =("Activated");
+end))f:Notify({Title =("Inf Jump"),Content =("Activated");
 [("Duration")]=2})
 else f:Notify({Title =("Inf Jump");
 [("Content")]=("Deactivated");
@@ -616,7 +639,7 @@ if K.noclip then K.noclip :Disconnect()K.noclip =nil
 end
 if c and(not E and K.locked ())then K.deny (("Noclip"),("NoclipEnabled"))c=false
 end C.NoclipEnabled =c s()
-if c then K.noclip =I.Stepped :Connect(
+if c then K.noclip =KILL.track(I.Stepped :Connect(
 function()
 local f=l.Character 
 if f then
@@ -625,7 +648,7 @@ if c:IsA(("BasePart"))and c.CanCollide then c.CanCollide =false
 end
 end
 end
-end)f:Notify({Title =("Noclip");
+end))f:Notify({Title =("Noclip");
 [("Content")]=("Activated");
 [("Duration")]=2})
 else f:Notify({Title =("Noclip");

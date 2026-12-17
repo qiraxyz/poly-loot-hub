@@ -58,7 +58,7 @@ local c=f and f:WaitForChild(("Remotes"),10)
 local I=c and c:WaitForChild(("MageBossFX"),10)
 if not I then
 return
-end I.OnClientEvent :Connect(
+end KILL.track(I.OnClientEvent :Connect(
 function(f,c)pcall(
 function()
 if f==("Starfall")and type(c)==("table")then S.sf .on =true S.sf .retreat =false S.sf .startedAt =tonumber(c.startedAt )or workspace:GetServerTimeNow()S.sf .channel =tonumber(c.channel )or 5 S.sf .wr =tonumber(c.wardRadius )or 6.5 S.sf .center =(typeof(c.center )==("Vector3"))and c.center or nil
@@ -72,7 +72,7 @@ end S.sf .wards =f
 elseif f==("StarfallCancel")or f==("StarfallImpact")or f==("Cleanup")then S.sf .on ,S.sf .retreat =false,false
 end
 end)
-end)
+end))
 end)
 function S.Starfall()
 if not S.sf .on then
@@ -296,7 +296,7 @@ local c=f and f:WaitForChild(("Remotes"),10)
 local E=c and c:WaitForChild(("MageRift"),60)
 if not E then
 return
-end E.OnClientEvent :Connect(
+end KILL.track(E.OnClientEvent :Connect(
 function(f,c)
 if f~=("summon")or type(c)~=("table")or c.ok ~=false then
 return
@@ -310,7 +310,7 @@ local Y={room =("Rift rejected: no flat open ground here (moving and retrying)")
 [("busy")]=("Rift rejected: busy")}I.reason ,I.reasonAt =E,os.clock ()
 if E==("room")then I.needMove =true
 end g(Y[E]or(("Rift rejected: ")..E))
-end)
+end))
 end)
 function S.held(f,c)
 for f,I in ipairs(f:GetChildren())do
@@ -573,11 +573,11 @@ local D=Y and Y:FindFirstChild(("HotbarBindRequest"))
 local M=nil
 local p={}
 for f,c in ipairs({b,D})do
-if c then p[#p+1]=c.OnClientEvent :Connect(
+if c then p[#p+1]=KILL.track(c.OnClientEvent :Connect(
 function(f)
 if type(f)==("string")then M=f
 end
-end)
+end))
 end
 end
 local s=V or S.slotOf (d)
