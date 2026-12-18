@@ -93,9 +93,16 @@ end f:Notify({Title =("Anti Knockback");
 [("Duration")]=2})
 end
 end
--- Auto Dodge motion: velocity dash behind/away from the attacking mob (Fly mode
--- routes the velocity through Z.DodgeStep in 80_movement.lua).
+-- Auto Dodge: threat-driven escape solver.
+-- Threats: (1) the game's own AttackBoxTelegraph parts (exact box, ~0.4 s before
+-- impact), (2) mob _State combat transitions predicted from Animal_Engine.Config
+-- (AttackHitbox / AttackRange / AttackWindupSeconds / TongueRange), (3) red or
+-- telegraph-named FX parts as a fallback. The solver samples a ring of directions
+-- and picks the one outside every live box, unblocked and with ground under it.
+-- Motion is a velocity burst (routed through Z.DodgeStep while Fly is active).
+local adGen=0
 local adDashId=0
+local adLast=0
 local
 function adDashTo(ch,hrp,dest,lookPos)
 adDashId=adDashId+1
@@ -103,33 +110,33 @@ local myId=adDashId
 local p0=hrp.Position
 local total=Vector3.new(dest.X -p0.X ,0,dest.Z -p0.Z ).Magnitude
 if total<=1 then
-return
+return false
 end
-local dur=math.clamp(total/60,.08,.22)
+local dur=math.clamp(total/80,.08,.18)
+local cap=math.clamp(total/dur,45,80)
 if C.FlyEnabled or hrp:FindFirstChildOfClass(("BodyVelocity"))then
 Z._adDashDest =dest
 Z._adDashLook =lookPos
 Z._adDashUntil =os.clock()+dur
-return
+return true
 end
 KILL.spawn(
 function()
 local elapsed=0
 local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
-local spd=math.clamp(total/dur,24,55)
 while elapsed<dur do
 if adDashId~=myId or not C.AutoDodgeEnabled or not hrp.Parent or not ch.Parent or(hum and hum.Health <=0)then
-break
+return
 end
 local dt=I.Heartbeat :Wait()
 elapsed=elapsed+dt
 local p=hrp.Position
 local dx,dz=dest.X -p.X ,dest.Z -p.Z
 local rem=math.sqrt(dx*dx+dz*dz)
-if rem<=1 then
-break
+if rem<=1 then break
 end
-hrp.AssemblyLinearVelocity =Vector3.new((dx/rem)*spd,hrp.AssemblyLinearVelocity .Y ,(dz/rem)*spd)
+local v=math.clamp(rem/math.max(dur-elapsed,.05),cap*.5,cap)
+hrp.AssemblyLinearVelocity =Vector3.new((dx/rem)*v,hrp.AssemblyLinearVelocity .Y ,(dz/rem)*v)
 end
 if adDashId==myId and hrp.Parent then
 hrp.AssemblyLinearVelocity =Vector3.new(0,hrp.AssemblyLinearVelocity .Y ,0)
@@ -139,6 +146,7 @@ hrp.CFrame =CFrame.lookAt(p,Vector3.new(lookPos.X ,p.Y ,lookPos.Z ))
 end
 end
 end)
+return true
 end
 function Z.DodgeStep(hrp)
 local dest=Z._adDashDest
@@ -154,13 +162,17 @@ if rem<=1 then
 Z._adDashUntil =0
 return Vector3.zero,lookCF
 end
-local spd=math.clamp(rem*12,24,55)
+local spd=math.clamp(rem*14,45,80)
 return Vector3.new((dx/rem)*spd,0,(dz/rem)*spd),lookCF
 end
 do
 local adConns={}
-local adLast=0
+local adThreats={}
+local adCombat={ATTACK=true,LEAP=true,DASH=true,KNOCKBACK=true,CHARGE=true,SLAM=true,CAST=true,SPIT=true,WINDUP=true,STOMP=true,SWIPE=true}
 local adVfx={("telegraph"),("aoe"),("danger"),("warning"),("hitbox"),("slam"),("shockwave"),("meteor"),("strike"),("laser"),("beam"),("circle"),("ring"),("slash"),("blast")}
+local adCfgMod=nil
+local adCfgAt=0
+local adRows={}
 local
 function adClearConns()
 for _,cn in ipairs(adConns)do pcall(
@@ -176,241 +188,358 @@ end
 return cn
 end
 local
-function adIsRedHitbox(obj)
-if not obj or not obj:IsA(("BasePart"))then
-return false
-end
-if obj.Transparency >=.95 or obj.Size .Magnitude <1.5 then
-return false
-end
-local ch=l.Character
-if ch and obj:IsDescendantOf(ch)then
-return false
-end
-local col=obj.Color
-local isRed=col.R >.55 and col.G <.45 and col.B <.45
-if isRed and not obj.CanCollide then
-return true
-end
-if obj:GetAttribute(("CobraVFXKind"))~=nil or obj:GetAttribute(("Hitbox"))~=nil or obj:GetAttribute(("Damage"))~=nil then
-return true
-end
-local nm=string.lower(obj.Name)
-for _,kw in ipairs(adVfx)do
-if string.find(nm,kw,1,true)then
-return true
-end
-end
-return false
-end
-local
-function adGetRoot(model)
-if not model then
-return nil,nil
-end
-local hum=model:IsA(("Humanoid"))and model or model:FindFirstChildOfClass(("Humanoid"))
-local m=hum and hum.Parent or model
-local root=(m and(m:FindFirstChild(("HumanoidRootPart"))or(m:IsA(("Model"))and m.PrimaryPart)))or nil
-return m,root,hum
-end
-local
-function adIsAlive(m,hum)
-if not m or not m.Parent or m==l.Character then
-return false
-end
-if c:GetPlayerFromCharacter(m)then
-return false
-end
-local hp=tonumber(m:GetAttribute(("Health")))
-if(hp and hp<=0)or m:GetAttribute(("_Dying"))or(hum and hum.Health <=0)then
-return false
-end
-return true
-end
-local
-function adFindEnemyForHitbox(obj)
-local cur=obj.Parent
-while cur and cur~=workspace do
-if b:HasTag(cur,("Mob"))or b:HasTag(cur,("Combatant"))then
-local m,root,hum=adGetRoot(cur)
-if root and adIsAlive(m,hum)then
-return m,root
-end
-end
-cur=cur.Parent
-end
-local pos=obj.Position
-local bestRoot,bestM,bestD2=nil,nil,25*25
-for _,tag in ipairs({("Mob"),("Combatant")})do
-for _,item in ipairs(b:GetTagged(tag))do
-local m,root,hum=adGetRoot(item)
-if root and adIsAlive(m,hum)then
-local d=root.Position -pos
-local d2=d.X *d.X +d.Z *d.Z
-if d2<bestD2 then bestD2=d2 bestRoot=root bestM=m
-end
-end
-end
-end
-return bestM,bestRoot
-end
-local
-function adGetHitboxDist(model,root,hitboxPart)
-local half=root and(math.max(root.Size .X ,root.Size .Z )*.5)or 2
-if model and model:IsA(("Model"))then
-local ok,ext=pcall(model.GetExtentsSize,model)
-if ok and typeof(ext)==("Vector3")then half=math.max(half,math.max(ext.X ,ext.Z )*.5)
-end
-end
-local hbR=hitboxPart and(tonumber(hitboxPart:GetAttribute(("Radius")))or(math.max(hitboxPart.Size .X ,hitboxPart.Size .Z )*.5))or 0
-local detectR=math.max(tonumber(C.AutoDodgeRadius)or 18,hbR+4,half+6)
-local behindD=math.max(tonumber(C.AutoDodgeDist)or 12,half+hbR+3)
-return detectR,math.clamp(behindD,4,40),hbR
-end
-local
-function adTryStep(hrp,p,targetPos,excl)
-local delta=Vector3.new(targetPos.X -p.X ,0,targetPos.Z -p.Z )
-local mag=delta.Magnitude
-if mag<=1 then
+function adRow(sp)
+if type(sp)~=("string")or sp==("")then
 return nil
 end
-local dir=delta/mag
+local row=adRows[sp]
+if row~=nil then
+return row or nil
+end
+if adCfgMod==nil or(adCfgMod==false and os.clock()-adCfgAt>2)then
+local ok,mod=pcall(
+function()
+local ae=F:FindFirstChild(("Animal_Engine"))
+local cfg=ae and ae:FindFirstChild(("Config"))
+if cfg and cfg:IsA(("ModuleScript"))then
+return require(cfg)
+end
+return nil
+end)
+adCfgMod=ok and mod or false
+adCfgAt=os.clock()
+end
+if not adCfgMod then
+return nil
+end
+row=false
+if adCfgMod then
+local ok,res=pcall(
+function()return adCfgMod.Get and adCfgMod.Get(sp)
+end)
+if ok and type(res)==("table")then row=res
+end
+end
+adRows[sp]=row
+return row or nil
+end
+local
+function adInBox(pos,cf,size,pad)
+local r=cf:PointToObjectSpace(pos)
+return math.abs(r.X)<=size.X *.5+pad and math.abs(r.Y)<=size.Y *.5+pad and math.abs(r.Z)<=size.Z *.5+pad
+end
+local
+function adSetThreat(inst,t)
+local old=adThreats[inst]
+if old then
+t.dodgedAt=old.dodgedAt
+end
+adThreats[inst]=t
+end
+local
+function adMobThreat(mob)
+local ch=l.Character
+local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
+if not hrp or not mob.Parent or mob==ch then
+return
+end
+local ok,piv=pcall(mob.GetPivot,mob)
+if not ok or typeof(piv)~=("CFrame")then
+return
+end
+local p0=piv.Position
+local away=Vector3.new(p0.X -hrp.Position .X ,0,p0.Z -hrp.Position .Z )
+if away.Magnitude >60 then
+return
+end
+local row=adRow(mob:GetAttribute(("Animal"))or mob:GetAttribute(("CharacterId")))
+local width,length,windup
+if row then
+windup=tonumber(row.AttackWindupSeconds)or .35
+local hb=row.AttackHitbox
+if type(hb)==("table")then
+width=tonumber(hb.Width)
+length=tonumber(hb.Length)
+end
+if not width and row.AttackType==("Tongue")and tonumber(row.TongueRange)then
+width=tonumber(row.TongueWidth)or 1.2
+length=tonumber(row.TongueRange)
+end
+if not width then
+local rng=tonumber(row.AttackRange)or 8
+length=rng
+width=math.max(2,rng*.4)
+end
+end
+if not width or not length then
+local rng=tonumber(mob:GetAttribute(("AttackRange")))or 8
+length=rng
+width=math.max(2,rng*.4)
+windup=.35
+end
+local depth=math.max(2,length-width*.5)
+local face=mob:GetAttribute(("_FaceTargetPos"))
+local flat
+if typeof(face)==("Vector3")then
+flat=Vector3.new(face.X -p0.X ,0,face.Z -p0.Z )
+end
+if not flat or flat.Magnitude <.01 then
+local lv=piv.LookVector
+flat=Vector3.new(lv.X ,0,lv.Z )
+end
+if flat.Magnitude <.01 then
+return
+end
+flat=flat.Unit
+local ok2,ext=pcall(mob.GetExtentsSize,mob)
+local h=ok2 and typeof(ext)==("Vector3")and ext.Y or 8
+local center=p0+flat*(depth*.5+2)
+adSetThreat(mob,{inst =mob;kind =("mob");cf =CFrame.lookAt(center,center+flat);size =Vector3.new(width,math.max(h,4),depth);expire =os.clock()+windup+.2})
+end
+local adScanAt=0
+local adFullAt=0
+local
+function adScanMobs()
+local now=os.clock()
+if now-adScanAt<.05 then
+return
+end
+adScanAt=now
+local ch=l.Character
+local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
+local pp=hrp and hrp.Position
+if not pp then
+return
+end
+-- Keep live mob windups tracking their mob; drop ones that walked away.
+for inst,t in pairs(adThreats)do
+if t.kind==("mob")then
+local ok,piv=pcall(inst.GetPivot,inst)
+if not ok or typeof(piv)~=("CFrame")then
+adThreats[inst]=nil
+else
+local d=piv.Position -pp
+if d.X *d.X +d.Z *d.Z >70*70 then
+adThreats[inst]=nil
+else
+adMobThreat(inst)
+end
+end
+end
+end
+-- Discovery is throttled harder: only mobs already in a combat state count.
+if now-adFullAt<.4 then
+return
+end
+adFullAt=now
+for _,tag in ipairs({("Mob"),("Combatant")})do
+for _,m in ipairs(b:GetTagged(tag))do
+if m and m~=ch and not adThreats[m]and not c:GetPlayerFromCharacter(m)then
+local st=m:GetAttribute(("_State"))
+if st and adCombat[st]then
+local ok,piv=pcall(m.GetPivot,m)
+if ok and typeof(piv)==("CFrame")then
+local d=piv.Position -pp
+if d.X *d.X +d.Z *d.Z <=70*70 then adMobThreat(m)
+end
+end
+end
+end
+end
+end
+end
+local
+function adTelegraph(part)
+if not part or not part:IsA(("BasePart"))then
+return
+end
+adSetThreat(part,{inst =part;kind =("box");cf =part.CFrame;size =part.Size;prev =part.Size;expire =os.clock()+3})
+adScanMobs()
+end
+local
+function adFallback(part)
+if not part or not part:IsA(("BasePart"))or adThreats[part]then
+return
+end
+if part.Transparency >=.95 then
+return
+end
+local ch=l.Character
+if ch and part:IsDescendantOf(ch)then
+return
+end
+local col=part.Color
+local hit=col.R >.55 and col.G <.45 and col.B <.45 and not part.CanCollide
+if not hit then
+local nm=string.lower(part.Name)
+for _,kw in ipairs(adVfx)do
+if string.find(nm,kw,1,true)then hit=true break
+end
+end
+end
+if not hit then
+return
+end
+adSetThreat(part,{inst =part;kind =("box");cf =part.CFrame;size =part.Size;prev =part.Size;expire =os.clock()+.5})
+end
+local
+function adEscape(hrp,threats,dist,excl)
+local p=hrp.Position
 local rp=RaycastParams.new()
 rp.FilterType =Enum.RaycastFilterType .Exclude
 rp.FilterDescendantsInstances =excl
-local res=workspace:Raycast(p,dir*mag,rp)
-local step=res and math.max(0,(res.Position -p).Magnitude -2)or mag
-return p+dir*step,step,mag
+local best,bestScore=nil,-math.huge
+local origin=p+Vector3.new(0,.5,0)
+for i=0,15 do
+local ang=i*(math.pi/8)
+local dir=Vector3.new(math.cos(ang),0,math.sin(ang))
+for _,mult in ipairs({1,1.6})do
+local cand=p+dir*(dist*mult)
+local safe=true
+for _,t in ipairs(threats)do
+if adInBox(cand,t.cf,t.size,3)then safe=false break
+end
+end
+local res=workspace:Raycast(origin,Vector3.new(cand.X -p.X ,0,cand.Z -p.Z ),rp)
+if not(res and(res.Position -origin).Magnitude <dist*mult-1.5)then
+local down=workspace:Raycast(cand+Vector3.new(0,6,0),Vector3.new(0,-40,0),rp)
+local gy=down and down.Position .Y
+if gy and math.abs(gy-p.Y )<16 then
+local score=safe and 1e6 or 0
+for _,t in ipairs(threats)do
+local d=cand-t.cf.Position
+score=score+math.min(Vector3.new(d.X ,0,d.Z ).Magnitude,50)
+end
+score=score-dist*mult*.35
+if score>bestScore then bestScore=score best=cand
+end
+end
+end
+end
+end
+return best
 end
 local
-function adDodgeFrom(threatPos,threatPart,detectOverride,distOverride)
+function adDodge(threats,lookAt)
 if not C.AutoDodgeEnabled then
-return
+return false
 end
 local now=os.clock()
-local cd=math.clamp(tonumber(C.AutoDodgeCooldown)or .8,.2,3)
-if now-adLast<cd then
-return
+-- One burst at a time: overlapping dashes fight each other and the ground.
+if now-adLast<.12 then
+return false
 end
 local ch=l.Character
 local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
 local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
 if not hrp or not hum or hum.Health <=0 then
-return
+return false
 end
-local p=hrp.Position
-local dx,dz=p.X -threatPos.X ,p.Z -threatPos.Z
-local d2=dx*dx+dz*dz
-local r=detectOverride or tonumber(C.AutoDodgeRadius)or 18
-if d2>r*r then
-return
-end
-adLast=now
-Z._adLast =now
-local dist=math.clamp(distOverride or tonumber(C.AutoDodgeDist)or 12,4,40)
+local dist=math.clamp(tonumber(C.AutoDodgeDist)or 12,4,40)
 local excl={ch}
-if threatPart and threatPart.Parent then excl[2]=threatPart.Parent
-end
-if threatPart and threatPart.Parent then
-local lv=threatPart.CFrame .LookVector
-local flat=Vector3.new(lv.X ,0,lv.Z )
-if flat.Magnitude >.01 then
-local back=flat.Unit
-local right=Vector3.new(-back.Z ,0,back.X )
-local candidates={
-Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-back*dist,
-Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-(back*.75-right*.65)*dist,
-Vector3.new(threatPos.X ,p.Y ,threatPos.Z )-(back*.75+right*.65)*dist,
-}
-for _,cand in ipairs(candidates)do
-local dest,step,mag=adTryStep(hrp,p,cand,excl)
-if dest and step>=math.min(4,mag*.5)then
-adDashTo(ch,hrp,dest,threatPos)
-return
+for _,t in ipairs(threats)do
+if t.kind==("mob")or(t.inst and t.inst.Parent)then excl[#excl+1]=t.inst
 end
 end
+local dest=adEscape(hrp,threats,dist,excl)
+if not dest then
+return false
 end
+if adDashTo(ch,hrp,dest,lookAt)then
+adLast=os.clock()
+Z._adLast =adLast
+return true
 end
-local dir=(d2<.01)and hrp.CFrame .RightVector or(Vector3.new(dx,0,dz)).Unit
-local dest,step=adTryStep(hrp,p,p+dir*dist,excl)
-if dest and step>1 then adDashTo(ch,hrp,dest,nil)
-end
+return false
 end
 local
-function adOnHitbox(obj)
-if not C.AutoDodgeEnabled or not adIsRedHitbox(obj)then
-return
-end
+function adMonitor(myGen)
+local lastChar=nil
+while C.AutoDodgeEnabled and adGen==myGen do
+I.Heartbeat :Wait()
+local now=os.clock()
 local ch=l.Character
+if ch~=lastChar then
+lastChar=ch
+Z._adDashUntil =0
+end
 local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
-if not hrp then
-return
-end
-local em,eroot=adFindEnemyForHitbox(obj)
-local detectR,behindD,hbR=adGetHitboxDist(em,eroot,obj)
-local dObj=obj.Position -hrp.Position
-local inHb=(dObj.X *dObj.X +dObj.Z *dObj.Z )<=math.max(detectR,hbR+5)^2
-if not inHb then
-return
-end
-if eroot and eroot.Parent then
-adDodgeFrom(eroot.Position,eroot,detectR,behindD)
+local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
+if hrp and hum and hum.Health >0 then
+local p=hrp.Position
+adScanMobs()
+local threats={}
+local urgent=nil
+for inst,t in pairs(adThreats)do
+if not inst.Parent or now>t.expire then
+adThreats[inst]=nil
 else
-adDodgeFrom(obj.Position,nil,detectR,math.max(tonumber(C.AutoDodgeDist)or 12,hbR+5))
+if t.kind~=("mob")and inst:IsA(("BasePart"))then
+local raw=inst.Size
+local sz=raw
+if t.prev then
+local grow=raw-t.prev
+local cap=Vector3.new(raw.X *.5,raw.Y *.5,raw.Z *.5)
+sz=raw+Vector3.new(math.clamp(grow.X,-cap.X,cap.X),math.clamp(grow.Y,-cap.Y,cap.Y),math.clamp(grow.Z,-cap.Z,cap.Z))
 end
+t.prev=raw
+t.cf=inst.CFrame
+t.size=sz
 end
-local
-function adWatchPart(obj)
-if not obj:IsA(("BasePart"))then
-return
-end
-if adIsRedHitbox(obj)then adOnHitbox(obj)
-end
-adTrack(obj:GetPropertyChangedSignal(("Transparency")):Connect(
-function()
-if C.AutoDodgeEnabled and obj.Transparency <.95 then adOnHitbox(obj)
-end
-end))
-end
-local
-function adHookMob(model)
-if not C.AutoDodgeEnabled or not model or model==l.Character then
-return
-end
-if c:GetPlayerFromCharacter(model)then
-return
-end
-for _,d in ipairs(model:GetDescendants())do
-if d:IsA(("BasePart"))then
-local nm=string.lower(d.Name)
-local col=d.Color
-if(col.R >.55 and col.G <.45 and col.B <.45)or string.find(nm,("hitbox"),1,true)or string.find(nm,("telegraph"),1,true)or string.find(nm,("aoe"),1,true)then adWatchPart(d)
+threats[#threats+1]=t
+if adInBox(p,t.cf,t.size,2.5)and(not urgent or t.expire<urgent.expire)then urgent=t
 end
 end
 end
-adTrack(model.DescendantAdded :Connect(
-function(d)
-if C.AutoDodgeEnabled and d:IsA(("BasePart"))then adWatchPart(d)
+if urgent then
+local cd=math.clamp(tonumber(C.AutoDodgeCooldown)or .8,.2,3)
+if now-(urgent.dodgedAt or -1e9)>=cd then
+if adDodge(threats,urgent.cf.Position)then urgent.dodgedAt=now
 end
-end))
+end
+end
+end
+end
 end
 local
 function adSet(v)
+adGen=adGen+1
 adClearConns()
+adThreats={}
+Z._adDashUntil =0
 C.AutoDodgeEnabled =v and true or false
 s()
 if C.AutoDodgeEnabled then
-for _,m in ipairs(b:GetTagged(("Mob")))do adHookMob(m)
+for _,part in ipairs(b:GetTagged(("AttackBoxTelegraph")))do adTelegraph(part)
 end
-for _,m in ipairs(b:GetTagged(("Combatant")))do adHookMob(m)
+adTrack(b:GetInstanceAddedSignal(("AttackBoxTelegraph")):Connect(adTelegraph))
+local
+function mobHook(m)
+if not m or m==l.Character or c:GetPlayerFromCharacter(m)then
+return
 end
-adTrack(b:GetInstanceAddedSignal(("Mob")):Connect(adHookMob))
-adTrack(b:GetInstanceAddedSignal(("Combatant")):Connect(adHookMob))
-adTrack(workspace.DescendantAdded :Connect(
-function(obj)
-if C.AutoDodgeEnabled and obj:IsA(("BasePart"))then adOnHitbox(obj)
+adTrack(m:GetAttributeChangedSignal(("_State")):Connect(
+function()
+local st=m:GetAttribute(("_State"))
+if C.AutoDodgeEnabled and st and adCombat[st]then adMobThreat(m)
 end
 end))
+local st=m:GetAttribute(("_State"))
+if st and adCombat[st]then adMobThreat(m)
+end
+end
+for _,m in ipairs(b:GetTagged(("Mob")))do mobHook(m)
+end
+for _,m in ipairs(b:GetTagged(("Combatant")))do mobHook(m)
+end
+adTrack(b:GetInstanceAddedSignal(("Mob")):Connect(mobHook))
+adTrack(b:GetInstanceAddedSignal(("Combatant")):Connect(mobHook))
+adTrack(workspace.DescendantAdded :Connect(
+function(obj)
+if C.AutoDodgeEnabled and obj:IsA(("BasePart"))then adFallback(obj)
+end
+end))
+KILL.spawn(adMonitor,adGen)
 f:Notify({Title =("Auto Dodge"),Content =("Activated"),Duration =2})
 else
 f:Notify({Title =("Auto Dodge"),Content =("Deactivated"),Duration =2})
