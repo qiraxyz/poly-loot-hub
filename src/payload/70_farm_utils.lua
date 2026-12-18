@@ -111,7 +111,7 @@ local a=i*(math.pi/6)
 adDirs[#adDirs+1]=Vector3.new(math.cos(a),0,math.sin(a))
 end
 local
-function adDashTo(ch,hrp,dest,lookPos)
+function adDashTo(ch,hrp,dest,lookPos,snap)
 adDashId=adDashId+1
 local myId=adDashId
 local p0=hrp.Position
@@ -119,18 +119,57 @@ local total=Vector3.new(dest.X -p0.X ,0,dest.Z -p0.Z ).Magnitude
 if total<=1 then
 return false
 end
-local dur=math.clamp(total/110,.06,.14)
-local cap=math.clamp(total/dur,60,110)
-if C.FlyEnabled or hrp:FindFirstChildOfClass(("BodyVelocity"))then
+local dur=math.clamp(total/160,.04,.10)
+local cap=math.clamp(total/dur,120,220)
+local look=Vector3.new((lookPos or dest).X ,dest.Y ,(lookPos or dest).Z )
+local flying=C.FlyEnabled or hrp:FindFirstChildOfClass(("BodyVelocity"))~=nil
+local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
+if snap then
+-- Set the CFrame right here, in the caller's frame, so the box never sees us
+-- inside it. Deferring to task.spawn would let one physics step land first.
+-- PlatformStand hands the root over, otherwise the Humanoid state machine drags
+-- us back to where it thinks we should be. Fly already sets it, so leave it.
+if hum and not flying then pcall(
+function()hum.PlatformStand =true
+end)
+end
+hrp.CFrame =CFrame.lookAt(dest,look)
+hrp.AssemblyLinearVelocity =Vector3.zero
+if flying then
+-- Keep Fly's step function pointed at the destination for a moment so its
+-- BodyVelocity does not immediately pull us back toward the enemy, and let it
+-- use snap speed: 60-110 studs/s would not clear a box within a 0.1 s window.
 Z._adDashDest =dest
 Z._adDashLook =lookPos
 Z._adDashUntil =os.clock()+dur
+Z._adDashSnap =true
+end
+KILL.spawn(
+function()
+-- Hold the root for two steps: one for the snap to take, one for the server
+-- to accept the new position, then hand control back.
+I.Heartbeat :Wait()
+I.Heartbeat :Wait()
+if adDashId==myId and hrp.Parent then
+hrp.AssemblyLinearVelocity =Vector3.zero
+if hum and not flying then pcall(
+function()hum.PlatformStand =false
+end)
+end
+end
+end)
+return true
+end
+if flying then
+Z._adDashDest =dest
+Z._adDashLook =lookPos
+Z._adDashUntil =os.clock()+dur
+Z._adDashSnap =false
 return true
 end
 KILL.spawn(
 function()
 local elapsed=0
-local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
 -- Kick the velocity in this frame so the first physics step already moves.
 local dx0,dz0=dest.X -p0.X ,dest.Z -p0.Z
 local rem0=math.sqrt(dx0*dx0+dz0*dz0)
@@ -173,9 +212,17 @@ local dx,dz=dest.X -p.X ,dest.Z -p.Z
 local rem=math.sqrt(dx*dx+dz*dz)
 if rem<=1 then
 Z._adDashUntil =0
+Z._adDashSnap =false
 return Vector3.zero,lookCF
 end
-local spd=math.clamp(rem*20,60,110)
+local spd
+if Z._adDashSnap then
+-- Snap speed in Fly mode: the burst is a single physics step, so it has to
+-- cover the whole remaining gap at once.
+spd=math.clamp(rem*60,200,600)
+else
+spd=math.clamp(rem*20,60,110)
+end
 -- Keep the vertical component: replacing it with 0 would drop a flying player
 -- out of the air for the length of the burst.
 local vy=hrp.AssemblyLinearVelocity .Y
@@ -184,7 +231,22 @@ end
 do
 local adConns={}
 local adThreats={}
-local adCombat={ATTACK=true,LEAP=true,DASH=true,KNOCKBACK=true,CHARGE=true,SLAM=true,CAST=true,SPIT=true,WINDUP=true,STOMP=true,SWIPE=true}
+-- Substring match, not exact names: the real values are like "Attack1" or
+-- "CAST_Tongue", and a whitelist of exact guesses silently never fires.
+local adCombatKw={"attack","leap","dash","knock","charge","slam","cast","spit","windup","wind_up","stomp","swipe","tongue","roar","bite","claw","shoot","throw","barrage","channel"}
+local
+function adIsCombat(st)
+if type(st)~=("string")or st==("")then
+return false
+end
+local k=string.lower(st)
+for _,kw in ipairs(adCombatKw)do
+if string.find(k,kw,1,true)then
+return true
+end
+end
+return false
+end
 local adVfx={("telegraph"),("aoe"),("danger"),("warning"),("hitbox"),("slam"),("shockwave"),("meteor"),("strike"),("laser"),("beam"),("circle"),("ring"),("slash"),("blast")}
 local adCfgMod=nil
 local adCfgAt=0
@@ -334,11 +396,12 @@ local pp=hrp and hrp.Position
 if not pp then
 return
 end
--- Keep live mob windups tracking their mob; drop ones that walked away.
+-- Keep live mob windups tracking their mob; drop ones that walked away or
+-- left their combat state (a stale box would make us dodge forever).
 for inst,t in pairs(adThreats)do
 if t.kind==("mob")then
 local ok,piv=pcall(inst.GetPivot,inst)
-if not ok or typeof(piv)~=("CFrame")then
+if not ok or typeof(piv)~=("CFrame")or not adIsCombat(inst:GetAttribute(("_State")))then
 adThreats[inst]=nil
 else
 local d=piv.Position -pp
@@ -359,7 +422,7 @@ for _,tag in ipairs({("Mob"),("Combatant")})do
 for _,m in ipairs(b:GetTagged(tag))do
 if m and m~=ch and not adThreats[m]and not c:GetPlayerFromCharacter(m)then
 local st=m:GetAttribute(("_State"))
-if st and adCombat[st]then
+if adIsCombat(st)then
 local ok,piv=pcall(m.GetPivot,m)
 if ok and typeof(piv)==("CFrame")then
 local d=piv.Position -pp
@@ -412,11 +475,7 @@ end
 local
 function adEscape(hrp,threats,dist,excl)
 local p=hrp.Position
-local rp=RaycastParams.new()
-rp.FilterType =Enum.RaycastFilterType .Exclude
-rp.FilterDescendantsInstances =excl
 local origin=p+Vector3.new(0,.5,0)
-local best,bestScore=nil,-math.huge
 -- When Auto Attack is on, prefer a sidestep that stays inside attack range over
 -- a full retreat: dodging out of range stops the farm and the magnet drags the
 -- player straight back into the same box.
@@ -424,31 +483,32 @@ local keepR=0
 if C.AutoAttackEnabled then
 keepR=math.clamp(tonumber(C.AutoAttackRadius)or 15,4,40)
 end
-local function scoreOf(cand,mult)
+-- Pass 1 is pure math (no raycasts): reject anything inside a box and rank by
+-- distance from every threat. Pass 2 raycasts only the best few candidates, so
+-- a typical dodge costs 2 raycasts instead of one per sample.
+local cands={}
+for _,dir in ipairs(adDirs)do
+cands[#cands+1]={pos=p+dir*dist,mult=1}
+end
+for i=1,#adDirs,3 do
+cands[#cands+1]={pos=p+adDirs[i]*(dist*1.7),mult=1.7}
+end
+for _,c in ipairs(cands)do
 local safe=true
 for _,t in ipairs(threats)do
-if adInBox(cand,t.cf,t.size,3)then safe=false break
+if adInBox(c.pos,t.cf,t.size,3)then safe=false break
 end
-end
-local res=workspace:Raycast(origin,Vector3.new(cand.X -p.X ,0,cand.Z -p.Z ),rp)
-if res and(res.Position -origin).Magnitude <dist*mult-1.5 then
-return nil
-end
-local down=workspace:Raycast(cand+Vector3.new(0,6,0),Vector3.new(0,-40,0),rp)
-local gy=down and down.Position .Y
-if not gy or math.abs(gy-p.Y )>=16 then
-return nil
 end
 local score=safe and 1e6 or 0
 for _,t in ipairs(threats)do
-local d=cand-t.cf.Position
+local d=c.pos-t.cf.Position
 score=score+math.min(Vector3.new(d.X ,0,d.Z ).Magnitude,50)
 if keepR>0 and t.kind==("mob")then
 local r=t.inst
 local root=r and(r:FindFirstChild(("HumanoidRootPart"))or(r:IsA(("Model"))and r.PrimaryPart))
 local rp2=root and root.Position
 if rp2 then
-local d2=Vector3.new(cand.X -rp2.X ,0,cand.Z -rp2.Z ).Magnitude
+local d2=Vector3.new(c.pos.X -rp2.X ,0,c.pos.Z -rp2.Z ).Magnitude
 if d2>keepR then
 score=score-(d2-keepR)*4
 else
@@ -457,35 +517,35 @@ end
 end
 end
 end
-return score-dist*mult*.35
+c.score=score-c.mult*dist*.35
+c.safe=safe
 end
-for _,dir in ipairs(adDirs)do
-local cand=p+dir*dist
-local sc=scoreOf(cand,1)
-if sc and sc>bestScore then bestScore=sc best=cand
+table.sort(cands,function(a,b)return a.score>b.score end)
+local rp=RaycastParams.new()
+rp.FilterType =Enum.RaycastFilterType .Exclude
+rp.FilterDescendantsInstances =excl
+for _,c in ipairs(cands)do
+local cand=c.pos
+local res=workspace:Raycast(origin,Vector3.new(cand.X -p.X ,0,cand.Z -p.Z ),rp)
+if not(res and(res.Position -origin).Magnitude <dist*c.mult-1.5)then
+local down=workspace:Raycast(cand+Vector3.new(0,6,0),Vector3.new(0,-40,0),rp)
+local gy=down and down.Position .Y
+if gy and math.abs(gy-p.Y )<16 then
+return cand
 end
 end
--- Nothing on the near ring: try a longer burst in the four clearest directions
--- rather than giving up (fast casters, wide boxes).
-if not best or bestScore<1e6 then
-for i=1,#adDirs,3 do
-local cand=p+adDirs[i]*(dist*1.7)
-local sc=scoreOf(cand,1.7)
-if sc and sc>bestScore then bestScore=sc best=cand
 end
-end
-end
-return best
+return nil
 end
 local
-function adDodge(threats,lookAt)
+function adDodge(threats,lookAt,snap)
 if not C.AutoDodgeEnabled then
 return false
 end
 local now=os.clock()
--- One burst at a time; a dash lasts at most 0.14 s, so 50 ms is enough to keep
--- two overlapping bursts from fighting each other.
-if now-adLast<.05 then
+-- One burst at a time. A snap finishes in two Heartbeats, so 30 ms is enough to
+-- keep two overlapping dodges from fighting each other.
+if now-adLast<.03 then
 return false
 end
 local ch=l.Character
@@ -495,6 +555,20 @@ if not hrp or not hum or hum.Health <=0 then
 return false
 end
 local dist=math.clamp(tonumber(C.AutoDodgeDist)or 12,4,40)
+if snap then
+-- Teleporting the full dodge distance is a big position delta the server can
+-- rubber-band. Snap only as far as the box actually needs.
+local need=0
+for _,t in ipairs(threats)do
+if adInBox(hrp.Position,t.cf,t.size,adLead)then
+local ext=math.max(t.size.X,t.size.Z)*.5+3
+if ext>need then need=ext
+end
+end
+end
+if need>0 then dist=math.clamp(math.min(dist,need),4,40)
+end
+end
 local excl={ch}
 for _,t in ipairs(threats)do
 if t.kind==("mob")or(t.inst and t.inst.Parent)then excl[#excl+1]=t.inst
@@ -504,7 +578,7 @@ local dest=adEscape(hrp,threats,dist,excl)
 if not dest then
 return false
 end
-if adDashTo(ch,hrp,dest,lookAt)then
+if adDashTo(ch,hrp,dest,lookAt,snap)then
 adLast=os.clock()
 Z._adLast =adLast
 return true
@@ -556,7 +630,14 @@ return
 end
 local cd=math.clamp(tonumber(C.AutoDodgeCooldown)or .8,.2,3)
 if now-(urgent.dodgedAt or -1e9)>=cd then
-if adDodge(threats,urgent.cf.Position)then urgent.dodgedAt=now
+-- The box is already on top of us: snap out this frame. A velocity burst would
+-- spend the whole windup accelerating and still eat the hit.
+if adDodge(threats,urgent.cf.Position,true)then
+local np=hrp.Position
+-- Still inside (box moved with us, or the snap landed in a wider box): leave
+-- the cooldown unset so the next tick can snap again instead of standing there.
+if not adInBox(np,urgent.cf,urgent.size,adLead)then urgent.dodgedAt=now
+end
 end
 end
 end
@@ -586,6 +667,7 @@ adGen=adGen+1
 adClearConns()
 adThreats={}
 Z._adDashUntil =0
+Z._adDashSnap =false
 C.AutoDodgeEnabled =v and true or false
 s()
 if C.AutoDodgeEnabled then
@@ -600,13 +682,13 @@ end
 adTrack(m:GetAttributeChangedSignal(("_State")):Connect(
 function()
 local st=m:GetAttribute(("_State"))
-if C.AutoDodgeEnabled and st and adCombat[st]then
+if C.AutoDodgeEnabled and adIsCombat(st)then
 adMobThreat(m)
 adTry()
 end
 end))
 local st=m:GetAttribute(("_State"))
-if st and adCombat[st]then adMobThreat(m)
+if adIsCombat(st)then adMobThreat(m)
 end
 end
 for _,m in ipairs(b:GetTagged(("Mob")))do mobHook(m)
