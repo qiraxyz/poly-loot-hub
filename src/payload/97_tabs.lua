@@ -1566,14 +1566,38 @@ task.defer (
 function()f:Notify({Title =c,Content =I,Duration =3})
 end)
 end
+local
+function cfgConfirm(title,desc,label,risky,onConfirm)
+local real=Z.Win and Z.Win._real
+if not(real and type(real.AddDialog)==("function"))then
+onConfirm()
+return
+end
+local id=("cfg_%d_%d"):format(math.floor(os.clock()*1000)%1e7,math.random(1,9999))
+pcall(
+function()
+real:AddDialog(id,{Title =title;Description =desc,AutoDismiss =true,OutsideClickDismiss =true,FooterButtons ={
+{Title =("Cancel");Variant =("Secondary");Order =1},{Title =label;Variant =risky and ("Destructive")or ("Primary");Order =2;Callback =
+function()onConfirm()
+end}}})
+end)
+end
 local M=X:Group({})M:Button({Title =("Create / save current settings"),Icon =("save"),Justify =("Center"),Callback =
 function()
 local c=cfgCurrent ()
 if not c then f:Notify({Title =("Config"),Content =("Enter a config name first."),Duration =3})return
 end
+local
+function save()
 local I,E=cfgSave (c)
 if I then cfgRefresh (c)cfgDone (f,("Config"),("Saved: ")..(tostring (E)))
 else f:Notify({Title =("Config"),Content =tostring (E),Duration =3})
+end
+end
+if isfile(cfgPath (c))then
+cfgConfirm(("Overwrite config?"),(("A config named \"%s\" already exists. Saving will replace its stored settings."):format(c)),("Overwrite"),false,save)
+else
+save()
 end
 end})M:Space()M:Button({Title =("Load selected config"),Icon =("download"),Justify =("Center"),Callback =
 function()
@@ -1582,6 +1606,8 @@ if I==("")then f:Notify({Title =("Config"),Content =("Select a config first."),D
 end
 if not isfile(cfgPath (I))then f:Notify({Title =("Config"),Content =("Config not found."),Duration =3})return
 end
+cfgConfirm(("Load config?"),(("This stops every running feature and applies the settings stored in \"%s\"."):format(I)),("Load"),false,
+function()
 if Z.StopAll then pcall(Z.StopAll)
 end
 local ok,res=cfgLoad (I)
@@ -1589,6 +1615,7 @@ if not ok then f:Notify({Title =("Config"),Content =tostring (res),Duration =3})
 end
 if Z.Restore then pcall(Z.Restore)
 end cfgRefresh (I)cfgDone (f,("Config"),("Loaded: ")..(tostring (res)))
+end)
 end})M:Space()M:Button({Title =("Overwrite selected config"),Icon =("file-down"),Justify =("Center"),Callback =
 function()
 local c=cfgSelected ()
@@ -1596,19 +1623,27 @@ if c==("")then f:Notify({Title =("Config"),Content =("Select a config first."),D
 end
 if not isfile(cfgPath (c))then f:Notify({Title =("Config"),Content =("Config not found."),Duration =3})return
 end
+cfgConfirm(("Overwrite config?"),(("The settings stored in \"%s\" will be replaced with your current setup. This cannot be undone."):format(c)),("Overwrite"),true,
+function()
 local I,E=cfgSave (c)
 if I then cfgRefresh (c)cfgDone (f,("Config"),("Overwritten: ")..(tostring (E)))
 else f:Notify({Title =("Config"),Content =tostring (E),Duration =3})
 end
+end)
 end})M:Space()M:Button({Title =("Delete selected config"),Icon =("trash-2"),Risky =true,Justify =("Center"),Callback =
 function()
 local c=cfgSelected ()
 if c==("")then f:Notify({Title =("Config"),Content =("Select a config first."),Duration =3})return
 end
+if not isfile(cfgPath (c))then f:Notify({Title =("Config"),Content =("Config not found."),Duration =3})return
+end
+cfgConfirm(("Delete config?"),(("The file \"%s\" will be removed. This cannot be undone."):format(c)),("Delete"),true,
+function()
 local I,E=cfgDelete (c)
 if I then cfgRefresh ()cfgDone (f,("Config"),("Deleted: ")..(tostring (c)))
 else f:Notify({Title =("Config"),Content =tostring (E),Duration =3})
 end
+end)
 end})M:Space()M:Button({Title =("Set selected as autoload"),Icon =("pin"),Justify =("Center"),Callback =
 function()
 local c=cfgSelected ()
@@ -1616,14 +1651,29 @@ if c==("")then f:Notify({Title =("Config"),Content =("Select a config first."),D
 end
 if not isfile(cfgPath (c))then f:Notify({Title =("Config"),Content =("Config not found."),Duration =3})return
 end
+local cur=cfgAutoloadName ()
+cfgConfirm(("Set autoload?"),((cur~=("")and ("Autoload changes from \"%s\" to \"%s\". This config will load automatically after a rejoin or teleport."):format(cur,c))or ("This config will load automatically after a rejoin or teleport.")),("Set autoload"),false,
+function()
 local I,E=cfgAutoloadSet (c)
 if I then cfgRefresh (c)cfgDone (f,("Config"),("Autoload: ")..(tostring (c)))
 else f:Notify({Title =("Config"),Content =tostring (E),Duration =3})
 end
+end)
 end})M:Space()M:Button({Title =("Clear autoload"),Icon =("pin-off"),Justify =("Center"),Callback =
-function()cfgAutoloadSet (nil)cfgRefresh ()cfgDone (f,("Config"),("Autoload cleared"))
+function()
+local cur=cfgAutoloadName ()
+if cur==("")then f:Notify({Title =("Config"),Content =("No autoload config is set."),Duration =3})return
+end
+cfgConfirm(("Clear autoload?"),(("\"%s\" will no longer load automatically on rejoin or teleport."):format(cur)),("Clear"),false,
+function()
+cfgAutoloadSet (nil)cfgRefresh ()cfgDone (f,("Config"),("Autoload cleared"))
+end)
 end})M:Space()M:Button({Title =("Refresh config list"),Icon =("refresh-cw"),Justify =("Center"),Callback =
+function()
+local n=#cfgList ()
+cfgConfirm(("Refresh config list?"),(("Re-reads the config folder from disk. %d config(s) found."):format(n)),("Refresh"),false,
 function()cfgRefresh ()cfgDone (f,("Config"),("List refreshed"))
+end)
 end})
 local p=X:Group({})t.AutoHideMenu =p:Toggle({Title =("Hide menu on load"),Desc =("The menu starts closed every time the script loads"),Value =C.AutoHideMenu ==true,Callback =
 function(v)C.AutoHideMenu =v s()
