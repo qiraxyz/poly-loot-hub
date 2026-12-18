@@ -28,17 +28,8 @@ end)do((
 function()
 local f=Z.mkTab (dd,{Title =("Home"),Icon =("house")})
 local c=f:Section({Title =("Free version"),Box =true,BoxBorder =true,Opened =true})c:Paragraph({Title =("This is the FREE version of arveliohub");
-[("Desc")]=("Included in this version:\
-- Combat: Auto Attack (radius, match weapon speed), Auto Cast Q, Anti Knockback\
-- Movement: Fly, Speed\
-- Inventory: Auto Sell, Auto Heal and Auto Item\
-- Collect: Auto Collect with item filter\
-- Heroes: Archmage Vex and Captain Blackpowder auto kill\
-- Dungeon: Dark Dungeon (Effigy, auto advance) & Multi-Dungeon auto farm, lobby auto-join, Auto Continue/Again\
-- Dungeon Event: Yeti Boss, Yeti Peak (Grinch ENTRANCE), Xmas Dungeon (Auto Path & Nutcracker King)\
-- Misc: Infinite Jump, Noclip, Auto Loot, loot stats, Fix Stuck, Auto Fix Stuck, Performance Mode, Boost FPS and Auto Equip Weapon\
-- Settings: menu key, notifications, keybind widget, named configs + autoload, auto execute, kill script\
-Boss Farm, World Farm, Fishing, Staff Watch and Server Search are available in the full version.")})
+[("Desc")]=("Combat, Movement, Inventory, Collect, Dungeon, Heroes and Misc tools are included.\
+Boss Farm, World Farm, Fishing, Staff Watch and Server Search are full-version only.")})
 local I=("Unknown")pcall(
 function()
 if identifyexecutor then
@@ -47,7 +38,7 @@ end
 end)
 local E=("rbxthumb://type=AvatarHeadShot&id=")..(tostring(l.UserId )..("&w=150&h=150"))
 local Y=f:Section({Title =("Profile");
-[("Box")]=true,BoxBorder =true,Opened =true})
+[("Box")]=true,BoxBorder =true,Opened =false})
 local F=string.rep (("•"),7)
 local b=false
 local
@@ -77,7 +68,7 @@ end)
 end})
 local V=f:Section({Title =("Privacy");
 [("Box")]=true,BoxBorder =true;
-[("Opened")]=true})V:Toggle({Title =("Hide my nickname above my head (only on my screen)"),Value =C.HideNick ,Callback =
+[("Opened")]=false})V:Toggle({Title =("Hide my nickname above my head (only on my screen)"),Value =C.HideNick ,Callback =
 function(f)C.HideNick =f s()
 end})
 local X={}
@@ -141,9 +132,15 @@ end I:Slider({Title =("Hit speed (Match weapon speed)"),Desc =("1.0 = full weapo
 [("Default")]=math.clamp (tonumber(C.AutoAttackSyncSpeed )or 1,.1,1)};
 [("Callback")]=
 function(f)C.AutoAttackSyncSpeed =f s()
+end})local n=f:Section({Title =("Auto Respawn (no damage)"),Box =true,BoxBorder =true,Opened =false})
+n:Paragraph({Title =("Stuck attack loop"),Desc =("Watches enemy HP. If no enemy loses health for the chosen time, your character respawns.")})
+t.CombatNoHitRespawnEnabled =n:Toggle({Title =("Respawn when nothing is damaged"),Desc =("No enemy HP drop for the timeout while Auto Attack runs -> respawn"),Value =C.CombatNoHitRespawnEnabled ==true,Callback =
+function(v)C.CombatNoHitRespawnEnabled =v and true or false s()j(("CombatNoHitRespawnEnabled"),v)
 end})
-local Y=f:Section({Title =("Auto Cast"),Box =true,BoxBorder =true;
-[("Opened")]=true})
+n:Slider({Title =("No-hit timeout (s)"),Step =5,Value ={Min =30,Max =60,Default =math.clamp (tonumber(C.CombatNoHitRespawnTime )or 45,30,60)},Callback =
+function(v)C.CombatNoHitRespawnTime =v s()
+end})local Y=f:Section({Title =("Auto Cast"),Box =true,BoxBorder =true;
+[("Opened")]=false})
 local d=Y:Group({})t.AutoCastEnabled =d:Toggle({Title =("Auto Cast Q (ability)"),Value =C.AutoCastEnabled ;
 [("Callback")]=
 function(f)C.AutoCastEnabled =f s()
@@ -295,7 +292,7 @@ end
 end
 end)
 local o=f:Section({Title =("Anti Knockback");
-[("Box")]=true,BoxBorder =true,Opened =true})t.AntiKnockbackEnabled =o:Toggle({Title =("Enable Anti Knockback"),Value =C.AntiKnockbackEnabled ,Callback =
+[("Box")]=true,BoxBorder =true,Opened =false})t.AntiKnockbackEnabled =o:Toggle({Title =("Enable Anti Knockback"),Value =C.AntiKnockbackEnabled ,Callback =
 function(f)i(f)
 end})o:Slider({Title =("Stiffness (Density)"),Step =10,Value ={Min =10,Max =1000,Default =C.AntiKnockbackDensity },Callback =
 function(f)C.AntiKnockbackDensity =f s()T()
@@ -312,7 +309,7 @@ function(v)C.AutoDodgeDist =v s()
 end})adSec:Slider({Title =("Cooldown (s)"),Step =.1,Value ={Min =.2,Max =3,Default =math.clamp(tonumber(C.AutoDodgeCooldown)or .8,.2,3)},Callback =
 function(v)C.AutoDodgeCooldown =v s()
 end})
-local mfSec=f:Section({Title =("Magnet Auto Farm"),Box =true,BoxBorder =true,Opened =true})
+local mfSec=f:Section({Title =("Magnet Auto Farm"),Box =true,BoxBorder =true,Opened =false})
 local mfGrp=mfSec:Group({})t.MagnetFarmEnabled =mfGrp:Toggle({Title =("Enable Magnet Auto Farm"),Desc =("Magnetizes to selected targets, auto dodges behind them, and auto attacks"),Value =C.MagnetFarmEnabled ==true,Callback =
 function(v)Z.MagnetFarm(v)
 end})mfGrp:Space()Z.Kb(mfGrp,{Title =("Magnet Farm Key"),Value =C.MagnetFarmBind ,Callback =
@@ -490,7 +487,7 @@ end
 return out
 end
 local hSec=f:Section({Title =("Auto Heal"),Box =true,BoxBorder =true,Opened =true})
-hSec:Paragraph({Title =("Auto consume healing items"),Desc =("Consumes consumable items that can heal (Health Potion, Apple, Golden Apple, Milk, Egg, Coconut and any heal item found in the item registry) when HP drops to the start value, and keeps consuming until HP reaches the stop value. Equips and activates the item via Inventory_Engine.")})
+hSec:Paragraph({Title =("Auto Heal"),Desc =("Consumes healing items when HP drops below the start value, until it reaches the stop value.")})
 local hGrp=hSec:Group({})
 t.HealEnabled =hGrp:Toggle({Title =("Enable Auto Heal"),Value =C.HealEnabled ==true,Callback =
 function(v)if Z.AutoHeal then Z.AutoHeal (v)
@@ -515,8 +512,8 @@ for f,I in ipairs(selNames(v))do out[healIdByName[I]or I]=true
 end C.HealFood =out s()
 end})
 end
-local iSec=f:Section({Title =("Auto Item"),Box =true,BoxBorder =true,Opened =true})
-iSec:Paragraph({Title =("Auto consume consumables"),Desc =("Periodically consumes the selected consumable items (empty = all consumables). Healing items are skipped while Auto Heal is enabled unless you pick them explicitly here. Uses the same equip + activate flow through Inventory_Engine and HotbarBindRequest.")})
+local iSec=f:Section({Title =("Auto Item"),Box =true,BoxBorder =true,Opened =false})
+iSec:Paragraph({Title =("Auto Item"),Desc =("Periodically consumes the selected consumable items (empty = all). Healing items are skipped while Auto Heal is on.")})
 local iGrp=iSec:Group({})
 t.AutoItemEnabled =iGrp:Toggle({Title =("Enable Auto Item"),Value =C.AutoItemEnabled ==true,Callback =
 function(v)if Z.AutoItem then Z.AutoItem (v)
@@ -784,7 +781,7 @@ local f=Z.mkTab (
 function()
 return Z.fold (("Farm"),("swords"))
 end,{Title =("Dungeon"),Icon =("castle")})
-local gSec=f:Section({Title =("Multi-Dungeon Auto Farm"),Box =true,BoxBorder =true,Opened =true})gSec:Paragraph({Title =("All Standard Dungeons"),Desc =("Auto-farms Dark Dungeon, Dracula Castle, Sand Temple, Inferno, and any active dungeon run. Tip: enable 'Auto execute after teleport' in Settings for lobby loops.")})
+local gSec=f:Section({Title =("Multi-Dungeon Auto Farm"),Box =true,BoxBorder =true,Opened =true})gSec:Paragraph({Title =("All Standard Dungeons"),Desc =("Farms Dark Dungeon, Dracula Castle, Sand Temple, Inferno and any active dungeon run.")})
 local gGrp=gSec:Group({})t.DGEnabled =gGrp:Toggle({Title =("Enable Multi-Dungeon Farm"),Value =C.DGEnabled ,Callback =
 function(v)dgApply(v)
 end})gGrp:Space()Z.Kb (gGrp,{Title =("Dungeon Farm Key"),Value =C.DGBind ,Callback =
@@ -822,7 +819,7 @@ end})
 end gSec:Toggle({Title =("Also repeat after defeat"),Value =C.DGRetryDefeat ,Callback =
 function(v)C.DGRetryDefeat =v s()
 end})
-local c=f:Section({Title =("Dark Dungeon (Specialized)"),Box =true,BoxBorder =true,Opened =true})c:Paragraph({Title =("Before you start");
+local c=f:Section({Title =("Dark Dungeon (Specialized)"),Box =true,BoxBorder =true,Opened =false})c:Paragraph({Title =("Before you start");
 [("Desc")]=("Enter the first room yourself; specialized Dark Dungeon handles Voodoo Effigy, room unlock auto-advance, and exit walls.")})
 local I=c:Group({})t.DKEnabled =I:Toggle({Title =("Enable Dark Dungeon Farm"),Value =C.DKEnabled ;
 [("Callback")]=
@@ -894,13 +891,13 @@ local f=Z.mkTab (
 function()
 return Z.fold (("Farm"),("swords"))
 end,{Title =("Dungeon Event"),Icon =("sparkles")})
-local ySec=f:Section({Title =("Yeti Boss Auto Farm"),Box =true,BoxBorder =true,Opened =true})ySec:Paragraph({Title =("Yeti & Event Bosses"),Desc =("Targets Yeti Boss, The Grinch, Yule Mammoth, Nutcracker King, and event bosses anywhere in range.")})
+local ySec=f:Section({Title =("Yeti Boss Auto Farm"),Box =true,BoxBorder =true,Opened =true})ySec:Paragraph({Title =("Yeti & Event Bosses"),Desc =("Targets Yeti Boss, The Grinch, Yule Mammoth, Nutcracker King and other event bosses in range.")})
 local yGrp=ySec:Group({})t.DEYetiEnabled =yGrp:Toggle({Title =("Enable Yeti Boss Farm"),Value =C.DEYetiEnabled ,Callback =
 function(v)deYetiApply(v)
 end})yGrp:Space()Z.Kb (yGrp,{Title =("Yeti Boss Key"),Value =C.DEYetiBind ,Callback =
 function(v)C.DEYetiBind =v s()
 end})
-local eSec=f:Section({Title =("Event Dungeon Auto Farm"),Box =true,BoxBorder =true,Opened =true})eSec:Paragraph({Title =("Yeti Peak & Christmas Dungeon"),Desc =("Handles Yeti Peak entrance, Grinch ENTRANCE follow, Christmas room pathing, and Nutcracker King safe ground. Enable 'Auto execute after teleport' in Settings for lobby loops.")})
+local eSec=f:Section({Title =("Event Dungeon Auto Farm"),Box =true,BoxBorder =true,Opened =true})eSec:Paragraph({Title =("Yeti Peak & Christmas Dungeon"),Desc =("Handles Yeti Peak entrance, Grinch follow, Christmas pathing and Nutcracker King safe ground.")})
 local eGrp=eSec:Group({})t.DEEnabled =eGrp:Toggle({Title =("Enable Event Dungeon Farm"),Value =C.DEEnabled ,Callback =
 function(v)deApply(v)
 end})eGrp:Space()Z.Kb (eGrp,{Title =("Event Dungeon Key"),Value =C.DEBind ,Callback =
@@ -918,7 +915,7 @@ function(v)C.DEHeight =v s()
 end})eSec:Slider({Title =("Behind enemy offset"),Step =1,Value ={Min =0,Max =15,Default =math.clamp (tonumber(C.DEOffset )or 5,0,15)},Callback =
 function(v)C.DEOffset =v s()
 end})
-local mSec=f:Section({Title =("Event Mechanics & Lobby"),Box =true,BoxBorder =true,Opened =true})do
+local mSec=f:Section({Title =("Event Mechanics & Lobby"),Box =true,BoxBorder =true,Opened =false})do
 local g=mSec:Group({})g:Toggle({Title =("Follow Grinch (ENTRANCE)"),Value =C.DEGrinchFollow ,Callback =
 function(v)C.DEGrinchFollow =v s()
 end})g:Space()g:Toggle({Title =("Auto Path Xmas"),Value =C.DEXmasPath ,Callback =
@@ -996,7 +993,7 @@ function(f)C.VXFace =f s()
 end})
 local E=f:Section({Title =("Captain Blackpowder Auto Kill"),Box =true;
 [("BoxBorder")]=true;
-[("Opened")]=true})E:Paragraph({Title =("Before you start");
+[("Opened")]=false})E:Paragraph({Title =("Before you start");
 [("Desc")]=("Start the fight yourself (quest, level 300+). Once the Captain is on the ship the script flies above him. Use Auto Heal with Castle only turned off.")})
 local Y=E:Group({})t.CPEnabled =Y:Toggle({Title =("Enable Captain Auto Kill"),Value =C.CPEnabled ,Callback =
 function(f)Ed(f)
@@ -1028,7 +1025,7 @@ end task.wait ()do((
 function()
 local f=Z.mkTab (dd,{Title =("Misc"),Icon =("gauge")})
 local c=f:Section({Title =("Performance"),Box =true,BoxBorder =true,Opened =true})
-c:Paragraph({Title =("Client optimization"),Desc =("Performance Mode disables shadows, post-processing effects, particles, lights and water waves. Boost FPS lowers Roblox render quality to the lowest level and turns off shadows/effects. Both restore your original settings when turned off, unloaded or when the script is killed.")})
+c:Paragraph({Title =("Client optimization"),Desc =("Performance Mode disables shadows, post-processing, particles, lights and water waves. Boost FPS lowers render quality and shadows. Both restore your original settings when turned off or when the script is killed.")})
 t.PerfMode =c:Toggle({Title =("Performance Mode"),Desc =("Reduce visual effects for smoother gameplay"),Value =C.PerfMode ==true,Callback =
 function(v)Z.PerfMode (v)
 end})
@@ -1040,8 +1037,8 @@ c:Space()
 t.RenderReduce =c:Toggle({Title =("Reduce Rendering"),Desc =("Turn off shadows, post-effects, particles/emitters, terrain decorations and lighting outlines for max FPS"),Value =C.RenderReduce ==true,Callback =
 function(v)Z.RenderReduce (v)
 end})
-local wSec=f:Section({Title =("Weapon"),Box =true,BoxBorder =true,Opened =true})
-wSec:Paragraph({Title =("Auto Equip Weapon"),Desc =("Automatically re-equips a weapon from your Backpack when your hands are empty. Uses Inventory_Engine EquipRequest with EquipTool fallback.")})
+local wSec=f:Section({Title =("Weapon"),Box =true,BoxBorder =true,Opened =false})
+wSec:Paragraph({Title =("Auto Equip Weapon"),Desc =("Re-equips a weapon from your Backpack when your hands are empty.")})
 t.AutoEquipEnabled =wSec:Toggle({Title =("Auto Equip Weapon"),Desc =("Keep a weapon equipped automatically"),Value =C.AutoEquipEnabled ==true,Callback =
 function(v)Z.AutoEquipWeapon (v)
 end})
@@ -1073,7 +1070,7 @@ function()(getgenv()).kw_loot ={coins =0;
 end})
 local b=f:Section({Title =("Loot farmed");
 [("Box")]=true,BoxBorder =true;
-[("Opened")]=true})t.LootStatsPar =b:Paragraph({Title =("Total"),Desc =("Nothing yet")})
+[("Opened")]=false})t.LootStatsPar =b:Paragraph({Title =("Total"),Desc =("Nothing yet")})
 local d=1
 local
 function o(f,c)
@@ -1315,8 +1312,8 @@ end)
 end
 end)
 end
-local srSec=f:Section({Title = ("Stuck Recovery"),Box =true,BoxBorder =true,Opened =true})
-srSec:Paragraph({Title = ("Unstick tools"),Desc = ("Fix Stuck clears your velocity, unseats you and moves you to the nearest open spot. Auto Fix Stuck watches for blocked movement and unsticks you automatically after the detect time.")})
+local srSec=f:Section({Title = ("Stuck Recovery"),Box =true,BoxBorder =true,Opened =false})
+srSec:Paragraph({Title = ("Unstick tools"),Desc = ("Fix Stuck clears your velocity and moves you to the nearest open spot. Auto Fix Stuck does it automatically.")})
 local srGrp=srSec:Group({})
 srGrp:Button({Title = ("Fix Stuck"),Desc = ("Unstick your character now"),Icon = ("life-buoy"),Justify = ("Center"),Callback =
 function()
@@ -1410,7 +1407,7 @@ end
 s()
 end})
 end
-local Y=c:Section({Title =("ESP"),Box =true,BoxBorder =true,Opened =true})
+local Y=c:Section({Title =("ESP"),Box =true,BoxBorder =true,Opened =false})
 local enSec=Y:Group({})t.EspEntityEnabled=enSec:Toggle({Title =("Entity ESP"),Desc =("Highlight + name, HP% and distance for mobs, bosses, heroes and enemy players"),Value =C.EspEntityEnabled ==true,Callback =
 function(f)Z.EntityEsp (f)
 end})

@@ -322,6 +322,7 @@ if t.HealFood and Z.AutoConsume then j(("HealFood"),Z.AutoConsume.pickDisplay ((
 end
 if t.AutoItemList and Z.AutoConsume then j(("AutoItemList"),Z.AutoConsume.pickDisplay (("item"),C.AutoItemList ))
 end
+j(("CombatNoHitRespawnEnabled"),C.CombatNoHitRespawnEnabled ==true);
 j(("NotifyEnabled"),C.NotifyEnabled ==true);
 j(("KeyWidget"),C.KeyWidget ==true);
 j(("AutoHideMenu"),C.AutoHideMenu ==true);

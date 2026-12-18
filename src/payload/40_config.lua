@@ -7,7 +7,7 @@ local D={FlyEnabled =false;
 [("SpeedBind")]=("None"),AutoAttackEnabled =false;
 [("AutoAttackBind")]=("None");
 [("AutoAttackRadius")]=15;
-[("AutoAttackSync")]=false,AutoAttackSyncSpeed =1;
+[("AutoAttackSync")]=false,AutoAttackSyncSpeed =1,CombatNoHitRespawnEnabled =false,CombatNoHitRespawnTime =45;
 [("AutoCollectEnabled")]=false;
 [("AutoCollectBind")]=("None"),CollectAll =false,CollectRadius =30;
 [("CollectIgnoreRange")]=false,CollectKinds ={};

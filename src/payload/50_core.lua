@@ -112,3 +112,82 @@ end)
 end
 end
 end)
+-- Auto respawn when nothing has been damaged for a while (stuck attack loop).
+do
+local lastHit,armed=0,false
+local hp={}
+local
+function respawnChar()
+local char=l.Character
+if not char then
+return
+end
+local hum=char:FindFirstChildOfClass(("Humanoid"))
+pcall(
+function()
+if char.BreakJoints then char:BreakJoints()
+end
+end)
+if hum then pcall(
+function()hum.Health =0
+end)
+end
+end
+KILL.spawn(
+function()
+while task.wait (.5)do
+if not C.CombatNoHitRespawnEnabled or not C.AutoAttackEnabled then hp={}armed=false lastHit=0
+else
+local char=l.Character
+local hum=char and char:FindFirstChildOfClass(("Humanoid"))
+local root=char and char:FindFirstChild(("HumanoidRootPart"))
+if not hum or hum.Health <=0 then hp={}armed=false lastHit=0
+else
+local now=os.clock ()
+local seen={}
+if root then
+local pos=root.Position
+for _,tag in ipairs({("Mob"),("Combatant")})do
+for _,item in ipairs(b:GetTagged(tag))do
+local mh=item:IsA(("Humanoid"))and item or item:FindFirstChildOfClass(("Humanoid"))
+local m=mh and mh.Parent or item
+if m and m.Parent and m~=char and not c:GetPlayerFromCharacter(m)then
+local part=m:FindFirstChild(("HumanoidRootPart"))or(m:IsA(("Model"))and m.PrimaryPart)
+local mp=part and part.Position
+if not mp and m:IsA(("Model"))then mp=(m:GetPivot()).Position
+end
+if not mp or(mp-pos).Magnitude <=200 then
+local h=mh and mh.MaxHealth >0 and mh.Health or tonumber(m:GetAttribute(("Health")))
+if h and h>0 then
+seen[m]=true
+local prev=hp[m]
+if prev and h<prev-.01 then lastHit=now
+end hp[m]=h
+else hp[m]=nil
+end
+end
+end
+end
+end
+end
+for m in pairs(hp)do
+if not seen[m]then hp[m]=nil
+end
+end
+if next(seen)==nil then
+-- Nothing to attack nearby: not a stuck loop, so keep the timer fresh.
+hp={}lastHit=now armed=false
+elseif not armed then armed=true lastHit=now
+end
+local wait=math.clamp(tonumber(C.CombatNoHitRespawnTime)or 45,30,60)
+if now-lastHit>=wait then
+lastHit=now pcall(respawnChar)
+pcall(
+function()f:Notify({Title =("Auto Respawn");Content =(("No damage dealt for %ds, respawning"):format(wait));Duration =3})
+end)
+end
+end
+end
+end
+end)
+end
