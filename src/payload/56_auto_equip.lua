@@ -42,10 +42,15 @@ local AutoEquip do
 
   local function tickEquip()
     if C.AutoEquipEnabled ~= true then return end
+    -- Auto Heal / Auto Item hold this lock while they equip and activate a
+    -- consumable. Without it the weapon gets swapped back mid-use and both
+    -- features keep fighting each other (item never activates, character stuck).
+    if Z.InvBusyUntil and os.clock() < Z.InvBusyUntil then return end
     local ch = l.Character
     if not ch then return end
     local hum = ch:FindFirstChildOfClass("Humanoid")
     if not hum or hum.Health <= 0 then return end
+    if ch:GetAttribute("IsDrinking") == true then return end
 
     if weaponIn(ch) then return end
 

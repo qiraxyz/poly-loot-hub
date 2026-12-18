@@ -673,6 +673,9 @@ local AutoConsume do
     if cand.serial and state.usedSerial[cand.serial] and state.usedSerial[cand.serial] > now then return false end
 
     state.busy = true
+    -- Shared inventory lock (Auto Equip Weapon reads it): the consumable must
+    -- own the hand until it is activated and the weapon is restored.
+    Z.InvBusyUntil = os.clock() + 8
     local prevWeapon = heldWeaponSerial()
     local ok, result = pcall(function()
       local id, serial = cand.id, cand.serial
@@ -764,6 +767,9 @@ local AutoConsume do
     -- Always restore the weapon, even if the consume attempt failed after equipping the item.
     if prevWeapon then pcall(restoreWeapon, prevWeapon) end
     state.busy = false
+    -- Give the server a moment to finish the equip swap before Auto Equip
+    -- Weapon steps in again.
+    Z.InvBusyUntil = os.clock() + 0.5
     return ok and result == true
   end
 
@@ -804,6 +810,9 @@ local AutoConsume do
   local function tickAutoItem()
     if C.AutoItemEnabled ~= true then return end
     if state.busy then return end
+    -- Auto Heal is mid-drink: let it finish so the two do not swap the hand
+    -- back and forth every tick.
+    if state.healActive then return end
     local now = os.clock()
     if now < (state.autoItemAt or 0) then return end
     local ch, hum = getChar()

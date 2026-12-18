@@ -104,6 +104,15 @@ function()
 while task.wait (.1)do
 if C.AutoAttackEnabled and not(getgenv()).kw_atk_on then pcall(
 function()
+-- Do not swing while Auto Heal / Auto Item own the hand (potion equipped,
+-- drinking): the attack remote silently fails and the farm looks stuck.
+if Z.InvBusyUntil and os.clock() < Z.InvBusyUntil then
+return
+end
+local ch=l.Character
+if ch and ch:GetAttribute(("IsDrinking"))==true then
+return
+end
 if not Z._atkTried and Z.AtkInit then Z._atkTried =true pcall(Z.AtkInit ,true)
 end
 if P(tonumber(C.AutoAttackRadius )or 15)then o:FireServer(1)

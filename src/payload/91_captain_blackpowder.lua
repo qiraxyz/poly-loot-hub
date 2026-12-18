@@ -169,8 +169,16 @@ function Y()
 if not P(tonumber(C.AutoAttackRadius )or 15)then f.step =0
 return
 end
+-- Yield the hand to Auto Heal / Auto Item (see 50_core): attacking with a
+-- potion equipped just fails and stalls the loop.
+if Z.InvBusyUntil and os.clock ()<Z.InvBusyUntil then
+return
+end
 local Y=os.clock ()
-local F=l.Character 
+local F=l.Character
+if F and F:GetAttribute(("IsDrinking"))==true then
+return
+end 
 local b=F and F:FindFirstChildOfClass(("Tool"))
 local d=(C.AutoAttackSync ==true)and c(b)or nil
 if not d or d.AttackMode ==("Projectile")or d.Type ==("Pickaxe")then f.step =0
