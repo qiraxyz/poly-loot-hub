@@ -111,11 +111,12 @@ local a=i*(math.pi/6)
 adDirs[#adDirs+1]=Vector3.new(math.cos(a),0,math.sin(a))
 end
 local
-function adDashTo(ch,hrp,dest,lookPos,snap)
+function adDashTo(ch,hrp,dest,lookPos,snap,holdDur)
 adDashId=adDashId+1
 local myId=adDashId
 local p0=hrp.Position
-local total=Vector3.new(dest.X -p0.X ,0,dest.Z -p0.Z ).Magnitude
+local delta=dest-p0
+local total=delta.Magnitude
 if total<=1 then
 return false
 end
@@ -141,15 +142,25 @@ if flying then
 -- use snap speed: 60-110 studs/s would not clear a box within a 0.1 s window.
 Z._adDashDest =dest
 Z._adDashLook =lookPos
-Z._adDashUntil =os.clock()+dur
+Z._adDashUntil =os.clock()+math.max(dur,.05)
 Z._adDashSnap =true
 end
 KILL.spawn(
 function()
--- Hold the root for two steps: one for the snap to take, one for the server
--- to accept the new position, then hand control back.
-I.Heartbeat :Wait()
-I.Heartbeat :Wait()
+-- Hold the root until the attack window is over. Letting go after two
+-- Heartbeats drops us straight back into the live box (gravity does the rest
+-- when the escape was upward).
+local hold=math.clamp(holdDur or .1,.05,1.2)
+local t=0
+while t<hold do
+local dt=I.Heartbeat :Wait()
+t=t+dt
+if adDashId~=myId or not C.AutoDodgeEnabled or not hrp.Parent or not ch.Parent or(hum and hum.Health <=0)then
+break
+end
+hrp.CFrame =CFrame.lookAt(dest,look)
+hrp.AssemblyLinearVelocity =Vector3.zero
+end
 if adDashId==myId and hrp.Parent then
 hrp.AssemblyLinearVelocity =Vector3.zero
 if hum and not flying then pcall(
@@ -483,10 +494,27 @@ local keepR=0
 if C.AutoAttackEnabled then
 keepR=math.clamp(tonumber(C.AutoAttackRadius)or 15,4,40)
 end
+-- How far up we would have to go to be clear of every box we are standing in.
+-- Most attack boxes are short and flat, so going straight up is both the
+-- shortest move and the one no horizontal box can follow.
+local upNeed=0
+for _,t in ipairs(threats)do
+local r=t.cf:PointToObjectSpace(p)
+if math.abs(r.X)<=t.size.X *.5+3 and math.abs(r.Z)<=t.size.Z *.5+3 then
+local need=t.size.Y *.5+4-r.Y
+if need>upNeed then upNeed=need
+end
+end
+end
 -- Pass 1 is pure math (no raycasts): reject anything inside a box and rank by
 -- distance from every threat. Pass 2 raycasts only the best few candidates, so
 -- a typical dodge costs 2 raycasts instead of one per sample.
 local cands={}
+if upNeed>0 and upNeed<=60 then
+-- Pure vertical escape gets a big score bonus: it clears every flat box at once
+-- and cannot be tracked horizontally.
+cands[#cands+1]={pos=p+Vector3.new(0,upNeed,0),mult=1,up=true,bonus=400}
+end
 for _,dir in ipairs(adDirs)do
 cands[#cands+1]={pos=p+dir*dist,mult=1}
 end
@@ -499,10 +527,12 @@ for _,t in ipairs(threats)do
 if adInBox(c.pos,t.cf,t.size,3)then safe=false break
 end
 end
-local score=safe and 1e6 or 0
+local score=(safe and 1e6 or 0)+(c.bonus or 0)
 for _,t in ipairs(threats)do
+-- Full 3D distance, not just XZ: otherwise a vertical escape scores as if it
+-- were standing on top of the box.
 local d=c.pos-t.cf.Position
-score=score+math.min(Vector3.new(d.X ,0,d.Z ).Magnitude,50)
+score=score+math.min(d.Magnitude,50)
 if keepR>0 and t.kind==("mob")then
 local r=t.inst
 local root=r and(r:FindFirstChild(("HumanoidRootPart"))or(r:IsA(("Model"))and r.PrimaryPart))
@@ -526,12 +556,27 @@ rp.FilterType =Enum.RaycastFilterType .Exclude
 rp.FilterDescendantsInstances =excl
 for _,c in ipairs(cands)do
 local cand=c.pos
-local res=workspace:Raycast(origin,Vector3.new(cand.X -p.X ,0,cand.Z -p.Z ),rp)
-if not(res and(res.Position -origin).Magnitude <dist*c.mult-1.5)then
+local delta=cand-p
+local flat=Vector3.new(delta.X,0,delta.Z)
+local blocked=false
+if flat.Magnitude >.5 then
+local res=workspace:Raycast(origin,flat,rp)
+if res and(res.Position -origin).Magnitude <flat.Magnitude -1.5 then blocked=true
+end
+end
+if not blocked then
+if c.up then
+-- Upward escape: check the ceiling instead of the ground.
+local res=workspace:Raycast(origin,Vector3.new(0,delta.Y +3,0),rp)
+if not(res and(res.Position -origin).Magnitude <delta.Y)then
+return cand
+end
+else
 local down=workspace:Raycast(cand+Vector3.new(0,6,0),Vector3.new(0,-40,0),rp)
 local gy=down and down.Position .Y
 if gy and math.abs(gy-p.Y )<16 then
 return cand
+end
 end
 end
 end
@@ -578,7 +623,22 @@ local dest=adEscape(hrp,threats,dist,excl)
 if not dest then
 return false
 end
-if adDashTo(ch,hrp,dest,lookAt,snap)then
+-- Hold until the latest-expiring box that we are standing in is gone. Leaving
+-- early drops us back inside a live box, which is what "still takes damage"
+-- looked like: the snap worked, then gravity and the Humanoid put us back.
+local holdDur=.1
+if snap then
+for _,t in ipairs(threats)do
+if adInBox(dest,t.cf,t.size,3)or adInBox(hrp.Position,t.cf,t.size,adLead)then
+local rem=(t.expire or 0)-os.clock()
+if rem>holdDur then holdDur=rem
+end
+end
+end
+-- Never freeze longer than an attack window: the player is standing still.
+holdDur=math.min(holdDur,.6)
+end
+if adDashTo(ch,hrp,dest,lookAt,snap,holdDur)then
 adLast=os.clock()
 Z._adLast =adLast
 return true
