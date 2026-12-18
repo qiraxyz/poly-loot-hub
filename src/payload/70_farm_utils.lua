@@ -103,6 +103,13 @@ end
 local adGen=0
 local adDashId=0
 local adLast=0
+-- Precomputed escape azimuths (12 is enough: 30 deg apart still clears a box
+-- edge, and every extra sample costs a raycast).
+local adDirs={}
+for i=0,11 do
+local a=i*(math.pi/6)
+adDirs[#adDirs+1]=Vector3.new(math.cos(a),0,math.sin(a))
+end
 local
 function adDashTo(ch,hrp,dest,lookPos)
 adDashId=adDashId+1
@@ -112,8 +119,8 @@ local total=Vector3.new(dest.X -p0.X ,0,dest.Z -p0.Z ).Magnitude
 if total<=1 then
 return false
 end
-local dur=math.clamp(total/80,.08,.18)
-local cap=math.clamp(total/dur,45,80)
+local dur=math.clamp(total/110,.06,.14)
+local cap=math.clamp(total/dur,60,110)
 if C.FlyEnabled or hrp:FindFirstChildOfClass(("BodyVelocity"))then
 Z._adDashDest =dest
 Z._adDashLook =lookPos
@@ -124,6 +131,12 @@ KILL.spawn(
 function()
 local elapsed=0
 local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
+-- Kick the velocity in this frame so the first physics step already moves.
+local dx0,dz0=dest.X -p0.X ,dest.Z -p0.Z
+local rem0=math.sqrt(dx0*dx0+dz0*dz0)
+if rem0>1 then
+hrp.AssemblyLinearVelocity =Vector3.new((dx0/rem0)*cap,hrp.AssemblyLinearVelocity .Y ,(dz0/rem0)*cap)
+end
 while elapsed<dur do
 if adDashId~=myId or not C.AutoDodgeEnabled or not hrp.Parent or not ch.Parent or(hum and hum.Health <=0)then
 return
@@ -162,8 +175,11 @@ if rem<=1 then
 Z._adDashUntil =0
 return Vector3.zero,lookCF
 end
-local spd=math.clamp(rem*14,45,80)
-return Vector3.new((dx/rem)*spd,0,(dz/rem)*spd),lookCF
+local spd=math.clamp(rem*20,60,110)
+-- Keep the vertical component: replacing it with 0 would drop a flying player
+-- out of the air for the length of the burst.
+local vy=hrp.AssemblyLinearVelocity .Y
+return Vector3.new((dx/rem)*spd,vy,(dz/rem)*spd),lookCF
 end
 do
 local adConns={}
@@ -173,6 +189,7 @@ local adVfx={("telegraph"),("aoe"),("danger"),("warning"),("hitbox"),("slam"),("
 local adCfgMod=nil
 local adCfgAt=0
 local adRows={}
+local adTry
 local
 function adClearConns()
 for _,cn in ipairs(adConns)do pcall(
@@ -229,7 +246,14 @@ local r=cf:PointToObjectSpace(pos)
 return math.abs(r.X)<=size.X *.5+pad and math.abs(r.Y)<=size.Y *.5+pad and math.abs(r.Z)<=size.Z *.5+pad
 end
 local
-function adSetThreat(inst,t)
+function adRadius()
+return math.clamp(tonumber(C.AutoDodgeRadius)or 18,6,40)
+end
+-- Trigger margin around a box: the player's own body radius plus a little slack.
+-- Reaction is one Heartbeat (~16 ms), so the margin only needs to cover size.
+local adLead=2.5
+local
+function adThreat(inst,t)
 local old=adThreats[inst]
 if old then
 t.dodgedAt=old.dodgedAt
@@ -249,7 +273,7 @@ return
 end
 local p0=piv.Position
 local away=Vector3.new(p0.X -hrp.Position .X ,0,p0.Z -hrp.Position .Z )
-if away.Magnitude >60 then
+if away.Magnitude >adRadius()*2 then
 return
 end
 local row=adRow(mob:GetAttribute(("Animal"))or mob:GetAttribute(("CharacterId")))
@@ -294,8 +318,7 @@ flat=flat.Unit
 local ok2,ext=pcall(mob.GetExtentsSize,mob)
 local h=ok2 and typeof(ext)==("Vector3")and ext.Y or 8
 local center=p0+flat*(depth*.5+2)
-adSetThreat(mob,{inst =mob;kind =("mob");cf =CFrame.lookAt(center,center+flat);size =Vector3.new(width,math.max(h,4),depth);expire =os.clock()+windup+.2})
-end
+adThreat(mob,{inst =mob;kind =("mob");cf =CFrame.lookAt(center,center+flat);size =Vector3.new(width,math.max(h,4),depth);expire =os.clock()+windup+.2})end
 local adScanAt=0
 local adFullAt=0
 local
@@ -319,7 +342,7 @@ if not ok or typeof(piv)~=("CFrame")then
 adThreats[inst]=nil
 else
 local d=piv.Position -pp
-if d.X *d.X +d.Z *d.Z >70*70 then
+if d.X *d.X +d.Z *d.Z >adRadius()*adRadius()*2 then
 adThreats[inst]=nil
 else
 adMobThreat(inst)
@@ -340,7 +363,7 @@ if st and adCombat[st]then
 local ok,piv=pcall(m.GetPivot,m)
 if ok and typeof(piv)==("CFrame")then
 local d=piv.Position -pp
-if d.X *d.X +d.Z *d.Z <=70*70 then adMobThreat(m)
+if d.X *d.X +d.Z *d.Z <=adRadius()*adRadius()*2 then adMobThreat(m)
 end
 end
 end
@@ -353,8 +376,10 @@ function adTelegraph(part)
 if not part or not part:IsA(("BasePart"))then
 return
 end
-adSetThreat(part,{inst =part;kind =("box");cf =part.CFrame;size =part.Size;prev =part.Size;expire =os.clock()+3})
+adThreat(part,{inst =part;kind =("box");cf =part.CFrame;size =part.Size;prev =part.Size;expire =os.clock()+3})
 adScanMobs()
+if adTry then adTry()
+end
 end
 local
 function adFallback(part)
@@ -380,7 +405,9 @@ end
 if not hit then
 return
 end
-adSetThreat(part,{inst =part;kind =("box");cf =part.CFrame;size =part.Size;prev =part.Size;expire =os.clock()+.5})
+adThreat(part,{inst =part;kind =("box");cf =part.CFrame;size =part.Size;prev =part.Size;expire =os.clock()+.5})
+if adTry then adTry()
+end
 end
 local
 function adEscape(hrp,threats,dist,excl)
@@ -388,32 +415,63 @@ local p=hrp.Position
 local rp=RaycastParams.new()
 rp.FilterType =Enum.RaycastFilterType .Exclude
 rp.FilterDescendantsInstances =excl
-local best,bestScore=nil,-math.huge
 local origin=p+Vector3.new(0,.5,0)
-for i=0,15 do
-local ang=i*(math.pi/8)
-local dir=Vector3.new(math.cos(ang),0,math.sin(ang))
-for _,mult in ipairs({1,1.6})do
-local cand=p+dir*(dist*mult)
+local best,bestScore=nil,-math.huge
+-- When Auto Attack is on, prefer a sidestep that stays inside attack range over
+-- a full retreat: dodging out of range stops the farm and the magnet drags the
+-- player straight back into the same box.
+local keepR=0
+if C.AutoAttackEnabled then
+keepR=math.clamp(tonumber(C.AutoAttackRadius)or 15,4,40)
+end
+local function scoreOf(cand,mult)
 local safe=true
 for _,t in ipairs(threats)do
 if adInBox(cand,t.cf,t.size,3)then safe=false break
 end
 end
 local res=workspace:Raycast(origin,Vector3.new(cand.X -p.X ,0,cand.Z -p.Z ),rp)
-if not(res and(res.Position -origin).Magnitude <dist*mult-1.5)then
+if res and(res.Position -origin).Magnitude <dist*mult-1.5 then
+return nil
+end
 local down=workspace:Raycast(cand+Vector3.new(0,6,0),Vector3.new(0,-40,0),rp)
 local gy=down and down.Position .Y
-if gy and math.abs(gy-p.Y )<16 then
+if not gy or math.abs(gy-p.Y )>=16 then
+return nil
+end
 local score=safe and 1e6 or 0
 for _,t in ipairs(threats)do
 local d=cand-t.cf.Position
 score=score+math.min(Vector3.new(d.X ,0,d.Z ).Magnitude,50)
+if keepR>0 and t.kind==("mob")then
+local r=t.inst
+local root=r and(r:FindFirstChild(("HumanoidRootPart"))or(r:IsA(("Model"))and r.PrimaryPart))
+local rp2=root and root.Position
+if rp2 then
+local d2=Vector3.new(cand.X -rp2.X ,0,cand.Z -rp2.Z ).Magnitude
+if d2>keepR then
+score=score-(d2-keepR)*4
+else
+score=score+30
 end
-score=score-dist*mult*.35
-if score>bestScore then bestScore=score best=cand
 end
 end
+end
+return score-dist*mult*.35
+end
+for _,dir in ipairs(adDirs)do
+local cand=p+dir*dist
+local sc=scoreOf(cand,1)
+if sc and sc>bestScore then bestScore=sc best=cand
+end
+end
+-- Nothing on the near ring: try a longer burst in the four clearest directions
+-- rather than giving up (fast casters, wide boxes).
+if not best or bestScore<1e6 then
+for i=1,#adDirs,3 do
+local cand=p+adDirs[i]*(dist*1.7)
+local sc=scoreOf(cand,1.7)
+if sc and sc>bestScore then bestScore=sc best=cand
 end
 end
 end
@@ -425,8 +483,9 @@ if not C.AutoDodgeEnabled then
 return false
 end
 local now=os.clock()
--- One burst at a time: overlapping dashes fight each other and the ground.
-if now-adLast<.12 then
+-- One burst at a time; a dash lasts at most 0.14 s, so 50 ms is enough to keep
+-- two overlapping bursts from fighting each other.
+if now-adLast<.05 then
 return false
 end
 local ch=l.Character
@@ -452,28 +511,23 @@ return true
 end
 return false
 end
-local
-function adMonitor(myGen)
-local lastChar=nil
-while C.AutoDodgeEnabled and adGen==myGen do
-I.Heartbeat :Wait()
-local now=os.clock()
-local ch=l.Character
-if ch~=lastChar then
-lastChar=ch
-Z._adDashUntil =0
+-- React on the frame a threat appears instead of waiting for the next tick.
+function adTry()
+if not C.AutoDodgeEnabled then
+return
 end
+local ch=l.Character
 local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
 local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))
-if hrp and hum and hum.Health >0 then
+if not hrp or not hum or hum.Health <=0 then
+return
+end
 local p=hrp.Position
-adScanMobs()
+local now=os.clock()
 local threats={}
 local urgent=nil
 for inst,t in pairs(adThreats)do
-if not inst.Parent or now>t.expire then
-adThreats[inst]=nil
-else
+if inst.Parent and now<=t.expire then
 if t.kind~=("mob")and inst:IsA(("BasePart"))then
 local raw=inst.Size
 local sz=raw
@@ -487,18 +541,43 @@ t.cf=inst.CFrame
 t.size=sz
 end
 threats[#threats+1]=t
-if adInBox(p,t.cf,t.size,2.5)and(not urgent or t.expire<urgent.expire)then urgent=t
+local inside=adInBox(p,t.cf,t.size,adLead)
+if inside and(not urgent or t.expire<urgent.expire)then urgent=t
+end
+if not inside then
+-- Clear of this box: let the next attack from the same source fire a burst
+-- without waiting out the cooldown from the last one we dodged.
+t.dodgedAt=nil
 end
 end
 end
-if urgent then
+if not urgent then
+return
+end
 local cd=math.clamp(tonumber(C.AutoDodgeCooldown)or .8,.2,3)
 if now-(urgent.dodgedAt or -1e9)>=cd then
 if adDodge(threats,urgent.cf.Position)then urgent.dodgedAt=now
 end
 end
 end
+local
+function adMonitor(myGen)
+local lastChar=nil
+while C.AutoDodgeEnabled and adGen==myGen do
+I.Heartbeat :Wait()
+local now=os.clock()
+local ch=l.Character
+if ch~=lastChar then
+lastChar=ch
+Z._adDashUntil =0
 end
+for inst,t in pairs(adThreats)do
+if not inst.Parent or now>t.expire then
+adThreats[inst]=nil
+end
+end
+adScanMobs()
+adTry()
 end
 end
 local
@@ -521,7 +600,9 @@ end
 adTrack(m:GetAttributeChangedSignal(("_State")):Connect(
 function()
 local st=m:GetAttribute(("_State"))
-if C.AutoDodgeEnabled and st and adCombat[st]then adMobThreat(m)
+if C.AutoDodgeEnabled and st and adCombat[st]then
+adMobThreat(m)
+adTry()
 end
 end))
 local st=m:GetAttribute(("_State"))
