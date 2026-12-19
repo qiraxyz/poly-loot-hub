@@ -125,25 +125,27 @@ end)
 do
 local lastHit,armed=0,false
 local hp={}
+local dunSince=nil
 -- Only run inside a dungeon run (standard, Dracula Castle, HD/event). Outside
 -- a dungeon a missed attack is normal, and killing the player would just
--- interrupt normal farming.
+-- interrupt normal farming. The attribute can be left over after leaving a
+-- dungeon, so the lobby and the run signals must both agree; the timer only
+-- arms after the signal has stayed on for a moment.
 local
 function inDungeon()
-for _,k in ipairs({("DungeonRun"),("HDRun"),("DraculaCastleRun")})do
-if l:GetAttribute(k)~=nil then
-return true
-end
+if Z._inLobby and Z._inLobby()then
+return false
 end
 if workspace:FindFirstChild(("XmasDungeon_Chain"))~=nil then
 return true
 end
-local ok,pg=pcall(
-function()
-return l:FindFirstChild(("PlayerGui"))
-end)
-local hud=ok and pg and pg:FindFirstChild(("DungeonHud"))
-return hud~=nil and hud:IsA(("ScreenGui"))and hud.Enabled
+for _,k in ipairs({("DungeonRun"),("HDRun"),("DraculaCastleRun")})do
+local v=l:GetAttribute(k)
+if v~=nil and v~=false then
+return true
+end
+end
+return false
 end
 local
 function respawnChar()
@@ -165,7 +167,16 @@ end
 KILL.spawn(
 function()
 while task.wait (.5)do
-if not C.CombatNoHitRespawnEnabled or not C.AutoAttackEnabled or not inDungeon()then hp={}armed=false lastHit=0
+local active=false
+if C.CombatNoHitRespawnEnabled and C.AutoAttackEnabled and inDungeon()then
+-- Require the dungeon signal to hold for a couple of seconds, so a leftover
+-- attribute right after leaving a run cannot fire a respawn.
+if not dunSince then dunSince=os.clock ()
+end active=os.clock ()-dunSince>=2
+else
+dunSince=nil
+end
+if not active then hp={}armed=false lastHit=0
 else
 local char=l.Character
 local hum=char and char:FindFirstChildOfClass(("Humanoid"))
