@@ -46,6 +46,11 @@ local AutoEquip do
     -- consumable. Without it the weapon gets swapped back mid-use and both
     -- features keep fighting each other (item never activates, character stuck).
     if Z.InvBusyUntil and os.clock() < Z.InvBusyUntil then return end
+    -- Auto Heal window: while HP is below HealStop, 58_auto_consume keeps
+    -- Z._healActive / Z._healHoldUntil armed. Do not put the weapon back until
+    -- that clears (drink animation done, HP back at HealStop); equipping it
+    -- earlier cancels the potion and the two features swap the hand every tick.
+    if C.HealEnabled == true and Z._healActive and os.clock() < (Z._healHoldUntil or 0) then return end
     local ch = l.Character
     if not ch then return end
     local hum = ch:FindFirstChildOfClass("Humanoid")

@@ -19,6 +19,7 @@ CHECKS = [
     ("57_fix_stuck.lua", "if Z._healActive and os.clock() < (Z._healHoldUntil or 0) then"),
     ("50_core.lua", "elseif Z._healActive and os.clock ()<(Z._healHoldUntil or 0)then"),
     ("56_auto_equip.lua", "if Z.InvBusyUntil and os.clock() < Z.InvBusyUntil then return end"),
+    ("56_auto_equip.lua", "if C.HealEnabled == true and Z._healActive and os.clock() < (Z._healHoldUntil or 0) then return end"),
     ("50_core.lua", "if Z.InvBusyUntil and os.clock() < Z.InvBusyUntil then"),
 ]
 
