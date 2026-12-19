@@ -158,6 +158,36 @@ end)
 chainFound=ok and res~=nil or false
 return chainFound
 end
+-- Xmas / Nutcracker markers, cached 1 s. Shared with 93b (Z._xmasScan) so the
+-- dungeon event knows it is in the Xmas dungeon even when the chain folder is
+-- renamed. Only workspace children are walked, never all descendants.
+function Z._xmasScan()
+local now=os.clock ()
+if now-((Z._xmasScanAt or 0))>1 then
+Z._xmasScanAt =now
+Z._xmasFound =false
+pcall(
+function()
+local function hit(node)
+local n=string.lower(node.Name)
+return n:find(("xmas"),1,true)or n:find(("nutcracker"),1,true)
+end
+for _,ch in ipairs(workspace:GetChildren())do
+if hit(ch)then Z._xmasFound =true return end
+end
+local live=workspace:FindFirstChild(("Animal_Live"))
+local ag=live and live:FindFirstChild(("Aggressors"))
+if ag then
+for _,m in ipairs(ag:GetChildren())do
+if hit(m)or string.lower(tostring(m:GetAttribute(("Animal"))or "")):find(("nutcracker"),1,true)then
+Z._xmasFound =true return
+end
+end
+end
+end)
+end
+return Z._xmasFound ==true
+end
 local
 function inDungeon()
 if Z._inLobby and Z._inLobby()then
@@ -173,6 +203,19 @@ return true
 end
 end
 if tonumber(l:GetAttribute(("DungeonRoom")))~=nil then
+return true
+end
+do
+local room=l:GetAttribute(("DungeonRoom"))
+if room==nil and l.Character then room=l.Character:GetAttribute(("DungeonRoom"))end
+if room~=nil and room~=false and room~=""then
+return true
+end
+end
+-- Xmas dungeon markers: the chain folder is sometimes renamed per room, so any
+-- top-level workspace node (or live animal) whose name says Xmas/Nutcracker also
+-- counts. Cached 1 s; only children are walked, never all descendants.
+if Z._xmasScan and Z._xmasScan()then
 return true
 end
 -- Dungeon HUD / Xmas boss bar only exist while a run is live; the GUI nodes
@@ -219,7 +262,7 @@ for k,v in pairs(l:GetAttributes())do
 attrs[#attrs+1]=k..("=")..tostring(v)
 end
 end)
-return{chain =findChain(),DungeonRun =l:GetAttribute(("DungeonRun")),HDRun =l:GetAttribute(("HDRun")),DraculaCastleRun =l:GetAttribute(("DraculaCastleRun")),DungeonRoom =l:GetAttribute(("DungeonRoom")),hud =Z._findGuiPath and guiShown(Z._findGuiPath({("DungeonHud")})),xmasBar =Z._findGuiPath and guiShown(Z._findGuiPath({("XmasBossBar")})),lobby =Z._inLobby and Z._inLobby()or false,names =ok and names or{},attrs =attrs}
+return{chain =findChain(),DungeonRun =l:GetAttribute(("DungeonRun")),HDRun =l:GetAttribute(("HDRun")),DraculaCastleRun =l:GetAttribute(("DraculaCastleRun")),DungeonRoom =l:GetAttribute(("DungeonRoom")),charRoom =l.Character and l.Character:GetAttribute(("DungeonRoom")),xmasFound =Z._xmasFound,hud =Z._findGuiPath and guiShown(Z._findGuiPath({("DungeonHud")})),xmasBar =Z._findGuiPath and guiShown(Z._findGuiPath({("XmasBossBar")})),lobby =Z._inLobby and Z._inLobby()or false,names =ok and names or{},attrs =attrs}
 end
 local
 function respawnChar()

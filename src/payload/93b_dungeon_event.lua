@@ -30,8 +30,13 @@ local deApply, deYetiApply, deStatus do
 
   local function inXmas()
     local chain = workspace:FindFirstChild("XmasDungeon_Chain") or workspace:FindFirstChild("XmasDungeon_Chain", true)
-    if not chain then return false end
-    return chain:FindFirstChild("DungeonCheckpoint", true) ~= nil
+    if chain and chain:FindFirstChild("DungeonCheckpoint", true) then return true end
+    -- Same fallbacks as 50_core.inDungeon: Xmas/Nutcracker named nodes and the
+    -- Xmas boss bar. Deliberately not DungeonRoom, which Yeti Peak also has.
+    if Z._xmasScan and Z._xmasScan() then return true end
+    local bar = findGuiPath({ "XmasBossBar" })
+    if reallyShown(bar) then return true end
+    return false
   end
 
   local function grinchEntrance()

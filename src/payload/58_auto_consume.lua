@@ -139,6 +139,30 @@ local AutoConsume do
     return k ~= "" and KIND_KEYS[k] == true
   end
 
+  -- Item ids that are obviously not edible, so a food word in the name cannot
+  -- turn a piece of gear or a material into a "heal" item.
+  local NOT_FOOD = {
+    "chest", "helmet", "legging", "boot", "armor", "plate", "sword", "axe", "spear",
+    "dagger", "bow", "hammer", "scythe", "katana", "greatsword", "striker", "twinblade",
+    "shard", "ore", "wood", "book", "scroll", "rune", "key", "fabric", "web", "bone",
+    "crown", "chestplate",
+  }
+  -- Words that mean "this refills HP". Covers the dungeon/event consumables whose
+  -- ids are not in KNOWN (Xmas food, boss drops, renamed potions).
+  local HEAL_WORDS = {
+    "heal", "health", "regen", "restore", "potion", "elixir", "brew", "tonic",
+    "apple", "milk", "egg", "coconut", "cookie", "candy", "cake", "pie", "bread",
+    "meat", "soup", "cocoa", "chocolate", "ginger", "fruit", "berry", "juice",
+    "water", "herb", "mushroom", "carrot", "banana", "corn", "ham", "turkey",
+  }
+  local function looksHeal(name)
+    local nm = norm(name)
+    if nm == "" then return false end
+    for _, w in ipairs(NOT_FOOD) do if nm:find(w, 1, true) then return false end end
+    for _, w in ipairs(HEAL_WORDS) do if nm:find(w, 1, true) then return true end end
+    return false
+  end
+
   local function classify(id, entry)
     local raw = tostring(id or "")
     local knownId = KNOWN_BY_NORM[norm(raw)]
@@ -153,8 +177,7 @@ local AutoConsume do
     else
       local idl = raw:lower()
       if idl:sub(-6) == "potion" and not idl:find("spear", 1, true) then m.consumable = true end
-      local nm = norm(raw)
-      if nm:find("heal", 1, true) then m.consumable = true; healFlag = true end
+      if looksHeal(raw) then m.consumable = true; healFlag = true end
     end
 
     if type(entry) == "table" then
@@ -775,6 +798,24 @@ local AutoConsume do
 
   local function pressHotbarSlot(slot)
     if type(slot) ~= "number" or slot < 1 or slot > 9 then return end
+    -- Click the Hotbar GUI slot first: this game consumes from its own GUI
+    -- handler, so a synthetic number-key press is often ignored.
+    local clicked = false
+    pcall(function()
+      local pg = l:FindFirstChildOfClass("PlayerGui") or l:FindFirstChild("PlayerGui")
+      local hb = pg and pg:FindFirstChild("Hotbar")
+      local holder = hb and hb:FindFirstChild("Holder")
+      local node = holder and holder:FindFirstChild("Slot" .. slot)
+      if not node then return end
+      local btn = node:IsA("GuiButton") and node or node:FindFirstChildWhichIsA("GuiButton", true)
+      if btn and Z._clickGui then
+        clicked = Z._clickGui(btn) and true or false
+      elseif btn and firesignal then
+        pcall(function() firesignal(btn.MouseButton1Click) end)
+        clicked = true
+      end
+    end)
+    if clicked then return end
     pcall(function()
       local names = { "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine" }
       local key = Enum.KeyCode[names[slot]]
@@ -803,22 +844,83 @@ local AutoConsume do
     return nil
   end
 
-  local function findUseRemote()
-    local ok, res = pcall(function()
-      local rem = inventoryRemotes()
-      if not rem then return nil end
-      for _, node in ipairs(rem:GetChildren()) do
-        if node:IsA("RemoteEvent") then
-          local n = node.Name:lower()
-          if (n:find("use", 1, true) or n:find("consum", 1, true)) and not n:find("equip", 1, true) and not n:find("sell", 1, true) and not n:find("bind", 1, true) then
-            return node
-          end
+  local useRemCache, useRemAt = nil, 0
+  local USE_HITS = { "use", "consum", "drink", "eat", "potion", "food" }
+  local USE_BAD = { "equip", "sell", "bind", "buy", "craft", "drop", "delete", "trade", "gift" }
+  local function nameLooksUse(name)
+    local n = tostring(name or ""):lower()
+    for _, w in ipairs(USE_BAD) do if n:find(w, 1, true) then return false end end
+    for _, w in ipairs(USE_HITS) do if n:find(w, 1, true) then return true end end
+    return false
+  end
+
+  -- Every remote whose name looks like "use this item" (use/consume/drink/eat/
+  -- potion/food). Not only Inventory_Engine: the dungeon build moves the item
+  -- remotes around, so ReplicatedStorage and the other engines are scanned too.
+  -- RemoteFunctions are collected as well (some builds consume via InvokeServer).
+  -- Cached: the farm would otherwise walk whole subtrees on every potion.
+  local function useRemotes()
+    local now = os.clock()
+    if useRemCache and now - useRemAt < 5 then return useRemCache end
+    useRemAt = now
+    local out, seen = {}, {}
+    local function scan(node)
+      if not node or #out >= 12 then return end
+      local ok, list = pcall(function() return node:GetDescendants() end)
+      if not ok or type(list) ~= "table" then return end
+      for _, n in ipairs(list) do
+        if #out >= 12 then return end
+        if (n:IsA("RemoteEvent") or n:IsA("RemoteFunction")) and not seen[n] and nameLooksUse(n.Name) then
+          seen[n] = true
+          out[#out + 1] = n
         end
       end
-      return nil
+    end
+    pcall(function()
+      scan(F:FindFirstChild("Inventory_Engine"))
+      scan(F:FindFirstChild("Weapon_Engine"))
+      local rs = game:GetService("ReplicatedStorage")
+      scan(rs:FindFirstChild("Remotes"))
+      scan(rs:FindFirstChild("RemoteEvents"))
+      scan(rs:FindFirstChild("Item_Engine") or rs:FindFirstChild("Items_Engine"))
     end)
-    if ok then return res end
-    return nil
+    useRemCache = out
+    return out
+  end
+
+  -- Fire a collected remote with the argument shapes the game builds use.
+  local function fireUseRemote(rem, serial, id)
+    local args = {}
+    if serial ~= nil then args[#args + 1] = serial end
+    if id ~= nil and id ~= serial then args[#args + 1] = id end
+    if #args == 0 then return end
+    local ok = pcall(function()
+      if rem:IsA("RemoteFunction") then
+        rem:InvokeServer(table.unpack(args))
+      else
+        rem:FireServer(table.unpack(args))
+      end
+    end)
+    if ok then return end
+    pcall(function()
+      if rem:IsA("RemoteFunction") then rem:InvokeServer(args[1]) else rem:FireServer(args[1]) end
+    end)
+  end
+
+
+  -- A real click in the 3D viewport: games that consume potions from their own
+  -- input handler (UserInputService / ContextActionService) ignore
+  -- Tool:Activate(), this is the path a human takes.
+  local function clickViewport()
+    pcall(function()
+      local vim = game:GetService("VirtualInputManager")
+      local cam = workspace.CurrentCamera
+      local vp = cam and cam.ViewportSize or Vector2.new(512, 512)
+      local x, y = vp.X * 0.5, vp.Y * 0.5
+      vim:SendMouseButtonEvent(x, y, 0, true, game, 0)
+      task.wait(0.05)
+      vim:SendMouseButtonEvent(x, y, 0, false, game, 0)
+    end)
   end
 
   local function useConsumable(cand)
@@ -882,37 +984,75 @@ local AutoConsume do
       end
 
       local activated = false
+      local function effectSeen()
+        local cur = l.Character
+        if not cur then return false end
+        local drinking = false
+        pcall(function() drinking = cur:GetAttribute("IsDrinking") == true end)
+        local h = 0
+        local humCur = cur:FindFirstChildOfClass("Humanoid")
+        if humCur then h = humCur.Health end
+        return drinking or (h > startHP + 0.5)
+      end
+      local function waitEffect(sec)
+        local t0 = os.clock()
+        while os.clock() - t0 < sec do
+          if effectSeen() then return true end
+          if tool and not tool.Parent then return true end
+          task.wait(0.06)
+        end
+        return effectSeen()
+      end
+
       if tool and tool.Parent ~= nil then
         task.wait(0.12)
-        local chNow, humNow = getChar()
-        if not chNow or not humNow or humNow.Health <= 0 then return false end
-        if tool.Parent ~= chNow then
-          tool = nil
-        else
-          pcall(function()
-            if tool.Activate then tool:Activate() activated = true end
-          end)
-          local t0 = os.clock()
-          local sawEffect = false
-          while os.clock() - t0 < 0.45 do
-            local cur = l.Character
-            if cur and cur:GetAttribute("IsDrinking") == true then sawEffect = true end
-            if not tool.Parent then sawEffect = true break end
-            task.wait(0.06)
-          end
-          if activated and not sawEffect and tool.Parent then
-            pcall(function() tool:Activate() end)
-          end
+      end
+
+      -- 1) Tool:Activate() — the normal path.
+      if tool and tool.Parent == l.Character then
+        pcall(function() tool:Activate() end)
+        activated = waitEffect(0.45)
+        if not activated then
+          -- Second try, some tools debounce Activate.
+          pcall(function() tool:Activate() end)
+          activated = waitEffect(0.35)
         end
       end
-      if not activated and serial then
-        local useRem = findUseRemote()
-        if useRem then
-          local okFire = pcall(function() useRem:FireServer(serial) end)
-          if okFire then activated = true end
+
+      -- 2) Viewport click — some game modes (dungeons) consume through their
+      -- own input handler and ignore Tool:Activate().
+      if not activated and tool and tool.Parent == l.Character then
+        diag("activate", "Tool:Activate had no effect, clicking")
+        clickViewport()
+        activated = waitEffect(0.4)
+      end
+
+      -- 3) Re-equip then Activate once more (server may have dropped the hand).
+      if not activated and serial and equip then
+        diag("activate", "click had no effect, re-equipping")
+        pcall(function() equip:FireServer(serial) end)
+        local found, isHeld = waitForTool(id, serial, 0.5)
+        if found then tool, held = found, isHeld end
+        if tool and tool.Parent == l.Character then
+          pcall(function() tool:Activate() end)
+          activated = waitEffect(0.45)
         end
       end
-      if not activated then return false end
+
+      -- 4) Use/consume remotes (and RemoteFunctions) around the item engines.
+      if not activated and (serial or id) then
+        for _, useRem in ipairs(useRemotes()) do
+          fireUseRemote(useRem, serial, id)
+          activated = waitEffect(0.3)
+          if activated then break end
+        end
+      end
+      if not activated then
+        diag("activate-failed", ("tool=%s inHand=%s serial=%s remotes=%d"):format(
+          tostring(tool and tool.Name), tostring(tool ~= nil and tool.Parent == l.Character), tostring(serial), #useRemotes()))
+        return false
+      end
+      diag("activated", tostring(cand.id))
 
       local t1 = os.clock()
       while os.clock() - t1 < 3 do
@@ -1143,6 +1283,27 @@ local AutoConsume do
     end,
     state = function()
       return state.diag.phase, state.diag.reason, state.busy, state.healActive
+    end,
+    -- Full picture for the "Heal debug" button: what the picker sees, whether a
+    -- Tool exists, which hotbar slot it sits in, and which use remotes were found.
+    debug = function()
+      local lines = {}
+      local items = availableItems()
+      lines[#lines + 1] = ("heal items: %d"):format(#listConsumables(true))
+      for _, it in ipairs(items) do
+        lines[#lines + 1] = ("  %s%s serial=%s slot=%s tool=%s heal=%s"):format(
+          tostring(it.id), it.meta.heal and " [HEAL]" or "",
+          tostring(it.serial), tostring(it.slot),
+          tostring(it.tool and it.tool.Name or "nil"), tostring(it.meta.heal))
+      end
+      local rems = {}
+      for _, r in ipairs(useRemotes()) do rems[#rems + 1] = r:GetFullName() end
+      lines[#lines + 1] = ("use remotes (%d): %s"):format(#rems, table.concat(rems, ", "))
+      local ch = l.Character
+      lines[#lines + 1] = ("drinking=%s invLock=%s"):format(
+        tostring(ch and ch:GetAttribute("IsDrinking")),
+        tostring(Z.InvBusyUntil and os.clock() < Z.InvBusyUntil))
+      return table.concat(lines, "\n")
     end,
     healItems = function() return listConsumables(true) end,
     consumableItems = function() return listConsumables(false) end,

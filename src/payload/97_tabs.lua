@@ -551,6 +551,16 @@ local msg=("result=%s info=%s | phase=%s %s busy=%s active=%s"):format(tostring(
 print(("[Auto Heal] " )..msg)
 pcall(function()f:Notify({Title =("Auto Heal test");Content =msg;Duration =8})end)
 end})
+hSec:Button({Title =("Heal debug (console)"),Callback =
+function()
+local text="(Auto Heal debug not available)"
+pcall(
+function()
+if Z.AutoConsume and Z.AutoConsume.debug then text=Z.AutoConsume.debug()end
+end)
+print(("[Auto Heal debug]\n")..text)
+pcall(function()f:Notify({Title =("Auto Heal debug");Content =("printed to console");Duration =4})end)
+end})
 t.HealRetreat =hSec:Slider({Title =("Retreat distance (studs)"),Step =5,Value ={Min =10,Max =80,Default =math.clamp (tonumber(C.HealRetreatDist )or 25,10,80)},Callback =
 function(v)C.HealRetreatDist =v s()
 end})
