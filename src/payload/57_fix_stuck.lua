@@ -174,6 +174,12 @@ local FixStuck do
       state.stillSince = nil
       return
     end
+    -- Auto Heal holds the character still while drinking; do not teleport it.
+    if Z._healActive and os.clock() < (Z._healHoldUntil or 0) then
+      state.anchor = nil
+      state.stillSince = nil
+      return
+    end
     local char, hum, hrp = getCharacter()
     if not char or hum.Health <= 0 then
       state.anchor = nil

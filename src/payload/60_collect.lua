@@ -812,7 +812,7 @@ end
 elseif not I and(C.CollectWalk and b.dist <=E)then I=b
 end
 end
-if I and(not c and not C.FlyEnabled )then
+if I and(not c and not C.FlyEnabled and not(Z._healActive and os.clock ()<(Z._healHoldUntil or 0)))then
 local f=l.Character 
 local c=f and f:FindFirstChildOfClass(("Humanoid"))
 if c then c:MoveTo(I.pos )

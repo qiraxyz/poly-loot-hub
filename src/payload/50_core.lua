@@ -251,6 +251,10 @@ else
 dunSince=nil
 end
 if not active then hp={}armed=false lastHit=0
+elseif Z._healActive and os.clock ()<(Z._healHoldUntil or 0)then
+-- Auto Heal paused the attack loop on purpose; a missed hit here is not a
+-- stuck loop, keep the timer fresh.
+hp={}armed=false lastHit=os.clock ()
 else
 local char=l.Character
 local hum=char and char:FindFirstChildOfClass(("Humanoid"))

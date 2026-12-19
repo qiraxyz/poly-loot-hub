@@ -516,6 +516,11 @@ function adTry()
 if not C.AutoDodgeEnabled then
 return
 end
+-- Auto Heal owns the character while it drinks: dodging away mid-drink moves
+-- the player out of range and cancels the potion.
+if Z._healActive and os.clock ()<(Z._healHoldUntil or 0)then
+return
+end
 local ch=l.Character
 local hrp=ch and ch:FindFirstChild(("HumanoidRootPart"))
 local hum=ch and ch:FindFirstChildOfClass(("Humanoid"))

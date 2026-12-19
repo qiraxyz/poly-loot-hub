@@ -34,7 +34,45 @@ local AutoConsume do
     usedSerial = {},
     notifyAt = {},
     retreatFrom = nil,
+    drinkSince = 0,
+    healSince = 0,
+    healHP = 0,
+    diag = { phase = "idle", reason = "" },
   }
+
+  -- Last failure/step for the "Test heal now" button. Cheap: one string write.
+  local function diag(phase, reason)
+    state.diag.phase = phase
+    state.diag.reason = reason or ""
+    state.diag.at = os.clock()
+  end
+
+  -- Heal mode flag read by Auto Dodge (70_farm_utils) and the movement loop
+  -- (80_movement): while set, nothing may drag the player back into the mob.
+  local function setHealHold(on, sec)
+    Z._healActive = on and true or false
+    if not on then
+      Z._healHold = false
+      Z._healHoldUntil = 0
+      return
+    end
+    Z._healHold = true
+    local untilT = os.clock() + (sec or 1)
+    if (Z._healHoldUntil or 0) < untilT then Z._healHoldUntil = untilT end
+  end
+
+  -- Walking (Fly off): farm/dodge move the character through its velocity, so
+  -- hold it still while the potion is being used.
+  local function holdPosition()
+    if C.FlyEnabled == true then return end
+    local ch = l.Character
+    local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+    if hrp then
+      pcall(function()
+        hrp.AssemblyLinearVelocity = Vector3.new(0, hrp.AssemblyLinearVelocity.Y, 0)
+      end)
+    end
+  end
 
   -- Extend the shared inventory lock (Auto Equip Weapon, Auto Attack, captain
   -- blackpowder all read Z.InvBusyUntil). Re-armed every tick while healing:
@@ -479,10 +517,17 @@ local AutoConsume do
 
   local function pickHealItem()
     local items = availableItems()
-    local cands = {}
+    local cands, all = {}, {}
     for _, it in ipairs(items) do
-      if it.meta.heal and isSelected("HealFood", it) then cands[#cands + 1] = it end
+      if it.meta.heal then
+        all[#all + 1] = it
+        if isSelected("HealFood", it) then cands[#cands + 1] = it end
+      end
     end
+    -- A saved HealFood selection can point at ids/names that no longer exist
+    -- (item renamed, config from an older build). Falling back to every heal
+    -- item is better than silently never healing.
+    if #cands == 0 then cands = all end
     if #cands == 0 then return nil end
     table.sort(cands, function(a, b)
       local av, bv = a.meta.healValue, b.meta.healValue
@@ -612,7 +657,12 @@ local AutoConsume do
       Z._healGoal = goal
       Z._healUntil = t0 + timeout
     end
+    -- Keep the heal hold armed during the whole walk: the farm step, magnet and
+    -- Auto Dodge check it every tick and would otherwise pull the player back
+    -- into the mob mid-retreat.
+    setHealHold(true, 2)
     while os.clock() - t0 < timeout do
+      setHealHold(true, 2)
       local c2 = l.Character
       local h2 = c2 and c2:FindFirstChild("HumanoidRootPart")
       local hum2 = c2 and c2:FindFirstChildOfClass("Humanoid")
@@ -784,6 +834,9 @@ local AutoConsume do
     -- Shared inventory lock (Auto Equip Weapon reads it): the consumable must
     -- own the hand until it is activated, HP rises and the weapon is restored.
     holdInventory(16)
+    -- Keep the heal hold armed for the whole (possibly slow) drink. Auto Item
+    -- buffs do not stop the farm, only healing does.
+    if cand.heal then setHealHold(true, 6) end
     local prevWeapon = heldWeaponSerial()
     local ok, result = pcall(function()
       local id, serial = cand.id, cand.serial
@@ -866,6 +919,7 @@ local AutoConsume do
         local cur = l.Character
         local drinking = false
         if cur then pcall(function() drinking = cur:GetAttribute("IsDrinking") == true end) end
+        if cand.heal then setHealHold(true, 2) end
         if not drinking and (os.clock() - t1 > 0.5) then break end
         task.wait(0.1)
       end
@@ -874,6 +928,7 @@ local AutoConsume do
       if cand.heal then
         local t2 = os.clock()
         while os.clock() - t2 < 4 do
+          if cand.heal then setHealHold(true, 2) end
           local c2, h2 = getChar()
           if not c2 or not h2 or h2.Health <= 0 then break end
           if h2.Health > startHP + 0.5 then break end
@@ -912,13 +967,13 @@ local AutoConsume do
   local function tickHeal()
     if C.HealEnabled ~= true then
       state.healActive = false
-      state.retreatFrom = nil
+      setHealHold(false)
       return
     end
     local ch, hum = getChar()
     if not ch or not hum or hum.Health <= 0 then
       state.healActive = false
-      state.retreatFrom = nil
+      setHealHold(false)
       return
     end
     local maxH = (hum.MaxHealth and hum.MaxHealth > 0) and hum.MaxHealth or 100
@@ -927,27 +982,43 @@ local AutoConsume do
     local stopAt = math.clamp(tonumber(C.HealStop) or 90, 10, 100)
     if stopAt <= startAt then stopAt = math.min(100, startAt + 5) end
     if pct >= stopAt then
+      -- Healed: release the hold. Farm/magnet/dungeon path/Auto Attack take over
+      -- again and go back to the mobs by themselves.
       state.healActive = false
-      -- Healed: head back to where the fight was so the farm loop does not
-      -- leave the player standing in the retreat spot.
-      if state.retreatFrom then
-        local back = state.retreatFrom
-        state.retreatFrom = nil
-        local hrp = ch:FindFirstChild("HumanoidRootPart") or ch.PrimaryPart
-        if hrp and (hrp.Position - back).Magnitude > 6 then
-          moveTo(back, 2)
-        end
-      end
+      setHealHold(false)
+      diag("done", ("hp %.0f%%"):format(pct))
       return
     end
     if not state.healActive then
       if pct > startAt then return end
       state.healActive = true
+      state.healSince = os.clock()
+      state.healHP = hum.Health
     end
+    if hum.Health > (state.healHP or 0) then
+      state.healHP = hum.Health
+      state.healSince = os.clock()
+    end
+    -- Safety valve: if the heal window has run for 12 s without any HP gain
+    -- (item rejected by the server, drink cancelled every time), release the
+    -- hold so Auto Dodge / farm are not blocked forever.
+    if (os.clock() - (state.healSince or 0)) > 12 then
+      state.healActive = false
+      setHealHold(false)
+      state.lastConsume = os.clock() + 3
+      diag("stalled", "no HP gain in 12s, retrying later")
+      return
+    end
+    -- Hold farm movement / Auto Dodge for as long as the heal window lasts:
+    -- without this the magnet or dungeon path walks back into the mob and the
+    -- drink gets cancelled before any HP is gained.
+    setHealHold(true, 1.5)
+    diag("healing", ("hp %.0f%%"):format(pct))
     -- Keep re-arming the lock every tick while healing: a fixed window expires
     -- in the middle of a slow drink and Auto Equip Weapon cuts it off.
     if state.busy or ch:GetAttribute("IsDrinking") == true then
       holdInventory(2)
+      holdPosition()
       return
     end
     local now = os.clock()
@@ -959,9 +1030,12 @@ local AutoConsume do
       -- Nothing to drink: end the heal window so Auto Item and Auto Equip are
       -- not blocked by a heal that can never happen.
       state.healActive = false
+      setHealHold(false)
+      diag("noitem", "no heal item available")
       return
     end
     holdInventory(2)
+    setHealHold(true, 3)
     state.lastConsume = now
     -- Step away from enemies before eating when HP is low. Auto Equip Weapon
     -- and Auto Weapon keep swapping the weapon back while the potion is held,
@@ -974,7 +1048,6 @@ local AutoConsume do
       if p and threat and td < math.clamp(tonumber(C.HealRetreatDist) or 25, 10, 80) then
         local goal = findSafeSpot(p, threat)
         if goal then
-          state.retreatFrom = p
           -- Cover the whole retreat + drink, not just this tick's window.
           holdInventory(8)
           moveTo(goal, 2.5)
@@ -1026,6 +1099,7 @@ local AutoConsume do
         pcall(tick)
       else
         state.healActive = false
+        setHealHold(false)
       end
     end
   end)
@@ -1034,6 +1108,7 @@ local AutoConsume do
     on = on and true or false
     C.HealEnabled = on
     state.healActive = false
+    setHealHold(false)
     if not on then state.lastConsume = -1e9 end
     s()
     j("HealEnabled", on)
@@ -1052,6 +1127,23 @@ local AutoConsume do
   AutoConsume = {
     tick = tick,
     use = useConsumable,
+    -- Diagnostics for the Auto Heal "Test now" button: what the tick decided and
+    -- whether a manual consume attempt succeeded.
+    testHeal = function()
+      local item = pickHealItem()
+      if not item then
+        local any = false
+        for _, it in ipairs(availableItems()) do
+          if it.meta.heal then any = true break end
+        end
+        return false, any and "heal item found but not selected" or "no heal item in inventory"
+      end
+      local ok, res = pcall(useConsumable, item)
+      return ok and res == true, ("%s (serial %s)"):format(tostring(item.id), tostring(item.serial))
+    end,
+    state = function()
+      return state.diag.phase, state.diag.reason, state.busy, state.healActive
+    end,
     healItems = function() return listConsumables(true) end,
     consumableItems = function() return listConsumables(false) end,
     healValues = function()

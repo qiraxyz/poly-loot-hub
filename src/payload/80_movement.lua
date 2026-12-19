@@ -125,6 +125,10 @@ local spd=math.min (mag*8,Y)
 o=Vector3.new ((d2.Unit .X)*spd,(g.Y -c.Position .Y)*6,(d2.Unit .Z)*spd)
 b=CFrame.lookAt (c.Position ,c.Position +d2.Unit )
 end
+elseif Z._healActive and os.clock ()<(Z._healHoldUntil or 0)then
+-- Drinking / waiting for HP to rise: hold still and skip every farm step so
+-- the magnet, dungeon path and dodge cannot drag the player back into the mob.
+o=Vector3.zero
 elseif A.Active and A.Step then
 local f,I,g=A.Step (c,Y)
 if g then V=true
@@ -170,7 +174,7 @@ if I then b=I
 end
 end
 end
-if Z._adDashUntil and os.clock()<Z._adDashUntil and Z.DodgeStep then
+if Z._adDashUntil and os.clock()<Z._adDashUntil and Z.DodgeStep and not(Z._healActive and os.clock ()<(Z._healHoldUntil or 0))then
 local df,dl=Z.DodgeStep (c)
 if df then o=df
 if dl then b=dl

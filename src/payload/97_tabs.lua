@@ -534,6 +534,23 @@ end})
 hSec:Toggle({Title =("Retreat before healing"),Desc =("Moves out of enemy range first, then eats, then returns to the fight"),Value =C.HealRetreat ~=false,Callback =
 function(v)C.HealRetreat =v s()
 end})
+hSec:Button({Title =("Test heal now"),Callback =
+function()
+local ok,res=pcall(
+function()
+if not Z.AutoConsume or not Z.AutoConsume.testHeal then return false,("Auto Heal not loaded")end
+return Z.AutoConsume.testHeal ()
+end)
+local phase,reason,busy,active="","",false,false
+pcall(
+function()
+if Z.AutoConsume and Z.AutoConsume.state then phase,reason,busy,active=Z.AutoConsume.state ()
+end
+end)
+local msg=("result=%s info=%s | phase=%s %s busy=%s active=%s"):format(tostring(ok),tostring(res),tostring(phase),tostring(reason),tostring(busy),tostring(active))
+print(("[Auto Heal] " )..msg)
+pcall(function()f:Notify({Title =("Auto Heal test");Content =msg;Duration =8})end)
+end})
 t.HealRetreat =hSec:Slider({Title =("Retreat distance (studs)"),Step =5,Value ={Min =10,Max =80,Default =math.clamp (tonumber(C.HealRetreatDist )or 25,10,80)},Callback =
 function(v)C.HealRetreatDist =v s()
 end})
