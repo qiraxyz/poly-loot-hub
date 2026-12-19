@@ -145,7 +145,6 @@ local dgApply, dgStatus do
           or l:GetAttribute("DungeonRun") ~= nil
           or l:GetAttribute("DraculaCastleRun") ~= nil
           or l:GetAttribute("HDRun") ~= nil
-          or findGuiPath({ "DungeonHud" }) ~= nil
         )
         if inDun then
           local btn = findGuiPath({ "DungeonHud", "Result", "Again" })
@@ -199,9 +198,6 @@ local dgApply, dgStatus do
     if workspace:FindFirstChild("XmasDungeon_Chain") ~= nil then return false end
     if w.Active or e.Active then return false end
     if l:GetAttribute("DungeonRun") ~= nil or l:GetAttribute("DraculaCastleRun") ~= nil then
-      return true
-    end
-    if findGuiPath({ "DungeonHud" }) ~= nil and l:GetAttribute("HDRun") == nil then
       return true
     end
     return false

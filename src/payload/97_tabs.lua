@@ -149,7 +149,7 @@ return("Auto Respawn not loaded")
 end
 local d=Z.DungeonSignals ()
 local t={}
-for _,k in ipairs({("lobby"),("chain"),("DungeonRun"),("HDRun"),("DraculaCastleRun"),("DungeonRoom"),("hud"),("xmasBar")})do
+for _,k in ipairs({("lobby"),("chain"),("DungeonRun"),("HDRun"),("DraculaCastleRun"),("DungeonRoom"),("charRoom"),("xmasAnimals"),("hud"),("xmasBar")})do
 t[#t+1]=k..("=")..tostring(d[k])
 end
 local det=Z.InDungeon and Z.InDungeon()or false

@@ -158,73 +158,42 @@ end)
 chainFound=ok and res~=nil or false
 return chainFound
 end
--- Xmas / Nutcracker markers, cached 1 s. Shared with 93b (Z._xmasScan) so the
--- dungeon event knows it is in the Xmas dungeon even when the chain folder is
--- renamed. Only workspace children are walked, never all descendants.
-function Z._xmasScan()
-local now=os.clock ()
-if now-((Z._xmasScanAt or 0))>1 then
-Z._xmasScanAt =now
-Z._xmasFound =false
-pcall(
-function()
-local function hit(node)
-local n=string.lower(node.Name)
-return n:find(("xmas"),1,true)or n:find(("nutcracker"),1,true)
-end
-for _,ch in ipairs(workspace:GetChildren())do
-if hit(ch)then Z._xmasFound =true return end
-end
+-- Live Xmas boss animals (Nutcracker, Yule Mammoth, Present Boss, Yule Cat).
+-- Only a real live animal, never a node/tag/name: the overworld keeps
+-- XmasDungeonGate, XmasDungeon_Gifts, an enabled DungeonHud and XmasBossBar all
+-- the time, so name or GUI checks say "dungeon" everywhere and hijack the farm.
+function Z._xmasAnimals()
 local live=workspace:FindFirstChild(("Animal_Live"))
 local ag=live and live:FindFirstChild(("Aggressors"))
-if ag then
+if not ag then
+return false
+end
+local KW={("nutcracker"),("yulemammoth"),("presentboss"),("yulecat")}
 for _,m in ipairs(ag:GetChildren())do
-if hit(m)or string.lower(tostring(m:GetAttribute(("Animal"))or "")):find(("nutcracker"),1,true)then
-Z._xmasFound =true return
+local s=(tostring(m:GetAttribute(("Animal"))or "").."|"..tostring(m:GetAttribute(("CharacterId"))or "").."|"..m.Name):lower ()
+for _,w in ipairs(KW)do
+if s:find(w,1,true)then
+return true
 end
 end
 end
-end)
-end
-return Z._xmasFound ==true
+return false
 end
 local
 function inDungeon()
 if Z._inLobby and Z._inLobby()then
 return false
 end
+if Z._farmLocked and Z._farmLocked()then
+return true
+end
 if findChain()then
-return true
-end
-for _,k in ipairs({("DungeonRun"),("HDRun"),("DraculaCastleRun")})do
-local v=l:GetAttribute(k)
-if v~=nil and v~=false then
-return true
-end
-end
-if tonumber(l:GetAttribute(("DungeonRoom")))~=nil then
 return true
 end
 do
 local room=l:GetAttribute(("DungeonRoom"))
 if room==nil and l.Character then room=l.Character:GetAttribute(("DungeonRoom"))end
-if room~=nil and room~=false and room~=""then
-return true
-end
-end
--- Xmas dungeon markers: the chain folder is sometimes renamed per room, so any
--- top-level workspace node (or live animal) whose name says Xmas/Nutcracker also
--- counts. Cached 1 s; only children are walked, never all descendants.
-if Z._xmasScan and Z._xmasScan()then
-return true
-end
--- Dungeon HUD / Xmas boss bar only exist while a run is live; the GUI nodes
--- stay in PlayerGui after leaving, so require them to actually be shown.
-if Z._findGuiPath then
-if guiShown(Z._findGuiPath({("DungeonHud")}))then
-return true
-end
-if guiShown(Z._findGuiPath({("XmasBossBar")}))then
+if tonumber(room)~=nil or(room~=nil and room~=false and room~="")then
 return true
 end
 end
@@ -262,7 +231,7 @@ for k,v in pairs(l:GetAttributes())do
 attrs[#attrs+1]=k..("=")..tostring(v)
 end
 end)
-return{chain =findChain(),DungeonRun =l:GetAttribute(("DungeonRun")),HDRun =l:GetAttribute(("HDRun")),DraculaCastleRun =l:GetAttribute(("DraculaCastleRun")),DungeonRoom =l:GetAttribute(("DungeonRoom")),charRoom =l.Character and l.Character:GetAttribute(("DungeonRoom")),xmasFound =Z._xmasFound,hud =Z._findGuiPath and guiShown(Z._findGuiPath({("DungeonHud")})),xmasBar =Z._findGuiPath and guiShown(Z._findGuiPath({("XmasBossBar")})),lobby =Z._inLobby and Z._inLobby()or false,names =ok and names or{},attrs =attrs}
+return{chain =findChain(),DungeonRun =l:GetAttribute(("DungeonRun")),HDRun =l:GetAttribute(("HDRun")),DraculaCastleRun =l:GetAttribute(("DraculaCastleRun")),DungeonRoom =l:GetAttribute(("DungeonRoom")),charRoom =l.Character and l.Character:GetAttribute(("DungeonRoom")),xmasAnimals =Z._xmasAnimals and Z._xmasAnimals(),hud =Z._findGuiPath and guiShown(Z._findGuiPath({("DungeonHud")})),xmasBar =Z._findGuiPath and guiShown(Z._findGuiPath({("XmasBossBar")})),lobby =Z._inLobby and Z._inLobby()or false,names =ok and names or{},attrs =attrs}
 end
 local
 function respawnChar()

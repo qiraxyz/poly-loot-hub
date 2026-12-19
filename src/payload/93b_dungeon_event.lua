@@ -31,11 +31,19 @@ local deApply, deYetiApply, deStatus do
   local function inXmas()
     local chain = workspace:FindFirstChild("XmasDungeon_Chain") or workspace:FindFirstChild("XmasDungeon_Chain", true)
     if chain and chain:FindFirstChild("DungeonCheckpoint", true) then return true end
-    -- Same fallbacks as 50_core.inDungeon: Xmas/Nutcracker named nodes and the
-    -- Xmas boss bar. Deliberately not DungeonRoom, which Yeti Peak also has.
-    if Z._xmasScan and Z._xmasScan() then return true end
-    local bar = findGuiPath({ "XmasBossBar" })
-    if reallyShown(bar) then return true end
+    -- Overworld keeps XmasDungeonGate / XmasDungeon_Gifts, an enabled DungeonHud
+    -- and XmasBossBar, so a name/GUI check is true everywhere and hijacks the
+    -- open-world farm. Require a real dungeon run first, then Xmas evidence:
+    -- a live Xmas boss, or the Xmas room area (93b XMAS_TARGETS, Y ~903; Yeti
+    -- Peak is the same height but Z ~54000).
+    if inLobby() then return false end
+    if not (Z.InDungeon and Z.InDungeon()) then return false end
+    if Z._xmasAnimals and Z._xmasAnimals() then return true end
+    local hrp = l.Character and l.Character:FindFirstChild("HumanoidRootPart")
+    local p = hrp and hrp.Position
+    if p and math.abs(p.Y - 903) < 250 and p.Z > 38000 and p.Z < 46000 and p.X > -42000 and p.X < -37000 then
+      return true
+    end
     return false
   end
 
@@ -62,9 +70,6 @@ local deApply, deYetiApply, deStatus do
     if inXmas() or inLobby() then return false end
     if l:GetAttribute("DungeonRun") ~= nil then return true end
     if grinchEntrance() ~= nil then return true end
-    if findGuiPath({ "DungeonHud" }) ~= nil and l:GetAttribute("HDRun") == nil and l:GetAttribute("DraculaCastleRun") == nil then
-      return true
-    end
     return false
   end
 

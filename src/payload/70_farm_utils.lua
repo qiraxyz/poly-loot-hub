@@ -2,7 +2,7 @@
 local K={}
 function K.locked()
 return l:GetAttribute(("DungeonRun"))~=nil or l:GetAttribute(("HDRun"))~=nil or l:GetAttribute(("DraculaCastleRun"))~=nil
-end K.fo ={}
+end Z._farmLocked =K.locked K.fo ={}
 function K.farmNoclip(f,c)K.fo [f]=c and true or false
 local E=false
 for f,c in pairs(K.fo )do
