@@ -139,6 +139,34 @@ function(v)C.CombatNoHitRespawnEnabled =v and true or false s()j(("CombatNoHitRe
 end})
 n:Slider({Title =("No-hit timeout (s)"),Step =5,Value ={Min =30,Max =60,Default =math.clamp (tonumber(C.CombatNoHitRespawnTime )or 45,30,60)},Callback =
 function(v)C.CombatNoHitRespawnTime =v s()
+end})
+n:Button({Title =("Check dungeon detection"),Callback =
+function()
+local ok,res=pcall(
+function()
+if not Z.DungeonSignals then
+return("Auto Respawn not loaded")
+end
+local d=Z.DungeonSignals ()
+local t={}
+for _,k in ipairs({("lobby"),("chain"),("DungeonRun"),("HDRun"),("DraculaCastleRun"),("DungeonRoom"),("hud"),("xmasBar")})do
+t[#t+1]=k..("=")..tostring(d[k])
+end
+local det=Z.InDungeon and Z.InDungeon()or false
+local lines={("inDungeon=")..tostring(det),table.concat (t,("  "))}
+if type(d.names)==("table")and #d.names>0 then
+lines[#lines+1]=("ws: ")..table.concat (d.names,(", "))
+end
+if type(d.attrs)==("table")and #d.attrs>0 then
+lines[#lines+1]=("attrs: ")..table.concat (d.attrs,(", "))
+end
+return table.concat (lines,("\n"))
+end)
+local txt=ok and tostring(res)or("check failed: ")..tostring(res)
+print(("[Auto Respawn] " )..txt)
+pcall(
+function()f:Notify({Title =("Auto Respawn detect");Content =txt;Duration =10})
+end)
 end})local Y=f:Section({Title =("Auto Cast"),Box =true,BoxBorder =true;
 [("Opened")]=false})
 local d=Y:Group({})t.AutoCastEnabled =d:Toggle({Title =("Auto Cast Q (ability)"),Value =C.AutoCastEnabled ;

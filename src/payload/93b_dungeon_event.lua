@@ -29,7 +29,7 @@ local deApply, deYetiApply, deStatus do
   end
 
   local function inXmas()
-    local chain = workspace:FindFirstChild("XmasDungeon_Chain")
+    local chain = workspace:FindFirstChild("XmasDungeon_Chain") or workspace:FindFirstChild("XmasDungeon_Chain", true)
     if not chain then return false end
     return chain:FindFirstChild("DungeonCheckpoint", true) ~= nil
   end

@@ -132,11 +132,38 @@ local dunSince=nil
 -- dungeon, so the lobby and the run signals must both agree; the timer only
 -- arms after the signal has stayed on for a moment.
 local
+function guiShown(node)
+if not node then
+return false
+end
+if Z._reallyShown then
+local ok,res=pcall(Z._reallyShown ,node)
+if ok then
+return res==true
+end
+end
+return true
+end
+local chainAt,chainFound=0,false
+local
+function findChain()
+local now=os.clock ()
+if now-chainAt<1 then
+return chainFound
+end
+chainAt=now
+local ok,res=pcall(
+function()return workspace:FindFirstChild(("XmasDungeon_Chain"),true)
+end)
+chainFound=ok and res~=nil or false
+return chainFound
+end
+local
 function inDungeon()
 if Z._inLobby and Z._inLobby()then
 return false
 end
-if workspace:FindFirstChild(("XmasDungeon_Chain"))~=nil then
+if findChain()then
 return true
 end
 for _,k in ipairs({("DungeonRun"),("HDRun"),("DraculaCastleRun")})do
@@ -145,7 +172,54 @@ if v~=nil and v~=false then
 return true
 end
 end
+if tonumber(l:GetAttribute(("DungeonRoom")))~=nil then
+return true
+end
+-- Dungeon HUD / Xmas boss bar only exist while a run is live; the GUI nodes
+-- stay in PlayerGui after leaving, so require them to actually be shown.
+if Z._findGuiPath then
+if guiShown(Z._findGuiPath({("DungeonHud")}))then
+return true
+end
+if guiShown(Z._findGuiPath({("XmasBossBar")}))then
+return true
+end
+end
 return false
+end
+Z.InDungeon =inDungeon
+-- Debug helper for the "Check dungeon detection" button: dumps every signal the
+-- detector looks at, plus workspace nodes whose name looks dungeon related, so a
+-- dungeon that is not detected can be reported without a console session.
+Z.DungeonSignals =
+function()
+local names={}
+local ok=pcall(
+function()
+for _,ch in ipairs(workspace:GetChildren())do
+local n=string.lower(ch.Name)
+if n:find(("dungeon"),1,true)or n:find(("xmas"),1,true)then
+names[#names+1]=ch.Name
+end
+end
+for _,ch in ipairs(workspace:GetDescendants())do
+if #names>=25 then
+break
+end
+local n=string.lower(ch.Name)
+if n:find(("dungeon"),1,true)or n:find(("xmas"),1,true)then
+names[#names+1]=ch:GetFullName()
+end
+end
+end)
+local attrs={}
+pcall(
+function()
+for k,v in pairs(l:GetAttributes())do
+attrs[#attrs+1]=k..("=")..tostring(v)
+end
+end)
+return{chain =findChain(),DungeonRun =l:GetAttribute(("DungeonRun")),HDRun =l:GetAttribute(("HDRun")),DraculaCastleRun =l:GetAttribute(("DraculaCastleRun")),DungeonRoom =l:GetAttribute(("DungeonRoom")),hud =Z._findGuiPath and guiShown(Z._findGuiPath({("DungeonHud")})),xmasBar =Z._findGuiPath and guiShown(Z._findGuiPath({("XmasBossBar")})),lobby =Z._inLobby and Z._inLobby()or false,names =ok and names or{},attrs =attrs}
 end
 local
 function respawnChar()
