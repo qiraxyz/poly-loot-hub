@@ -394,18 +394,44 @@ end
 -- Tab
 ------------------------------------------------------------------------
 
+local Tabbox = {}
+Tabbox.__index = Tabbox
+
+function Tabbox:Tab(info)
+  info = info or {}
+  local real = self._real:AddTab(info.Title or info.Name or "Tab", info.Icon)
+  return setmetatable({ _real = real, _tab = self._tab }, Groupbox)
+end
+
 local Tab = {}
 
 function Tab:_newGroupbox(info)
   info = info or {}
-  self._side = (self._side or 0) + 1
-  local side = (self._side % 2 == 1) and 1 or 2
+  local side = info.Side
+  if side ~= 1 and side ~= 2 then
+    self._side = (self._side or 0) + 1
+    side = (self._side % 2 == 1) and 1 or 2
+  end
   local real = self._real:AddGroupbox({
     Side = side,
     Name = info.Title or "Options",
     IconName = info.Icon,
   })
   return setmetatable({ _real = real, _tab = self }, Groupbox)
+end
+
+function Tab:Tabbox(info)
+  info = info or {}
+  local side = info.Side
+  if side ~= 1 and side ~= 2 then
+    self._side = (self._side or 0) + 1
+    side = (self._side % 2 == 1) and 1 or 2
+  end
+  local real = self._real:AddTabbox({
+    Side = side,
+    Name = info.Title or info.Name,
+  })
+  return setmetatable({ _real = real, _tab = self }, Tabbox)
 end
 
 function Tab:_defaultGroup()
@@ -670,6 +696,7 @@ Z._lazyList = {}
 do
   local constructors = {
     Section = true,
+    Tabbox = true,
     Group = true,
     Toggle = true,
     Slider = true,
