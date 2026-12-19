@@ -125,6 +125,26 @@ end)
 do
 local lastHit,armed=0,false
 local hp={}
+-- Only run inside a dungeon run (standard, Dracula Castle, HD/event). Outside
+-- a dungeon a missed attack is normal, and killing the player would just
+-- interrupt normal farming.
+local
+function inDungeon()
+for _,k in ipairs({("DungeonRun"),("HDRun"),("DraculaCastleRun")})do
+if l:GetAttribute(k)~=nil then
+return true
+end
+end
+if workspace:FindFirstChild(("XmasDungeon_Chain"))~=nil then
+return true
+end
+local ok,pg=pcall(
+function()
+return l:FindFirstChild(("PlayerGui"))
+end)
+local hud=ok and pg and pg:FindFirstChild(("DungeonHud"))
+return hud~=nil and hud:IsA(("ScreenGui"))and hud.Enabled
+end
 local
 function respawnChar()
 local char=l.Character
@@ -145,7 +165,7 @@ end
 KILL.spawn(
 function()
 while task.wait (.5)do
-if not C.CombatNoHitRespawnEnabled or not C.AutoAttackEnabled then hp={}armed=false lastHit=0
+if not C.CombatNoHitRespawnEnabled or not C.AutoAttackEnabled or not inDungeon()then hp={}armed=false lastHit=0
 else
 local char=l.Character
 local hum=char and char:FindFirstChildOfClass(("Humanoid"))

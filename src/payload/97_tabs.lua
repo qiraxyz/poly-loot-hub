@@ -134,7 +134,7 @@ end I:Slider({Title =("Hit speed (Match weapon speed)"),Desc =("1.0 = full weapo
 function(f)C.AutoAttackSyncSpeed =f s()
 end})local n=f:Section({Title =("Auto Respawn (no damage)"),Box =true,BoxBorder =true,Opened =false})
 n:Paragraph({Title =("Stuck attack loop"),Desc =("Watches enemy HP. If no enemy loses health for the chosen time, your character respawns.")})
-t.CombatNoHitRespawnEnabled =n:Toggle({Title =("Respawn when nothing is damaged"),Desc =("No enemy HP drop for the timeout while Auto Attack runs -> respawn"),Value =C.CombatNoHitRespawnEnabled ==true,Callback =
+t.CombatNoHitRespawnEnabled =n:Toggle({Title =("Respawn when nothing is damaged (dungeon only)"),Desc =("Inside a dungeon run: no enemy HP drop for the timeout while Auto Attack runs -> respawn"),Value =C.CombatNoHitRespawnEnabled ==true,Callback =
 function(v)C.CombatNoHitRespawnEnabled =v and true or false s()j(("CombatNoHitRespawnEnabled"),v)
 end})
 n:Slider({Title =("No-hit timeout (s)"),Step =5,Value ={Min =30,Max =60,Default =math.clamp (tonumber(C.CombatNoHitRespawnTime )or 45,30,60)},Callback =
