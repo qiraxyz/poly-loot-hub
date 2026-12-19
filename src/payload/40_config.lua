@@ -30,7 +30,7 @@ local D={FlyEnabled =false;
 [("AutoItemBind")]=("None"),AutoItemDelay =5,AutoItemList ={};
 [("HealStart")]=50;
 [("HealStop")]=90;
-[("HealFood")]={},HealOnlyRun =false;
+[("HealFood")]={},HealOnlyRun =false,HealRetreat =true,HealRetreatDist =25;
 [("DKEnabled")]=false;
 [("DKBind")]=("None"),DKSpeed =35,DKHeightDog =8,DKHeightSpider =8,DKHeightHound =8,DKHeightBoss =12,DKHeightEffigy =3,DKEffigy =false;
 [("DKRelTarget")]=false;

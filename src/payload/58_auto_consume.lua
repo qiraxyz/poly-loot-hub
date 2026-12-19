@@ -33,6 +33,7 @@ local AutoConsume do
     autoItemAt = 0,
     usedSerial = {},
     notifyAt = {},
+    retreatFrom = nil,
   }
 
   local function notify(title, content)
@@ -528,6 +529,104 @@ local AutoConsume do
     return rem and rem:FindFirstChild(name)
   end
 
+  -- Retreat helpers: step out of the enemy attack area before eating, so Auto
+  -- Equip Weapon cannot swap the weapon back while the potion is mid-use.
+  local ENEMY_TAGS = { "Mob", "Combatant", "Boss", "WorldBoss", "DungeonBoss", "Hero" }
+
+  local function nearestEnemy(pos, radius)
+    local best, bestD = nil, radius * radius
+    local ch = l.Character
+    for _, tag in ipairs(ENEMY_TAGS) do
+      for _, item in ipairs(b:GetTagged(tag)) do
+        local hum = item:IsA("Humanoid") and item or item:FindFirstChildOfClass("Humanoid")
+        local m = hum and hum.Parent or item
+        if m and m.Parent and m ~= ch and not c:GetPlayerFromCharacter(m) then
+          local hp = tonumber(m:GetAttribute("Health"))
+          local alive = (not hp or hp > 0) and not m:GetAttribute("_Dying") and (not hum or hum.Health > 0)
+          if alive then
+            local root = m:FindFirstChild("HumanoidRootPart") or (m:IsA("Model") and m.PrimaryPart)
+            local p = root and root.Position or (m:IsA("Model") and m:GetPivot().Position)
+            if p then
+              local d = p - pos
+              local d2 = d.X * d.X + d.Z * d.Z
+              if d2 < bestD then bestD = d2; best = p end
+            end
+          end
+        end
+      end
+    end
+    if not best then return nil end
+    return best, math.sqrt(bestD)
+  end
+
+  local function retreatParams()
+    local ok, params = pcall(function() return RaycastParams.new() end)
+    if not ok or not params then return nil end
+    local ch = l.Character
+    pcall(function()
+      params.FilterType = Enum.RaycastFilterType.Exclude
+      params.FilterDescendantsInstances = ch and { ch } or {}
+    end)
+    return params
+  end
+
+  local function findSafeSpot(p, threatPos)
+    local away = threatPos and Vector3.new(p.X - threatPos.X, 0, p.Z - threatPos.Z) or Vector3.new(0, 0, 1)
+    if away.Magnitude < 0.01 then away = Vector3.new(0, 0, 1) end
+    away = away.Unit
+    local dist = math.clamp(tonumber(C.HealRetreatDist) or 25, 10, 80)
+    local rp = retreatParams()
+    for _, ang in ipairs({ 0, 40, -40, 80, -80, 120, -120, 180 }) do
+      local a = math.rad(ang)
+      local dir = Vector3.new(away.X * math.cos(a) - away.Z * math.sin(a), 0, away.X * math.sin(a) + away.Z * math.cos(a))
+      local blocked = rp and workspace:Raycast(p + Vector3.new(0, 2, 0), dir * dist, rp)
+      if not blocked then
+        local cand = p + dir * dist
+        if rp then
+          local down = workspace:Raycast(cand + Vector3.new(0, 8, 0), Vector3.new(0, -40, 0), rp)
+          if down then cand = Vector3.new(cand.X, down.Position.Y + 3, cand.Z) end
+        end
+        if not nearestEnemy(cand, 16) then return cand end
+      end
+    end
+    return nil
+  end
+
+  -- Move to a spot: fly mode is driven by 80_movement (Z._healGoal), walking by
+  -- setting the horizontal velocity here.
+  local function moveTo(goal, timeout)
+    local t0 = os.clock()
+    local ch, hum = getChar()
+    local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+    if not hrp or not goal then return false end
+    local flying = C.FlyEnabled == true
+    if flying then
+      Z._healGoal = goal
+      Z._healUntil = t0 + timeout
+    end
+    while os.clock() - t0 < timeout do
+      local c2 = l.Character
+      local h2 = c2 and c2:FindFirstChild("HumanoidRootPart")
+      local hum2 = c2 and c2:FindFirstChildOfClass("Humanoid")
+      if not h2 or not hum2 or hum2.Health <= 0 then break end
+      local p = h2.Position
+      local d = Vector3.new(goal.X - p.X, 0, goal.Z - p.Z)
+      if d.Magnitude <= 1.5 then break end
+      if not flying then
+        local spd = math.min(d.Magnitude * 8, 60)
+        h2.AssemblyLinearVelocity = Vector3.new((d.Unit.X) * spd, h2.AssemblyLinearVelocity.Y, (d.Unit.Z) * spd)
+      end
+      task.wait(0.05)
+    end
+    Z._healGoal = nil
+    Z._healUntil = 0
+    if not flying then
+      local h3 = l.Character and l.Character:FindFirstChild("HumanoidRootPart")
+      if h3 then h3.AssemblyLinearVelocity = Vector3.new(0, h3.AssemblyLinearVelocity.Y, 0) end
+    end
+    return true
+  end
+
   local function toolMatches(t, id, serial)
     if not t or not t:IsA("Tool") then return false end
     if serial then
@@ -776,11 +875,13 @@ local AutoConsume do
   local function tickHeal()
     if C.HealEnabled ~= true then
       state.healActive = false
+      state.retreatFrom = nil
       return
     end
     local ch, hum = getChar()
     if not ch or not hum or hum.Health <= 0 then
       state.healActive = false
+      state.retreatFrom = nil
       return
     end
     local maxH = (hum.MaxHealth and hum.MaxHealth > 0) and hum.MaxHealth or 100
@@ -790,6 +891,16 @@ local AutoConsume do
     if stopAt <= startAt then stopAt = math.min(100, startAt + 5) end
     if pct >= stopAt then
       state.healActive = false
+      -- Healed: head back to where the fight was so the farm loop does not
+      -- leave the player standing in the retreat spot.
+      if state.retreatFrom then
+        local back = state.retreatFrom
+        state.retreatFrom = nil
+        local hrp = ch:FindFirstChild("HumanoidRootPart") or ch.PrimaryPart
+        if hrp and (hrp.Position - back).Magnitude > 6 then
+          moveTo(back, 2)
+        end
+      end
       return
     end
     if not state.healActive then
@@ -804,14 +915,42 @@ local AutoConsume do
     local item = pickHealItem()
     if not item then return end
     state.lastConsume = now
+    -- Step away from enemies before eating when HP is low. Auto Equip Weapon
+    -- and Auto Weapon keep swapping the weapon back while the potion is held,
+    -- so the potion only activates safely once no enemy is on top of us.
+    if C.HealRetreat ~= false then
+      local hrp = ch:FindFirstChild("HumanoidRootPart") or ch.PrimaryPart
+      local p = hrp and hrp.Position
+      local threat, td = nil, 0
+      if p then threat, td = nearestEnemy(p, 45) end
+      if p and threat and td < math.clamp(tonumber(C.HealRetreatDist) or 25, 10, 80) then
+        local goal = findSafeSpot(p, threat)
+        if goal then
+          state.retreatFrom = p
+          -- Hold the inventory lock across the retreat too: Auto Equip Weapon
+          -- would otherwise re-equip the weapon the moment the potion is not
+          -- in hand yet and cancel the heal.
+          Z.InvBusyUntil = os.clock() + 6
+          moveTo(goal, 2.5)
+          -- Do not return into the mob's reach until the drink is finished; the
+          -- magnet/attack loop will pull us back on its own afterwards.
+          local used = useConsumable(item)
+          pcall(function()
+            task.wait(used and 0.45 or 0.2)
+          end)
+          state.lastConsume = os.clock()
+          return
+        end
+      end
+    end
     useConsumable(item)
   end
 
   local function tickAutoItem()
     if C.AutoItemEnabled ~= true then return end
     if state.busy then return end
-    -- Auto Heal is mid-drink: let it finish so the two do not swap the hand
-    -- back and forth every tick.
+    -- Auto Heal is mid-drink or retreating: let it finish so the two do not
+    -- swap the hand back and forth every tick.
     if state.healActive then return end
     local now = os.clock()
     if now < (state.autoItemAt or 0) then return end

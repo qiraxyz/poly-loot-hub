@@ -111,7 +111,21 @@ local D=(b.RightVector *X.X )+(b.LookVector *-X.Z )o=D*Y+Vector3.new (0,F,0)
 else o=Vector3.new (0,F,0)
 end
 local V=false
-if A.Active and A.Step then
+-- Auto Heal retreat (58_auto_consume): fly to a spot outside the enemy area
+-- before eating. Takes priority over the farm/magnet step so the retreat is
+-- not dragged straight back into the mob.
+if Z._healGoal and os.clock ()<(Z._healUntil or 0)then
+local g=Z._healGoal
+local d2=Vector3.new (g.X -c.Position .X ,0,g.Z -c.Position .Z )
+local mag=d2.Magnitude
+if mag<=1.5 then
+Z._healGoal =nil
+else
+local spd=math.min (mag*8,Y)
+o=Vector3.new ((d2.Unit .X)*spd,(g.Y -c.Position .Y)*6,(d2.Unit .Z)*spd)
+b=CFrame.lookAt (c.Position ,c.Position +d2.Unit )
+end
+elseif A.Active and A.Step then
 local f,I,g=A.Step (c,Y)
 if g then V=true
 elseif f then o=f

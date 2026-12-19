@@ -503,6 +503,12 @@ end})
 hSec:Slider({Title =("Heal until HP %"),Step =1,Value ={Min =10,Max =100,Default =math.clamp (tonumber(C.HealStop )or 90,10,100)},Callback =
 function(v)C.HealStop =v s()
 end})
+hSec:Toggle({Title =("Retreat before healing"),Desc =("Moves out of enemy range first, then eats, then returns to the fight"),Value =C.HealRetreat ~=false,Callback =
+function(v)C.HealRetreat =v s()
+end})
+t.HealRetreat =hSec:Slider({Title =("Retreat distance (studs)"),Step =5,Value ={Min =10,Max =80,Default =math.clamp (tonumber(C.HealRetreatDist )or 25,10,80)},Callback =
+function(v)C.HealRetreatDist =v s()
+end})
 if#healNames>0 then
 local sel=(ac and ac.pickDisplay and ac.pickDisplay (("heal"),C.HealFood ))or{}
 t.HealFood =hSec:Dropdown({Title =("Healing items (none = all)"),Values =healNames,Value =(#sel>0)and sel or nil;Multi =true,AllowNone =true,Callback =
