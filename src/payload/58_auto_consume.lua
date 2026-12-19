@@ -36,6 +36,14 @@ local AutoConsume do
     retreatFrom = nil,
   }
 
+  -- Extend the shared inventory lock (Auto Equip Weapon, Auto Attack, captain
+  -- blackpowder all read Z.InvBusyUntil). Re-armed every tick while healing:
+  -- a fixed window expires mid-drink and the weapon swap cancels the potion.
+  local function holdInventory(sec)
+    local untilT = os.clock() + sec
+    if (Z.InvBusyUntil or 0) < untilT then Z.InvBusyUntil = untilT end
+  end
+
   local function notify(title, content)
     local now = os.clock()
     if now - (state.notifyAt[title] or -1e9) < 1.5 then return end
@@ -771,10 +779,11 @@ local AutoConsume do
     local now = os.clock()
     if cand.serial and state.usedSerial[cand.serial] and state.usedSerial[cand.serial] > now then return false end
 
+    local startHP = hum.Health
     state.busy = true
     -- Shared inventory lock (Auto Equip Weapon reads it): the consumable must
-    -- own the hand until it is activated and the weapon is restored.
-    Z.InvBusyUntil = os.clock() + 8
+    -- own the hand until it is activated, HP rises and the weapon is restored.
+    holdInventory(16)
     local prevWeapon = heldWeaponSerial()
     local ok, result = pcall(function()
       local id, serial = cand.id, cand.serial
@@ -860,15 +869,43 @@ local AutoConsume do
         if not drinking and (os.clock() - t1 > 0.5) then break end
         task.wait(0.1)
       end
+      -- Wait until the health actually goes up before handing the weapon back:
+      -- restoring too early cancels the drink server-side and HP never rises.
+      if cand.heal then
+        local t2 = os.clock()
+        while os.clock() - t2 < 4 do
+          local c2, h2 = getChar()
+          if not c2 or not h2 or h2.Health <= 0 then break end
+          if h2.Health > startHP + 0.5 then break end
+          local drinking2 = false
+          pcall(function() drinking2 = c2:GetAttribute("IsDrinking") == true end)
+          -- Not drinking any more and no heal landed after a grace period: the
+          -- activation failed, do not stall the loop for the full timeout.
+          if not drinking2 and os.clock() - t2 > 1.5 then break end
+          task.wait(0.1)
+        end
+      end
       if serial then state.usedSerial[serial] = os.clock() + 2 end
       return true
     end)
     -- Always restore the weapon, even if the consume attempt failed after equipping the item.
     if prevWeapon then pcall(restoreWeapon, prevWeapon) end
     state.busy = false
-    -- Give the server a moment to finish the equip swap before Auto Equip
-    -- Weapon steps in again.
-    Z.InvBusyUntil = os.clock() + 0.5
+    -- HP still below the stop value: keep the hand so Auto Equip Weapon and the
+    -- attack loops stay out until the next potion lands (tickHeal re-arms this
+    -- every tick). Only when the heal is done leave a short equip grace.
+    local c3, h3 = getChar()
+    local stillLow = false
+    if c3 and h3 and h3.Health > 0 then
+      local mx = (h3.MaxHealth and h3.MaxHealth > 0) and h3.MaxHealth or 100
+      local stopAt = math.clamp(tonumber(C.HealStop) or 90, 10, 100)
+      stillLow = (h3.Health / mx) * 100 < stopAt
+    end
+    if stillLow then
+      holdInventory(2)
+    else
+      Z.InvBusyUntil = os.clock() + 0.6
+    end
     return ok and result == true
   end
 
@@ -907,13 +944,24 @@ local AutoConsume do
       if pct > startAt then return end
       state.healActive = true
     end
-    if state.busy or ch:GetAttribute("IsDrinking") == true then return end
+    -- Keep re-arming the lock every tick while healing: a fixed window expires
+    -- in the middle of a slow drink and Auto Equip Weapon cuts it off.
+    if state.busy or ch:GetAttribute("IsDrinking") == true then
+      holdInventory(2)
+      return
+    end
     local now = os.clock()
     if now - state.lastConsume < 0.9 then return end
     if now - state.lastFind < 0.25 then return end
     state.lastFind = now
     local item = pickHealItem()
-    if not item then return end
+    if not item then
+      -- Nothing to drink: end the heal window so Auto Item and Auto Equip are
+      -- not blocked by a heal that can never happen.
+      state.healActive = false
+      return
+    end
+    holdInventory(2)
     state.lastConsume = now
     -- Step away from enemies before eating when HP is low. Auto Equip Weapon
     -- and Auto Weapon keep swapping the weapon back while the potion is held,
@@ -927,16 +975,14 @@ local AutoConsume do
         local goal = findSafeSpot(p, threat)
         if goal then
           state.retreatFrom = p
-          -- Hold the inventory lock across the retreat too: Auto Equip Weapon
-          -- would otherwise re-equip the weapon the moment the potion is not
-          -- in hand yet and cancel the heal.
-          Z.InvBusyUntil = os.clock() + 6
+          -- Cover the whole retreat + drink, not just this tick's window.
+          holdInventory(8)
           moveTo(goal, 2.5)
           -- Do not return into the mob's reach until the drink is finished; the
           -- magnet/attack loop will pull us back on its own afterwards.
           local used = useConsumable(item)
           pcall(function()
-            task.wait(used and 0.45 or 0.2)
+            task.wait(used and 0.6 or 0.25)
           end)
           state.lastConsume = os.clock()
           return
